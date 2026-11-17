@@ -1,0 +1,405 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * safecloud-inspect — Inspect a .safecloud archive.
+ *
+ * Usage:
+ *   safecloud-inspect <archive.safecloud> [command] [options]
+ *
+ * Commands:
+ *   info          Show archive summary (default)
+ *   tree          Print the full tree descriptor
+ *   ls [path]     List children of a node (or root)
+ *   resolve path  Show details for a specific node
+ *   cids [path]   List all CIDs (or CIDs under a subtree)
+ *   range path    Show byte range for a subtree (for HTTP range requests)
+ *   verify        Verify Merkle CIDs against chunk data
+ *   extract cid   Extract a single chunk to stdout
+ */
+
+var fs   = require('fs');
+var path = require('path');
+var zlib = require('zlib');
+var crypto = require('crypto');
+
+var MAGIC       = Buffer.from('SFCL');
+var FOOTER_SIZE = 32;
+
+// ─── CLI ─────────────────────────────────────────────────────────────────────
+
+var args = process.argv.slice(2);
+if (args.length < 1) {
+    _usage();
+    process.exit(1);
+}
+
+var archivePath = args[0];
+var command     = args[1] || 'info';
+var cmdArg      = args[2] || '';
+
+if (!fs.existsSync(archivePath)) {
+    console.error('Error: file not found: ' + archivePath);
+    process.exit(1);
+}
+
+// ─── Read archive ────────────────────────────────────────────────────────────
+
+var stat = fs.statSync(archivePath);
+if (stat.size < FOOTER_SIZE) {
+    console.error('Error: file too small to be a .safecloud archive');
+    process.exit(1);
+}
+
+var fd = fs.openSync(archivePath, 'r');
+
+// Read footer
+var footer = Buffer.alloc(FOOTER_SIZE);
+fs.readSync(fd, footer, 0, FOOTER_SIZE, stat.size - FOOTER_SIZE);
+
+// Verify magic
+if (footer.compare(MAGIC, 0, 4, FOOTER_SIZE - 4, FOOTER_SIZE) !== 0) {
+    console.error('Error: not a .safecloud archive (bad magic)');
+    fs.closeSync(fd);
+    process.exit(1);
+}
+
+var version    = footer.readUInt16BE(FOOTER_SIZE - 6);
+var chunkCount = footer.readUInt32BE(FOOTER_SIZE - 10);
+var treeSize   = footer.readUIntBE(FOOTER_SIZE - 16, 6);
+var treeOffset = footer.readUIntBE(FOOTER_SIZE - 22, 6);
+
+// Read and decompress tree descriptor
+var treeBuf = Buffer.alloc(treeSize);
+fs.readSync(fd, treeBuf, 0, treeSize, treeOffset);
+var treeJson = zlib.inflateSync(treeBuf);
+var tree     = JSON.parse(treeJson.toString('utf8'));
+
+// ─── Commands ────────────────────────────────────────────────────────────────
+
+switch (command) {
+    case 'info':
+        _cmdInfo();
+        break;
+    case 'tree':
+        _cmdTree();
+        break;
+    case 'ls':
+        _cmdLs(cmdArg);
+        break;
+    case 'resolve':
+        if (!cmdArg) { console.error('Usage: safecloud-inspect <file> resolve <path>'); process.exit(1); }
+        _cmdResolve(cmdArg);
+        break;
+    case 'cids':
+        _cmdCids(cmdArg);
+        break;
+    case 'range':
+        if (!cmdArg) { console.error('Usage: safecloud-inspect <file> range <path>'); process.exit(1); }
+        _cmdRange(cmdArg);
+        break;
+    case 'verify':
+        _cmdVerify();
+        break;
+    case 'extract':
+        if (!cmdArg) { console.error('Usage: safecloud-inspect <file> extract <cid>'); process.exit(1); }
+        _cmdExtract(cmdArg);
+        break;
+    default:
+        console.error('Unknown command: ' + command);
+        _usage();
+        process.exit(1);
+}
+
+fs.closeSync(fd);
+
+// ─── Command implementations ─────────────────────────────────────────────────
+
+function _cmdInfo() {
+    var dataSize = treeOffset; // everything before the tree is chunk data
+    console.log('Safecloud Archive v' + version);
+    console.log('');
+    console.log('  File:        ' + path.basename(archivePath));
+    console.log('  File size:   ' + _fmtBytes(stat.size));
+    console.log('  Chunk data:  ' + _fmtBytes(dataSize));
+    console.log('  Tree desc:   ' + _fmtBytes(treeSize) + ' (compressed)');
+    console.log('               ' + _fmtBytes(treeJson.length) + ' (uncompressed)');
+    console.log('  Chunks:      ' + chunkCount);
+    console.log('  Root CID:    ' + (tree.cid || '(none)'));
+    console.log('  Root name:   ' + (tree.name || '/'));
+    console.log('  Root size:   ' + _fmtBytes(tree.size || 0));
+    console.log('');
+
+    // Count children
+    var dirs = 0, files = 0;
+    _countNodes(tree, function (d, f) { dirs += d; files += f; });
+    console.log('  Directories: ' + dirs);
+    console.log('  Files:       ' + files);
+
+    if (tree.keyInfo) {
+        console.log('');
+        console.log('  HKDF:        key derivation paths recorded');
+    }
+}
+
+function _cmdTree() {
+    _printTree(tree, '', true);
+}
+
+function _cmdLs(nodePath) {
+    var node = nodePath ? _findNode(tree, nodePath) : tree;
+    if (!node) {
+        console.error('Path not found: ' + nodePath);
+        process.exit(1);
+    }
+
+    if (node.children) {
+        node.children.forEach(function (child) {
+            var suffix = child.children ? '/' : '';
+            var chunks = child.chunkCount || 0;
+            var size   = _fmtBytes(child.size || 0);
+            console.log(
+                _padRight(child.name + suffix, 40) +
+                _padRight(size, 12) +
+                chunks + ' chunks'
+            );
+        });
+    }
+
+    if (node.chunks) {
+        node.chunks.forEach(function (c) {
+            console.log(
+                _padRight(c.cid, 68) +
+                _fmtBytes(c.size)
+            );
+        });
+    }
+
+    if (!node.children && !node.chunks) {
+        console.log('(empty node)');
+    }
+}
+
+function _cmdResolve(nodePath) {
+    var node = _findNode(tree, nodePath);
+    if (!node) {
+        console.error('Path not found: ' + nodePath);
+        process.exit(1);
+    }
+
+    console.log('  Name:        ' + node.name);
+    console.log('  CID:         ' + node.cid);
+    console.log('  Size:        ' + _fmtBytes(node.size || 0));
+    console.log('  Chunks:      ' + (node.chunkCount || 0));
+    console.log('  Offset:      ' + (node.offset || 0));
+    console.log('  Length:       ' + (node.length || 0));
+    if (node.keyInfo) {
+        console.log('  HKDF path:   ' + node.keyInfo);
+    }
+    if (node.children) {
+        console.log('  Children:    ' + node.children.map(function (c) { return c.name; }).join(', '));
+    }
+    if (node.chunks) {
+        console.log('  Chunk CIDs:');
+        node.chunks.forEach(function (c) {
+            console.log('    ' + c.cid + '  (' + _fmtBytes(c.size) + ' @ ' + c.offset + ')');
+        });
+    }
+}
+
+function _cmdCids(nodePath) {
+    var node = nodePath ? _findNode(tree, nodePath) : tree;
+    if (!node) {
+        console.error('Path not found: ' + nodePath);
+        process.exit(1);
+    }
+    var cids = [];
+    _collectCids(node, cids);
+    cids.forEach(function (cid) { console.log(cid); });
+    console.error(cids.length + ' CIDs');
+}
+
+function _cmdRange(nodePath) {
+    var node = _findNode(tree, nodePath);
+    if (!node) {
+        console.error('Path not found: ' + nodePath);
+        process.exit(1);
+    }
+
+    var offset = node.offset || 0;
+    var length = node.length || 0;
+    var end    = offset + length - 1;
+
+    console.log('  Path:        ' + nodePath);
+    console.log('  Offset:      ' + offset);
+    console.log('  Length:       ' + length + ' (' + _fmtBytes(length) + ')');
+    console.log('  End:         ' + end);
+    console.log('');
+    console.log('  HTTP header: Range: bytes=' + offset + '-' + end);
+    console.log('  curl:        curl -H "Range: bytes=' + offset + '-' + end + '" <url>');
+}
+
+function _cmdVerify() {
+    console.error('Verifying Merkle CIDs against chunk data...');
+    var errors = 0;
+    var verified = 0;
+
+    _walkChunks(tree, function (chunk) {
+        var buf = Buffer.alloc(chunk.size);
+        fs.readSync(fd, buf, 0, chunk.size, chunk.offset);
+        var actual = crypto.createHash('sha256').update(buf).digest('hex');
+        if (actual !== chunk.cid) {
+            console.error('MISMATCH: ' + chunk.cid + ' (actual: ' + actual + ')');
+            errors++;
+        }
+        verified++;
+    });
+
+    console.log('');
+    console.log('Verified: ' + verified + ' chunks');
+    if (errors > 0) {
+        console.log('ERRORS:   ' + errors + ' mismatches');
+        process.exit(1);
+    } else {
+        console.log('OK — all CIDs match');
+    }
+}
+
+function _cmdExtract(cid) {
+    var entry = _findChunk(tree, cid);
+    if (!entry) {
+        console.error('CID not found: ' + cid);
+        process.exit(1);
+    }
+
+    var buf = Buffer.alloc(entry.size);
+    fs.readSync(fd, buf, 0, entry.size, entry.offset);
+    process.stdout.write(buf);
+}
+
+// ─── Tree helpers ────────────────────────────────────────────────────────────
+
+function _findNode(root, nodePath) {
+    if (!nodePath || nodePath === '/' || nodePath === '') return root;
+    var segments = nodePath.replace(/^\/+|\/+$/g, '').split('/');
+    var current  = root;
+
+    for (var i = 0; i < segments.length; i++) {
+        if (!current.children) return null;
+        var seg   = segments[i];
+        var found = null;
+        for (var j = 0; j < current.children.length; j++) {
+            var childName = current.children[j].name.replace(/\/+$/, '');
+            if (childName === seg) {
+                found = current.children[j];
+                break;
+            }
+        }
+        if (!found) return null;
+        current = found;
+    }
+    return current;
+}
+
+function _collectCids(node, cids) {
+    if (node.chunks) {
+        node.chunks.forEach(function (c) { cids.push(c.cid); });
+    }
+    if (node.children) {
+        node.children.forEach(function (child) { _collectCids(child, cids); });
+    }
+}
+
+function _walkChunks(node, fn) {
+    if (node.chunks) {
+        node.chunks.forEach(fn);
+    }
+    if (node.children) {
+        node.children.forEach(function (child) { _walkChunks(child, fn); });
+    }
+}
+
+function _findChunk(node, cid) {
+    if (node.chunks) {
+        for (var i = 0; i < node.chunks.length; i++) {
+            if (node.chunks[i].cid === cid) return node.chunks[i];
+        }
+    }
+    if (node.children) {
+        for (var j = 0; j < node.children.length; j++) {
+            var found = _findChunk(node.children[j], cid);
+            if (found) return found;
+        }
+    }
+    return null;
+}
+
+function _countNodes(node, cb) {
+    var dirs = 0, files = 0;
+    if (node.children) {
+        node.children.forEach(function (child) {
+            if (child.children) {
+                dirs++;
+                _countNodes(child, cb);
+            } else {
+                files++;
+            }
+        });
+    }
+    if (node.chunks) {
+        files += node.chunks.length;
+    }
+    cb(dirs, files);
+}
+
+function _printTree(node, prefix, isLast) {
+    var connector = isLast ? '└── ' : '├── ';
+    var line = prefix + connector + (node.name || '/');
+    if (node.children) line += '/';
+    line += '  (' + _fmtBytes(node.size || 0);
+    if (node.chunkCount) line += ', ' + node.chunkCount + ' chunks';
+    line += ')';
+    console.log(line);
+
+    var childPrefix = prefix + (isLast ? '    ' : '│   ');
+
+    if (node.chunks) {
+        node.chunks.forEach(function (c, i) {
+            var cConn = (!node.children && i === node.chunks.length - 1) ? '└── ' : '├── ';
+            console.log(childPrefix + cConn + c.cid.slice(0, 12) + '...  ' + _fmtBytes(c.size));
+        });
+    }
+
+    if (node.children) {
+        node.children.forEach(function (child, i) {
+            _printTree(child, childPrefix, i === node.children.length - 1);
+        });
+    }
+}
+
+// ─── Formatting ──────────────────────────────────────────────────────────────
+
+function _fmtBytes(n) {
+    if (n < 1024) return n + ' B';
+    if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+    if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+    return (n / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+}
+
+function _padRight(str, len) {
+    while (str.length < len) str += ' ';
+    return str;
+}
+
+function _usage() {
+    console.error('Usage: safecloud-inspect <archive.safecloud> [command] [path|cid]');
+    console.error('');
+    console.error('Commands:');
+    console.error('  info              Show archive summary (default)');
+    console.error('  tree              Print the full tree structure');
+    console.error('  ls [path]         List children of a node');
+    console.error('  resolve <path>    Show details for a path');
+    console.error('  cids [path]       List all CIDs (or under a subtree)');
+    console.error('  range <path>      Show byte range for HTTP range requests');
+    console.error('  verify            Verify Merkle CIDs against chunk data');
+    console.error('  extract <cid>     Extract a chunk to stdout');
+}

@@ -1213,13 +1213,6 @@ function listen(app, io, configStore, AdminAuth) {
             conditions.push('readLevel >= ' + READ_LEVEL.see);
         }
 
-        // Build SELECT
-        var selectSql = '*';
-        if (selectFields && selectFields.length) {
-            var validSelect = selectFields.filter(function (f) { return allowedCols.indexOf(f) >= 0; });
-            if (validSelect.length) selectSql = validSelect.join(', ');
-        }
-
         // Build ORDER BY
         var orderSql = '';
         if (orderBy) {
@@ -1230,7 +1223,10 @@ function listen(app, io, configStore, AdminAuth) {
             }
         }
 
-        var sql = 'SELECT ' + selectSql + ' FROM ' + table +
+        // Always SELECT * internally — calculateAccess needs publisherId, name,
+        // readLevel, writeLevel, adminLevel, inheritAccess from each row.
+        // Field filtering happens in JS after access checks.
+        var sql = 'SELECT * FROM ' + table +
                   ' WHERE ' + conditions.join(' AND ') +
                   orderSql +
                   ' LIMIT ' + limit + ' OFFSET ' + offset;
@@ -1256,6 +1252,18 @@ function listen(app, io, configStore, AdminAuth) {
                     }
                     return out;
                 });
+            }
+
+            // Apply field selection in JS (after access filtering)
+            if (selectFields && selectFields.length) {
+                var validSelect = selectFields.filter(function (f) { return allowedCols.indexOf(f) >= 0; });
+                if (validSelect.length) {
+                    rows = rows.map(function (row) {
+                        var out = Object.create(null);
+                        validSelect.forEach(function (f) { if (row[f] !== undefined) out[f] = row[f]; });
+                        return out;
+                    });
+                }
             }
 
             // Count total (without LIMIT/OFFSET) for pagination

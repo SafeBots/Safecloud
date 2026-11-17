@@ -15,8 +15,8 @@ This document is an overview of the internals of the Safecloud ecosystem. It can
 
 **Release notes:**
 
-- **[RELEASE_4.0.md](RELEASE_4.0.md)** — **Safecloud 4.0**: collaborative editors (Univer Docs/Sheets, CodeMirror, Slides), Streams access enforcement (readLevel/writeLevel/adminLevel), inheritAccess for folder→file cascade, SafeDB migration (no more native dependencies), DocStore Google-Suite layer.
-- **[CHANGELOG.md](CHANGELOG.md)** — **Safecloud 3.8**: payment replay protection, admin control panel with WebAuthn passkey auth.
+- **[RELEASE_4.0.md](RELEASE_4.0.md)** — Release notes for **3.7** (SafeDB engine + MySQL wire protocol), **3.8** (admin control panel + WebAuthn), **3.9** (Firestore-style query API + wildcard CORS), **4.0** (collaborative editors + Streams access enforcement + inheritAccess).
+- **[CHANGELOG.md](CHANGELOG.md)** — Detailed changelog.
 
 **Companion documents** — this README covers the storage and compute primitives. The broader ecosystem is documented across several companion files:
 

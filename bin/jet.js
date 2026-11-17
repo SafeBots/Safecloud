@@ -229,9 +229,11 @@ function _corsOk(origin) {
         if (pattern === origin) return true;
         // Wildcard: *.example.com or https://*.example.com
         if (pattern.indexOf('*') >= 0) {
+            // Replace * with a placeholder, escape everything else, restore placeholder as .*
             var re = new RegExp('^' + pattern
-                .replace(/[.+?^${}()|[\]\\]/g, '\\$&')  // escape regex chars except *
-                .replace(/\\\*/g, '.*')                   // * → .*
+                .replace(/\*/g, '\x00')                   // * → placeholder
+                .replace(/[.+?^${}()|[\]\\]/g, '\\$&')   // escape regex chars
+                .replace(/\x00/g, '.*')                   // placeholder → .*
             + '$', 'i');
             if (re.test(origin)) return true;
         }
@@ -491,16 +493,18 @@ rawServer.listen(listenPort, listenHost, function () {
             console.warn('[Safecloud] AdminAuth not loaded:', authErr.message);
         }
 
-        var Streams = require('../classes/Safecloud/Streams');
-        Streams.listen(app, io, configStore, AdminAuth);
-
-        // Register Safecloud-specific before:post hook (encrypted stream enforcement)
+        // Streams support: requires the Qbix Streams plugin (Q.require('Streams')).
+        // Standalone Safecloud (no Qbix stack) runs without Streams — RightsManagement
+        // and Delegation handle access control independently.
+        // When running inside a Safebox with the Streams plugin, Streams.listen()
+        // handles IPC + socket.io, and HTTP routes are exposed if config
+        // Streams.node.exposeHttp is true.
+        var Streams = null;
         try {
-            var StreamsHook = require('../classes/Safecloud/StreamsHook');
-            StreamsHook.register(Streams);
-        } catch (hookErr) {
-            console.error('[Safecloud] Failed to register StreamsHook:', hookErr.message);
-            // Non-fatal: Streams still works, encrypted-stream enforcement is skipped
+            Streams = Q.require('Streams');
+            console.log('[Safecloud] Streams plugin loaded');
+        } catch (e) {
+            console.log('[Safecloud] Streams plugin not available — running without Streams');
         }
     } catch (e) {
         console.error('[Safecloud] Failed to start Streams Jet:', e.message);
