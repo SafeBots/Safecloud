@@ -493,6 +493,90 @@ rawServer.listen(listenPort, listenHost, function () {
             console.warn('[Safecloud] AdminAuth not loaded:', authErr.message);
         }
 
+        // ── Package Hash Registry ────────────────────────────────────────────────
+        try {
+            var Registry  = require('../classes/Safecloud/Registry');
+            var TreeStore = require('../data/TreeStore');
+            var regTs     = new TreeStore();
+            var regStore  = new Registry.Store(regTs);
+            var regCfg    = configStore.registry || {};
+            var regPub    = new Registry.Publisher(regStore, regCfg);
+            var regVer    = new Registry.Verifier(regStore, regCfg.signatureThreshold || 3);
+
+            // GET /Safecloud/registry/package/:name/:version
+            app.get('/Safecloud/registry/package/:name/:version', function (req, res) {
+                var target = req.query.target || 'default';
+                var entry  = regStore.get(req.params.name, req.params.version, target);
+                if (!entry) return res.status(404).json({ error: 'Not found' });
+                var sigStatus = regStore.isVerified(req.params.name, req.params.version, target, regCfg.signatureThreshold || 3);
+                res.json({ entry: entry, verified: sigStatus.verified, signatureCount: sigStatus.signatureCount, signers: sigStatus.signers, rootCid: regStore.rootCid() });
+            });
+
+            // GET /Safecloud/registry/hash/:sha256
+            app.get('/Safecloud/registry/hash/:sha256', function (req, res) {
+                var result = regVer.verifyHash(req.params.sha256);
+                res.json(Object.assign(result, { rootCid: regStore.rootCid() }));
+            });
+
+            // POST /Safecloud/registry/verify
+            app.post('/Safecloud/registry/verify', function (req, res) {
+                var body = req.body || {};
+                var manifest = Array.isArray(body) ? body : (body.binaries || body.entries || body.manifest || []);
+                try {
+                    var report = regVer.verifyManifest(manifest);
+                    res.json(report);
+                } catch (e) {
+                    res.status(400).json({ error: e.message });
+                }
+            });
+
+            // POST /Safecloud/registry/publish
+            app.post('/Safecloud/registry/publish', function (req, res) {
+                var claim = req.body && req.body.claim;
+                if (!claim) return res.status(400).json({ error: 'Missing claim in request body' });
+                try {
+                    var result = regPub.processPublish(claim);
+                    res.status(201).json({ ok: true, key: result.key, rootCid: result.rootCid });
+                } catch (e) {
+                    res.status(e.statusCode || 500).json({ error: e.message });
+                }
+            });
+
+            // POST /Safecloud/registry/sign
+            app.post('/Safecloud/registry/sign', function (req, res) {
+                var claim = req.body && req.body.claim;
+                if (!claim) return res.status(400).json({ error: 'Missing claim in request body' });
+                try {
+                    var result = regPub.processSign(claim);
+                    res.status(200).json({ ok: true, rootCid: result.rootCid });
+                } catch (e) {
+                    res.status(e.statusCode || 500).json({ error: e.message });
+                }
+            });
+
+            console.log('[Safecloud] Registry routes registered (/Safecloud/registry/*)');
+        } catch (regErr) {
+            console.warn('[Safecloud] Registry not loaded:', regErr.message);
+        }
+
+        // ── Attestation endpoint ─────────────────────────────────────────────────
+        try {
+            var Attestation = require('../classes/Safecloud/Attestation');
+
+            // GET /Safecloud/attestation — return this Safebox's TEE report
+            app.get('/Safecloud/attestation', function (req, res) {
+                var fetcher = new Attestation.Fetcher(new Attestation.TrustStore());
+                fetcher.fetchLocal(function (err, report) {
+                    if (err) return res.status(503).json({ error: 'Attestation not available', message: err.message });
+                    res.json(report);
+                });
+            });
+
+            console.log('[Safecloud] Attestation endpoint registered (GET /Safecloud/attestation)');
+        } catch (attErr) {
+            console.warn('[Safecloud] Attestation endpoint not loaded:', attErr.message);
+        }
+
         // Streams support: requires the Qbix Streams plugin (Q.require('Streams')).
         // Standalone Safecloud (no Qbix stack) runs without Streams — RightsManagement
         // and Delegation handle access control independently.

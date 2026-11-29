@@ -1,10 +1,11 @@
 {
   "name": "safecloud",
-  "version": "3.7.0",
+  "version": "4.1.0",
   "description": "Safecloud Jet server — distributed encrypted storage network",
   "main": "classes/Safecloud.js",
   "bin": {
-    "safecloud-jet": "bin/jet.js"
+    "safecloud-jet": "bin/jet.js",
+    "safecloud": "bin/safecloud.js"
   },
   "dependencies": {
     "@noble/post-quantum": "^0.7.1",
