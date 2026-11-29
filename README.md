@@ -15,7 +15,8 @@ This document is an overview of the internals of the Safecloud ecosystem. It can
 
 **Release notes:**
 
-- **[RELEASE_4.0.md](RELEASE_4.0.md)** — Release notes for **3.7** (SafeDB engine + MySQL wire protocol), **3.8** (admin control panel + WebAuthn), **3.9** (Firestore-style query API + wildcard CORS), **4.0** (collaborative editors + Streams access enforcement + inheritAccess).
+- **[RELEASE_NOTES.md](RELEASE_NOTES.md)** — Full release history from 2.0 through 4.4.
+- **[RELEASE_4.0.md](RELEASE_4.0.md)** — Detailed notes for 3.7–4.0.
 - **[CHANGELOG.md](CHANGELOG.md)** — Detailed changelog.
 
 **Companion documents** — this README covers the storage and compute primitives. The broader ecosystem is documented across several companion files:
@@ -27,6 +28,7 @@ This document is an overview of the internals of the Safecloud ecosystem. It can
 - **[Flagging.md](Flagging.md)** — content moderation: two-layer scanning architecture (Layer 1: client-side WASM scanning before encryption; Layer 2: Safebox chaperone scanning of stored content via attested TEE with scoped grants), reputation system, corroboration and jury verification, and E2E chat safety (bilateral scanning, batched chaperone delivery, severity-tiered deniability, per-message key escrow under threshold ElGamal).
 - **[Attacks.md](Attacks.md)** — threat model: 150+ attack entries across storage, compute, payments, epoch protocol, and chat. Sections 10–11 cover epoch protocol and E2E chat specifically.
 - **[AdaptiveStreamer.md](AdaptiveStreamer.md)** — adaptive drop selection for striped downloads: probe algorithm, EMA ranking, drop-side serving policy, micropayment ramping.
+- **[docs/container-registry.md](docs/container-registry.md)** — OCI container registry architecture: push/pull flows, layer encryption, CDC deduplication, access control.
 - **[LLM.md](LLM.md)** — compact LLM-context primer: all APIs, architecture layers, epoch protocol, keychains, chat, content safety, organizations.
 - **[docs/ACCESS.md](docs/ACCESS.md)** — **access control system**: roles (Creator, Publisher, Jet Operator, Viewer), identity (Qbix PRF keys + Ed25519 publisher tokens), the cryptographic grant chain (append-only Merkle log of signed grants/negotiations/revocations), grant lifecycle, embed origin enforcement (Origin header + publisher-signed viewer auth tokens), teaser policy, rate limits, price floors, payment modes (Safebux direct vs. website-sponsored), and full API reference.
 - **[docs/PayPerMinute.md](docs/PayPerMinute.md)** — pay-per-minute / pay-per-second streaming: access models, per-chunk key derivation (HKDF), the `POST /Safecloud/key` API, rolling-rewind enforcement, and Safebox build attestation to prevent distributed client hacks.
@@ -35,7 +37,24 @@ This document is an overview of the internals of the Safecloud ecosystem. It can
 
 ## Installation & Quick Start
 
-Safecloud is a **Qbix plugin**. It requires the `Users` and `Streams` plugins.
+Safecloud runs in two modes: as a **Qbix plugin** (full-featured, with Users and Streams) or as a **standalone binary** (single executable, no Qbix/PHP/npm required).
+
+### Standalone binary (recommended for Drops and remote Jets)
+
+Download the latest binary from [GitHub Releases](https://github.com/SafeBots/Safecloud/releases) for your platform (Linux x64, Linux arm64, macOS arm64, Windows x64), or build from source with `npm run build:sea`.
+
+```bash
+curl -LO https://github.com/SafeBots/Safecloud/releases/latest/download/safecloud-jet-linux-x64
+chmod +x safecloud-jet-linux-x64
+mkdir -p local
+./safecloud-jet-linux-x64
+```
+
+The binary provides its own Q shim (`Q.Data`, `Q.Crypto`, `Q.Crypto.OpenClaim`), Express + socket.io server, and WebAuthn auth. Features that depend on the full Qbix platform (Streams subscriptions, Qbix Users sessions) degrade gracefully. See [`docs/install.md`](docs/install.md) for remote deployment, `--config`, `--port`, and first-access ownership setup.
+
+### Qbix plugin (full platform integration)
+
+Requires the `Users` and `Streams` plugins.
 
 **1. Install the plugin** into your app's `plugins/` directory (symlink or
 copy this folder as `plugins/Safecloud`), then register it in your app's
@@ -1122,6 +1141,7 @@ plugins/Safecloud/
         └── reshare.js                             ← Re-announce held chunks to Jets
 
 classes/Safecloud/
+├── ContainerRegistry.js                              ← OCI Distribution Spec v2 registry (4.4)
 ├── Jets/
 │   ├── WasmRunner.js                              ← SafecloudApp WASM execution engine
 │   └── _bounded.js                               ← BoundedMap + metered WASM sandbox
@@ -1195,6 +1215,19 @@ classes/Q/
 | Jet HTTP file serving (Safecloud 3.2) | Done — `express.static` route at `/Safecloud/player`; any Jet serves `embed.html` + `player.js` for iframe embeds; §28 |
 | TEE Attestation (Safecloud 3.0) | Done — six-provider `AttestationVerifier` (Nitro, GCP, Azure, OCI, SEV-SNP, TDX), `AttestationFetcher`, `AttestationPolicy`, pinned `TrustStore`, 71 tests |
 | PQClaim ML-DSA-65 (Safecloud 3.1) | Done — `PQClaim.sign/verify`, `AttestationPolicy.requirePQClaim`, 16 tests |
+| HashChain bidirectional key derivation (4.3) | Done — `HashChain.js`, forward/backward chains, per-message HKDF, O(1) add/remove within epochs, 52 tests |
+| CIDStore content-addressed storage (4.3) | Done — `CIDStore.js`, memory/filesystem/drops backends, capability-gated read tokens, 43 tests |
+| DocTree document trees (4.3) | Done — `DocTree.js`, CID-addressed trees, Merkle diff (descend only where CIDs differ), snapshot/load, 56 tests |
+| PeerTransport peer mesh (4.3) | Done — `PeerTransport.js`, CID-verified chunk fetch (peer first, server fallback), Yjs relay, awareness, 44 tests |
+| GroupEpoch governance (4.3) | Done — `GroupEpoch.js`, owner/quorum/DAO governance models, epoch transitions, 75 tests |
+| DropTier storage tiers (4.3) | Done — `DropTier.js`, local/online/detachable tiers, OCP commitments, 43 tests |
+| SpotCheck proof-of-storage (4.3) | Done — `SpotCheck.js`, HMAC challenge/verify, graduated slashing, 52 tests |
+| RestoreRequest retrieval (4.3) | Done — `RestoreRequest.js`, 5-min deadline, cascade across tiers, 33 tests |
+| AntiEclipse consistency (4.3) | Done — `AntiEclipse.js`, transitive hash consistency checks, 36 tests |
+| StorageMarket drop selection (4.3) | Done — `StorageMarket.js`, price/latency/reputation selection, cold migration, 40 tests |
+| CryptoAgility post-quantum (4.3) | Done — `CryptoAgility.js`, scheme dispatch (Ed25519, ECDH-P256, ML-DSA-65, ML-KEM-768, SPHINCS+), hybrid sign/verify/encapsulate, 85 tests |
+| OperatorNotify push (4.3) | Done — `OperatorNotify.js`, multi-channel push notifications, 34 tests |
+| Encrypted Container Registry (4.4) | Done — `ContainerRegistry.js`, OCI Distribution Spec v2, CDC-chunked encrypted layers, sub-layer dedup, 83 tests |
 | Drop hot-CID replication | Not yet — Jets publish hot-N CID signal; Drops subscribe and pin |
 | TEE orchestrator (minimal trusted binary) | Not yet — manifest CID attestation for Safebox launch |
 | Erasure coding | Not yet — replication only. Future work for bandwidth efficiency |
@@ -2874,7 +2907,7 @@ All Jet HTTP/TLS settings live under the `Safecloud.jets.listen` config key:
 npm run test:everything
 ```
 
-Runs all unit, integration, and on-chain tests (no browser needed). Current suite coverage:
+Runs all unit, integration, and on-chain tests (no browser needed). **2,102 tests, 0 failures** across all modules.
 
 **Core Safecloud (~425 tests)**
 - Cryptographic key derivation, signing, and verification across Node, browser-algorithm reproductions, and real Solidity contracts
@@ -2901,6 +2934,28 @@ Runs all unit, integration, and on-chain tests (no browser needed). Current suit
 - `AttestationPolicy` integration: with/without `requirePQClaim`, wrong CID, wrong trusted key, TEE failure still fails even with valid PQ claim
 - `toJSON`/`fromJSON` round-trip preserving `requirePQClaim` and `pqTrustedKey`; omitted when false
 
+**4.3 Protocol modules (593 tests)**
+
+| Module | Tests | Covers |
+|--------|-------|--------|
+| HashChain | 52 | Bidirectional hash chains, forward/backward derivation, per-message HKDF, epoch key rotation |
+| CIDStore | 43 | Content-addressed storage, memory/filesystem/drops backends, capability-gated read tokens |
+| DocTree | 56 | CID-addressed document/folder trees, Merkle diff, snapshot/load round-trip |
+| PeerTransport | 44 | CID-verified chunk fetch, peer-first with server fallback, Yjs relay, awareness |
+| GroupEpoch | 75 | Epoch creation/transition, owner/quorum/DAO governance, member add/remove |
+| DropTier | 43 | Tier classification, OCP storage commitments, tier transitions |
+| SpotCheck | 52 | HMAC challenge/verify, graduated slashing, bond depletion, reputation reset |
+| RestoreRequest | 33 | Urgent retrieval, 5-min deadlines, tier cascade, timeout handling |
+| AntiEclipse | 36 | Transitive hash consistency, eclipse attack detection |
+| StorageMarket | 40 | Drop selection by price/latency/reputation, cold migration |
+| CryptoAgility | 85 | Scheme dispatch (Ed25519, ECDH-P256, ML-DSA-65, ML-KEM-768, SPHINCS+), hybrid sign/verify/encapsulate |
+| OperatorNotify | 34 | Multi-channel push notifications, throttling, severity routing |
+
+**4.4 Container Registry (83 tests)**
+- OCI v2 API endpoints, blob upload/download, manifest push/pull, tag management
+- Digest verification, CDC chunking, sub-layer deduplication
+- Access control (401 + WWW-Authenticate), stats, 1MB large-layer round-trip
+
 Run individual suites:
 
 ```bash
@@ -2908,6 +2963,9 @@ node tests/attestation/run_all.js      # 71 TEE attestation tests
 node tests/pq_claim.test.js            # 16 PQClaim tests
 node tests/jet_module.test.js          # 10 Jets.js integration tests
 node tests/safedb_checkpoint.test.js   # 17 WasmRunner checkpoint/gossip tests
+node tests/hashchain.test.js           # 52 HashChain tests
+node tests/crypto_agility.test.js      # 85 CryptoAgility tests
+node tests/container_registry.test.js  # 83 Container Registry tests
 ```
 
 A separate headless-browser E2E suite (`qbix-e2e-tests/`) runs against real
@@ -3129,4 +3187,67 @@ The embed player (`embed.html` + `player.js`) received the following polish:
   widths below 480 px via a `@media` query.
 - **Status helper functions** — `setLoading(msg)` and `setError(msg)` reduce
   repetition; `setStatus('')` hides the overlay cleanly.
+
+## 30. Protocol Layer and Storage Market (Safecloud 4.3)
+
+Safecloud 4.3 adds twelve modules across three areas: a content-addressed protocol layer, a storage market with economic incentives, and cryptographic agility for post-quantum migration.
+
+### 30.1 Content-addressed protocol
+
+**HashChain** (`classes/Safecloud/HashChain.js`) — Bidirectional hash-chain key derivation from the [patent](https://patents.google.com/patent/US20250055369A1). Forward chain `F[i+1] = SHA-256(F[i])` for forward secrecy; backward chain `B[i] = SHA-256(B[i+1])` for backward secrecy. Per-message key: `HKDF(salt=conversationId, IKM=F[k]||B[k], info="msg-key-v1"||k||senderId)`. Adding or removing a member within an epoch is O(1) — the new member receives only the current forward seed and the backward seed for the remaining window.
+
+**CIDStore** (`classes/Safecloud/CIDStore.js`) — Content-addressed storage with pluggable backends (memory, filesystem, Drops). Chunks are addressed by CIDv1 (SHA-256 multihash, dag-cbor codec). Read access is gated by OCP capability tokens. The filesystem backend stores chunks under a two-level hex prefix directory structure; the Drops backend encrypts before writing.
+
+**DocTree** (`classes/Safecloud/DocTree.js`) — CID-addressed document and folder trees. Each node stores its children's CIDs; the tree root CID is a Merkle commitment over the entire file hierarchy. `diff(oldRoot, newRoot)` descends only where CIDs differ, returning the minimal set of changed paths. `snapshot()` serializes a tree to a flat CID map; `load()` reconstructs it.
+
+**PeerTransport** (`classes/Safecloud/PeerTransport.js`) — Integration with Q.PeerMesh for peer-to-peer chunk distribution. Fetch strategy: request by CID from connected peers first; fall back to the Jet server if no peer has it within a timeout. Chunks are verified against their CID on receipt. Also relays Yjs document updates and awareness state across the mesh.
+
+**GroupEpoch** (`classes/Safecloud/GroupEpoch.js`) — Governance-based epoch management. Three governance models: `owner` (single-signer transitions), `quorum` (M-of-N threshold), `dao` (on-chain vote). An epoch transition rotates the HashChain seeds and re-derives all forward keys. Member add/remove within an epoch reuses the current seeds; a governance change forces a new epoch.
+
+### 30.2 Storage market
+
+**DropTier** (`classes/Safecloud/DropTier.js`) — Classifies Drops into tiers: `local` (browser-tab IndexedDB, free, ephemeral), `online` (always-on server, priced per GB-month), `detachable` (cold archive, retrieval fees). Each tier's storage commitment is an OCP claim with stated capacity, uptime, and latency bounds.
+
+**SpotCheck** (`classes/Safecloud/SpotCheck.js`) — Proof-of-storage verification via random HMAC challenges. The Jet sends a `(CID, nonce)` pair; the Drop responds with `HMAC(nonce, chunkBytes)`. Graduated slashing on failure: first miss is a warning, second slashes 1% of the Drop's bond, third slashes 5%, and so on. Bond depletion marks the Drop as `unreliable` and migrates its chunks.
+
+**RestoreRequest** (`classes/Safecloud/RestoreRequest.js`) — Urgent chunk retrieval from cold storage. A restore request has a 5-minute deadline; if the primary Drop misses it, the request cascades to the next-closest replica, then to archival tiers. Tracks request state, retries, and timeout escalation.
+
+**AntiEclipse** (`classes/Safecloud/AntiEclipse.js`) — Transitive hash consistency checks to detect eclipse attacks. When a Jet receives a chunk, it verifies the CID locally and cross-checks with at least one other Jet's view of the same CID. Disagreement triggers a consistency alert and quarantines the chunk until resolved.
+
+**StorageMarket** (`classes/Safecloud/StorageMarket.js`) — Drop selection algorithm combining price, latency, and reputation scores. For new data, selects the cheapest Drops that meet the latency and reliability thresholds. For cold data migration, moves chunks from expensive or unreliable Drops to cheaper ones, subject to minimum replication count.
+
+**OperatorNotify** (`classes/Safecloud/OperatorNotify.js`) — Multi-channel push notifications for Drop operators: webhook, email, and push endpoints. Notifications cover storage warnings (capacity near limit), slashing events, missed spot-checks, and restore request deadlines. Configurable throttling and severity-based routing.
+
+### 30.3 Cryptographic agility
+
+**CryptoAgility** (`classes/Safecloud/CryptoAgility.js`) — Scheme dispatch layer for migrating to post-quantum algorithms without breaking existing data. Supported schemes: Ed25519 (current default for signatures), ECDH-P256 (key agreement), ML-DSA-65 (FIPS 204 post-quantum signatures), ML-KEM-768 (FIPS 203 post-quantum key encapsulation), SPHINCS+-SHA2-128s (hash-based stateless signatures). Hybrid mode signs or encapsulates with both a classical and a post-quantum scheme; verification accepts either until the migration deadline, after which only post-quantum is accepted.
+
+---
+
+## 31. Encrypted Container Registry (Safecloud 4.4)
+
+`docs/container-registry.md`
+
+Store and distribute Docker/OCI images with end-to-end encryption. The binary exposes a standard OCI Distribution Spec v2 registry API at `/v2/` — `docker push` and `docker pull` work without special client tooling. Layers are content-chunked via CDC, encrypted with AES-256-GCM using HKDF-derived keys, and stored on the Drop mesh. Manifests are stored as Streams messages with full tag version history.
+
+Access control uses the same SharedFolder key delegation as file sync: share a repository by delegating the folder key, revoke access by rotating it. Public images (opt-in, no encryption) support standard Docker pull from any client.
+
+Sub-layer deduplication via CDC means shared base layers across images deduplicate at the chunk level. Offline pull serves layers from the encrypted chunk cache without network. PeerTransport distributes layers peer-to-peer after the first pull in a mesh.
+
+```bash
+# Local mode
+docker login localhost:PORT
+docker push localhost:PORT/myapp:latest
+docker pull localhost:PORT/myapp:latest
+
+# Remote mode (EC2 / cloud server)
+docker login drops.example.com
+docker push drops.example.com/team/myapp:v1.2
+
+# Safecloud CLI shorthand
+safecloud image push myapp:latest
+safecloud image pull myapp:latest
+safecloud image list
+safecloud image history myapp
+```
 

@@ -29,18 +29,13 @@ jobs:
             node:    '22'
             exe:     safecloud-jet-linux-arm64
 
-          - target:  macos-x64
-            runner:  macos-13
-            node:    '22'
-            exe:     safecloud-jet-macos-x64
-
           - target:  macos-arm64
             runner:  macos-latest
             node:    '22'
             exe:     safecloud-jet-macos-arm64
 
           - target:  windows-x64
-            runner:  windows-latest
+            runner:  windows-2022
             node:    '22'
             exe:     safecloud-jet-windows-x64.exe
 
@@ -64,37 +59,34 @@ jobs:
         run: npm install --no-save esbuild
 
       - name: Bundle entry point
-        run: |
-          npx esbuild bin/jet.js \
-            --bundle \
-            --platform=node \
-            --format=cjs \
-            --outfile=bin/jet-bundle.cjs \
-            --external:fsevents \
-            --external:bufferutil \
-            --external:utf-8-validate
+        run: node build/bundle.js
 
       # Node SEA (Single Executable Application) — stable in Node 22.
       - name: Generate SEA blob
         run: node --experimental-sea-config sea-config.json
 
-      # Copy the Node binary; inject the blob; strip debug symbols.
-      - name: Inject blob into Node binary (Unix)
-        if: runner.os != 'Windows'
+      # Copy the Node binary; inject the blob; re-sign on macOS.
+      - name: Inject blob into Node binary (Linux)
+        if: runner.os == 'Linux'
         shell: bash
         run: |
           cp "$(which node)" "${{ matrix.exe }}"
-          # Remove the existing code signature on macOS before patching
-          if [[ "$RUNNER_OS" == "macOS" ]]; then
-            codesign --remove-signature "${{ matrix.exe }}" || true
-          fi
           npx postject "${{ matrix.exe }}" NODE_SEA_BLOB sea-prep.blob \
             --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
-          if [[ "$RUNNER_OS" == "macOS" ]]; then
-            codesign --sign - "${{ matrix.exe }}" || true
-          fi
           chmod +x "${{ matrix.exe }}"
-          # Smoke test
+          ./"${{ matrix.exe }}" --version
+
+      - name: Inject blob into Node binary (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          cp "$(which node)" "${{ matrix.exe }}"
+          codesign --remove-signature "${{ matrix.exe }}" || true
+          npx postject "${{ matrix.exe }}" NODE_SEA_BLOB sea-prep.blob \
+            --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 \
+            --macho-segment-name NODE_SEA
+          codesign --sign - "${{ matrix.exe }}"
+          chmod +x "${{ matrix.exe }}"
           ./"${{ matrix.exe }}" --version
 
       - name: Inject blob into Node binary (Windows)
@@ -136,11 +128,10 @@ jobs:
       # Flatten: download-artifact creates one sub-dir per artifact
       - name: Flatten dist/
         run: |
-          find dist/ -type f | while read f; do
-            mv "$f" "dist/$(basename "$f")"
-          done
-          # Remove now-empty sub-directories
-          find dist/ -mindepth 1 -type d -empty -delete
+          mkdir -p flat
+          find dist/ -mindepth 2 -type f -exec mv {} flat/ \;
+          rm -rf dist
+          mv flat dist
 
       - name: Generate checksums
         run: |

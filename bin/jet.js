@@ -32,6 +32,15 @@ var argv = process.argv.slice(2);
 var argConfig = null;
 var argPort   = null;
 for (var i = 0; i < argv.length; i++) {
+    if (argv[i] === '--version' || argv[i] === '-v') {
+        try {
+            var pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+            console.log('safecloud-jet ' + pkg.version);
+        } catch (e) {
+            console.log('safecloud-jet (version unknown — package.json not found)');
+        }
+        process.exit(0);
+    }
     if (argv[i] === '--config' && argv[i + 1]) { argConfig = argv[++i]; }
     else if (argv[i] === '--port' && argv[i + 1]) { argPort = parseInt(argv[++i], 10); }
     else if (argv[i].startsWith('--config=')) { argConfig = argv[i].slice(9); }
@@ -400,6 +409,11 @@ var Q = {
     // Empty plugin registry — enough to avoid "Q.plugins is undefined" errors
     plugins: {}
 };
+
+// Expose Q globally so the esbuild SEA bundle can resolve require('Q').
+// In SEA mode, embedderRequire bypasses Module._load, so the plugin in
+// build/esbuild-q-plugin.js maps require('Q') → global.__safecloud_Q.
+global.__safecloud_Q = Q;
 
 // ─── Module._load intercept ───────────────────────────────────────────────────
 // Jets.js does `var Q = require('Q')` at the top level, and later:

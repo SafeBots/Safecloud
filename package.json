@@ -1,11 +1,10 @@
 {
   "name": "safecloud",
-  "version": "4.1.0",
+  "version": "3.7.0",
   "description": "Safecloud Jet server — distributed encrypted storage network",
   "main": "classes/Safecloud.js",
   "bin": {
-    "safecloud-jet": "bin/jet.js",
-    "safecloud": "bin/safecloud.js"
+    "safecloud-jet": "bin/jet.js"
   },
   "dependencies": {
     "@noble/post-quantum": "^0.7.1",
@@ -29,7 +28,7 @@
     "test": "NODE_PATH=test/shims node test/validateManifest.test.js && NODE_PATH=test/shims node test/delegation.test.js && NODE_PATH=test/shims node test/recipientsHash.test.js",
     "jet": "node bin/jet.js",
     "jet:legacy": "node demo/jet.js",
-    "build:bundle": "esbuild bin/jet.js --bundle --platform=node --format=cjs --outfile=bin/jet-bundle.cjs --external:fsevents --external:bufferutil --external:utf-8-validate --external:Q \"--external:Q/*\" --external:@aws-sdk/client-s3",
+    "build:bundle": "node build/bundle.js",
     "build:sea": "npm run build:bundle && node --experimental-sea-config sea-config.json",
     "test:integration": "node tests/eip712.test.js && node tests/policy_and_sponsor.test.js && node tests/jet_module.test.js && node tests/e2e.test.js && node tests/transport.test.js && node tests/drop_storage.test.js && node tests/adversarial.test.js && node tests/tree_math.test.js && node tests/splitkey.test.js && node tests/pricing_and_encoding.test.js && node tests/drop_identity.test.js && node tests/flow_full_circuit.test.js && node tests/flow_sponsored.test.js && node tests/flow_multidrop.test.js && node tests/http_routes.test.js && node tests/robustness.test.js && node tests/http_hostile.test.js && node tests/chunk_assembly.test.js && node tests/socket_handlers.test.js && node tests/socket_dos.test.js && node tests/router.test.js && node tests/adaptive_streamer.test.js && node tests/operator_setup.test.js && node tests/ipfs.test.js",
     "test:all": "npm test && npm run test:integration",
