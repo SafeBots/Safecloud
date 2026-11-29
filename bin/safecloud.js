@@ -24,6 +24,10 @@
  *   attest verify <host>              Verify a remote Safebox's attestation
  *   attest report                     Show this Safebox's attestation report
  *
+ *   archive create <dir> [output]     Pack chunks into a .safecloud archive
+ *   archive inspect <archive> [cmd]   Inspect archive metadata/tree/chunks
+ *   archive verify <archive>          Verify all chunk CIDs against data
+ *
  *   version                           Print version and config
  *   help [command]                    Help text
  */
@@ -69,6 +73,9 @@ switch (command) {
         break;
     case 'attest':
         _attestCmd(subcommand, cmdArg);
+        break;
+    case 'archive':
+        _archiveCmd(subcommand, cmdArg);
         break;
     case 'version':
         _versionCmd();
@@ -268,6 +275,158 @@ function _attestCmd(sub, arg) {
     }
 }
 
+// ─── Archive commands ───────────────────────────────────────────────────────
+
+function _archiveCmd(sub, arg) {
+    var ArchiveStorage = require('../classes/Safecloud/Storage/Archive');
+
+    switch (sub) {
+        case 'create': {
+            // safecloud archive create <input-dir> <output> [--format v1|v2]
+            var input  = arg;
+            var output = cmdArg2 || (input + '.safecloud');
+            var format = _flagVal('--format') || 'v2';
+
+            if (!input) {
+                console.error('Usage: safecloud archive create <input-dir> [output] [--format v1|v2]');
+                process.exit(1);
+            }
+
+            if (format === 'v2') {
+                // Delegate to safecloud-pack
+                var packScript = path.join(__dirname, 'safecloud-pack');
+                var packArgs = [input, output];
+                var key = _flagVal('--key');
+                if (key) packArgs.push('--key', key);
+                var child = require('child_process').spawnSync(process.execPath, [packScript].concat(packArgs), { stdio: 'inherit' });
+                process.exit(child.status || 0);
+            } else if (format === 'v1') {
+                // Create v1 directory archive from a chunk directory
+                if (!fs.existsSync(input)) {
+                    console.error('Input directory not found: ' + input);
+                    process.exit(1);
+                }
+                fs.mkdirSync(output, { recursive: true });
+                // Write marker file
+                var marker = {
+                    format: 'v1',
+                    label: path.basename(input),
+                    created: new Date().toISOString(),
+                    totalChunks: 0,
+                    totalBytes: 0
+                };
+                // Copy chunks
+                var chunkDir = path.join(output, 'chunks');
+                fs.mkdirSync(chunkDir, { recursive: true });
+                var files = _walkDir(input);
+                files.forEach(function (f) {
+                    if (f.endsWith('.bin')) {
+                        var cid = path.basename(f, '.bin');
+                        var shard = cid.slice(0, 2);
+                        fs.mkdirSync(path.join(chunkDir, shard), { recursive: true });
+                        fs.copyFileSync(f, path.join(chunkDir, shard, cid + '.bin'));
+                        marker.totalChunks++;
+                        marker.totalBytes += fs.statSync(f).size;
+                    }
+                });
+                fs.writeFileSync(path.join(output, '.safecloud-volume'), JSON.stringify(marker, null, 2));
+                _output({ created: output, format: 'v1', chunks: marker.totalChunks, bytes: marker.totalBytes });
+            } else {
+                console.error('Unknown format: ' + format + ' (use v1 or v2)');
+                process.exit(1);
+            }
+            break;
+        }
+
+        case 'inspect': {
+            // safecloud archive inspect <archive> [info|tree|ls|resolve|cids|range]
+            var archivePath = arg;
+            var inspectCmd  = cmdArg2 || 'info';
+
+            if (!archivePath) {
+                console.error('Usage: safecloud archive inspect <archive.safecloud> [info|tree|ls|resolve|cids|range]');
+                process.exit(1);
+            }
+
+            // Delegate to safecloud-inspect
+            var inspectScript = path.join(__dirname, 'safecloud-inspect');
+            var inspectArgs = [archivePath, inspectCmd];
+            // Pass remaining args
+            for (var i = 4; i < args.length; i++) inspectArgs.push(args[i]);
+            var child = require('child_process').spawnSync(process.execPath, [inspectScript].concat(inspectArgs), { stdio: 'inherit' });
+            process.exit(child.status || 0);
+        }
+
+        case 'verify': {
+            // safecloud archive verify <archive> — verify all chunk CIDs
+            var archivePath = arg;
+            if (!archivePath) {
+                console.error('Usage: safecloud archive verify <archive.safecloud>');
+                process.exit(1);
+            }
+
+            var archive = Object.create(ArchiveStorage);
+            archive.init({ archivePath: archivePath }).then(function () {
+                return archive.list();
+            }).then(function (cids) {
+                var total = cids.length;
+                var verified = 0;
+                var failed = 0;
+                var chain = Promise.resolve();
+
+                cids.forEach(function (cid) {
+                    chain = chain.then(function () {
+                        return archive.get(cid).then(function (buf) {
+                            if (!buf) {
+                                failed++;
+                                console.error('  MISSING: ' + cid);
+                                return;
+                            }
+                            var hash = crypto.createHash('sha256').update(buf).digest('hex');
+                            if (hash === cid || cid.indexOf(hash) >= 0) {
+                                verified++;
+                            } else {
+                                failed++;
+                                console.error('  MISMATCH: ' + cid + ' (got ' + hash.slice(0, 16) + '...)');
+                            }
+                        });
+                    });
+                });
+
+                return chain.then(function () {
+                    _output({ total: total, verified: verified, failed: failed, ok: failed === 0 });
+                    if (failed > 0) process.exit(1);
+                });
+            }).catch(function (err) {
+                console.error('Error: ' + err.message);
+                process.exit(1);
+            });
+            break;
+        }
+
+        default:
+            console.error('Unknown archive subcommand: ' + sub);
+            console.error('Usage: safecloud archive <create|inspect|verify> [args]');
+            process.exit(1);
+    }
+}
+
+function _walkDir(dir) {
+    var results = [];
+    try {
+        fs.readdirSync(dir).forEach(function (f) {
+            var fp = path.join(dir, f);
+            var stat = fs.statSync(fp);
+            if (stat.isDirectory()) {
+                results = results.concat(_walkDir(fp));
+            } else {
+                results.push(fp);
+            }
+        });
+    } catch (e) {}
+    return results;
+}
+
 // ─── Version ─────────────────────────────────────────────────────────────────
 
 function _versionCmd() {
@@ -304,6 +463,10 @@ function _helpCmd(topic) {
     console.log('');
     console.log('    attest verify <host>              Verify remote attestation');
     console.log('    attest report                     Show local attestation');
+    console.log('');
+    console.log('    archive create <dir> [out]        Pack chunks into .safecloud archive');
+    console.log('    archive inspect <archive> [cmd]   Inspect archive (info/tree/ls/cids/range)');
+    console.log('    archive verify <archive>          Verify all chunk CIDs in archive');
     console.log('');
     console.log('    version                           Print version and config');
     console.log('    help                              This help text');

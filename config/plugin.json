@@ -20,13 +20,15 @@
                     "js/tools/syncDashboard.js",
                     "js/tools/folderSettings.js",
                     "js/tools/restore.js",
-                    "js/tools/deviceList.js"
+                    "js/tools/deviceList.js",
+                    "js/tools/fileBrowser.js"
                 ],
                 "css": [
                     "css/tools/syncDashboard.css",
                     "css/tools/folderSettings.css",
                     "css/tools/restore.css",
-                    "css/tools/deviceList.css"
+                    "css/tools/deviceList.css",
+                    "css/tools/fileBrowser.css"
                 ]
             }
         }

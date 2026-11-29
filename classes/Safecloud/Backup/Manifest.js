@@ -77,6 +77,9 @@ Manifest.prototype.build = function build(entries) {
             size:   entry.size,
             chunks: entry.chunks || []
         };
+        if (entry.attributes) {
+            leaf.attributes = entry.attributes;
+        }
         node.children.push(leaf);
     }
 
@@ -247,6 +250,72 @@ Manifest.prototype.resolve = function resolve(filePath) {
     if (!this._tree) { return null; }
     var parts = filePath.replace(/^\/+/, '').split('/');
     var node  = this._tree;
+
+    for (var i = 0; i < parts.length; i++) {
+        if (!node.children) { return null; }
+        var target = (i < parts.length - 1) ? parts[i] + '/' : parts[i];
+        var found  = null;
+        for (var c = 0; c < node.children.length; c++) {
+            if (node.children[c].name === target) {
+                found = node.children[c];
+                break;
+            }
+        }
+        if (!found) { return null; }
+        node = found;
+    }
+
+    return node;
+};
+
+/**
+ * Set an arbitrary attribute on a file node in the tree.
+ *
+ * @method setFileAttribute
+ * @param  {String} filePath  Relative path (e.g. "docs/readme.md")
+ * @param  {String} key       Attribute name
+ * @param  {*}      value     Attribute value (should be JSON-serialisable)
+ * @return {Boolean}  true if the node was found and updated
+ */
+Manifest.prototype.setFileAttribute = function setFileAttribute(filePath, key, value) {
+    var node = this.resolve(filePath);
+    if (!node) { return false; }
+    if (!node.attributes) { node.attributes = {}; }
+    node.attributes[key] = value;
+    return true;
+};
+
+/**
+ * Get an attribute from a file node in the tree.
+ *
+ * @method getFileAttribute
+ * @param  {String} filePath  Relative path
+ * @param  {String} key       Attribute name
+ * @return {*}  The attribute value, or undefined if not found
+ */
+Manifest.prototype.getFileAttribute = function getFileAttribute(filePath, key) {
+    var node = this.resolve(filePath);
+    if (!node || !node.attributes) { return undefined; }
+    return node.attributes[key];
+};
+
+/**
+ * Find the node at a given path.  Alias for resolve() used by VersionBridge.
+ *
+ * @method findNode
+ * @param  {Object} tree      Root tree node (or pass null to use this._tree)
+ * @param  {String} filePath  Relative path
+ * @return {Object|null}
+ */
+Manifest.prototype.findNode = function findNode(tree, filePath) {
+    if (arguments.length === 1) {
+        // Called as findNode(filePath) — use internal tree
+        filePath = tree;
+        tree = this._tree;
+    }
+    if (!tree) { return null; }
+    var parts = filePath.replace(/^\/+/, '').split('/');
+    var node  = tree;
 
     for (var i = 0; i < parts.length; i++) {
         if (!node.children) { return null; }

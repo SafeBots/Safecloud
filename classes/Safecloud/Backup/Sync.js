@@ -330,6 +330,13 @@ Sync.prototype.detectConflict = function (localMessage, remoteMessage) {
 
     if (!overlap.length) { return null; }
 
+    // Skip conflict detection for editor-managed files (Yjs CRDT merges automatically)
+    var editorPaths = (localInstr.editorManaged || []).concat(remoteInstr.editorManaged || []);
+    if (editorPaths.length) {
+        overlap = overlap.filter(function (p) { return editorPaths.indexOf(p) < 0; });
+        if (!overlap.length) { return null; }
+    }
+
     var localOrd  = localMessage.ordinal  || 0;
     var remoteOrd = remoteMessage.ordinal || 0;
 

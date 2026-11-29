@@ -1,0 +1,362 @@
+<title>Safecloud Drop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root {
+  --bg-top:#87CEEB; --bg-mid:#5ba3d9; --bg-bottom:#1a5276;
+  --surface:rgba(255,255,255,0.78); --surface-hover:rgba(255,255,255,0.88);
+  --surface-border:rgba(255,255,255,0.35);
+  --text:#1a1a2e; --text-muted:#4a5568; --text-inv:#fff;
+  --accent:#3b82f6; --accent-soft:rgba(59,130,246,0.12);
+  --success:#10b981; --success-soft:rgba(16,185,129,0.12);
+  --warning:#f59e0b; --warning-soft:rgba(245,158,11,0.12);
+  --danger:#ef4444; --danger-soft:rgba(239,68,68,0.12);
+  --radius:14px; --radius-sm:8px;
+  --shadow:0 4px 24px rgba(0,0,0,0.08),0 1px 3px rgba(0,0,0,0.04);
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-display:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg-top:#0f172a; --bg-mid:#0b1120; --bg-bottom:#020617;
+  --surface:rgba(30,41,59,0.72); --surface-hover:rgba(30,41,59,0.88);
+  --surface-border:rgba(100,116,139,0.22);
+  --text:#e2e8f0; --text-muted:#94a3b8; --text-inv:#0f172a;
+  --accent:#60a5fa; --accent-soft:rgba(96,165,250,0.15);
+  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
+  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
+  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
+  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg-top:#0f172a; --bg-mid:#0b1120; --bg-bottom:#020617;
+  --surface:rgba(30,41,59,0.72); --surface-hover:rgba(30,41,59,0.88);
+  --surface-border:rgba(100,116,139,0.22);
+  --text:#e2e8f0; --text-muted:#94a3b8; --text-inv:#0f172a;
+  --accent:#60a5fa; --accent-soft:rgba(96,165,250,0.15);
+  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
+  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
+  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
+  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+  color-scheme:dark;
+}
+html,body{overflow-x:hidden;max-width:100vw}
+body{
+  background:linear-gradient(170deg,var(--bg-top) 0%,var(--bg-mid) 40%,var(--bg-bottom) 100%);
+  background-attachment:fixed;
+  color:var(--text);font-family:var(--font-body);font-size:14px;
+  min-height:100vh;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;
+  max-width:800px;margin:0 auto;
+}
+.hdr{display:flex;align-items:center;gap:12px;padding:20px 0 16px}
+.hdr-logo{font-size:3rem;line-height:1;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.15))}
+.hdr-title{font-family:var(--font-display);font-size:1.4rem;font-weight:700;letter-spacing:-0.02em}
+.hdr-sub{font-size:.8rem;color:var(--text-muted);font-weight:500}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.hdr-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;transition:all .3s}
+.hdr-dot.ok{background:var(--success);box-shadow:0 0 8px var(--success)}
+.hdr-dot.off{background:var(--text-muted)}
+.hdr-dot.warn{background:var(--warning);box-shadow:0 0 8px var(--warning)}
+.card{
+  background:var(--surface);border:1px solid var(--surface-border);
+  border-radius:var(--radius);padding:20px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--shadow);margin-bottom:14px;transition:background .15s;
+}
+.card:hover{background:var(--surface-hover)}
+.card-label{font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
+.card-value{font-family:var(--font-display);font-size:1.6rem;font-weight:700;line-height:1.2}
+.card-sub{font-size:.78rem;color:var(--text-muted);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-bottom:14px}
+@media(max-width:500px){.grid{grid-template-columns:1fr 1fr}}
+.btn{
+  font-family:var(--font-body);font-size:.82rem;font-weight:600;
+  border:none;border-radius:var(--radius-sm);padding:10px 20px;cursor:pointer;
+  transition:all .15s;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{filter:brightness(1.1)}
+.btn:disabled{opacity:.5;cursor:default;filter:none}
+.sec-title{font-family:var(--font-display);font-size:1.05rem;font-weight:700;margin-bottom:12px}
+code{
+  background:var(--surface);border:1px solid var(--surface-border);
+  padding:2px 8px;border-radius:var(--radius-sm);font-size:.78rem;
+  word-break:break-all;font-family:'SF Mono',Consolas,monospace;
+}
+.feed{max-height:300px;overflow-y:auto;scrollbar-width:thin}
+.feed-item{
+  display:flex;gap:10px;align-items:flex-start;padding:8px 0;
+  border-bottom:1px solid var(--surface-border);font-size:.82rem;
+}
+.feed-item:last-child{border-bottom:none}
+.feed-time{color:var(--text-muted);font-size:.72rem;white-space:nowrap;margin-left:auto}
+.explainer{
+  font-size:.82rem;color:var(--text-muted);line-height:1.5;
+  padding:12px 16px;border-radius:var(--radius-sm);
+  background:var(--accent-soft);margin-bottom:14px;
+}
+@media(max-width:600px){
+  .hdr-title{font-size:1.1rem}
+  .hdr-logo{font-size:2.4rem}
+  .card{padding:14px}
+  .card-value{font-size:1.3rem}
+}
+</style>
+
+<header class="hdr">
+  <span class="hdr-logo">⛅️</span>
+  <div>
+    <div class="hdr-title">Safecloud Drop</div>
+    <div class="hdr-sub" data-q-text="drop.Tagline">Drop Node Dashboard</div>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-dot off" id="statusDot"></span>
+    <span style="font-size:.8rem;font-weight:500" id="statusLabel" data-q-text="device.status.disconnected">Disconnected</span>
+  </div>
+</header>
+
+<div class="explainer" data-q-text="dropDashboard.explainer">
+  A Drop is a storage node in the Safecloud network. It stores encrypted chunks for other users and earns Safebux tokens in return. This dashboard shows your Drop's status, stored data, and accumulated earnings.
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-label" data-q-text="dropDashboard.identity">Identity</div>
+    <div class="card-value" id="idStatus">—</div>
+    <div class="card-sub"><code id="evmAddr">—</code></div>
+  </div>
+  <div class="card">
+    <div class="card-label" data-q-text="drop.Stored">Stored</div>
+    <div class="card-value" id="chunkCount">—</div>
+    <div class="card-sub" id="chunkBytes" data-q-text="dropDashboard.chunksExplainer">Encrypted chunks held for the network</div>
+  </div>
+  <div class="card">
+    <div class="card-label" data-q-text="drop.Pending">Claimable</div>
+    <div class="card-value" id="pending">—</div>
+    <div class="card-sub" data-q-text="dropDashboard.pendingExplainer">Safebux accumulated, not yet claimed on-chain</div>
+  </div>
+  <div class="card">
+    <div class="card-label" data-q-text="dropDashboard.claimed">Claimed</div>
+    <div class="card-value" id="claimed">—</div>
+    <div class="card-sub" data-q-text="dropDashboard.claimedExplainer">Lifetime on-chain claims via OpenClaiming</div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <div class="card-label" data-q-text="drop.Served">Served</div>
+    <div class="card-value" id="servedCount">—</div>
+    <div class="card-sub" data-q-text="dropDashboard.servedExplainer">Chunks served to requesters</div>
+  </div>
+  <div class="card">
+    <div class="card-label" data-q-text="drop.Uptime">Uptime</div>
+    <div class="card-value" id="uptime">—</div>
+    <div class="card-sub" data-q-text="dropDashboard.uptimeExplainer">Time since this Drop came online</div>
+  </div>
+  <div class="card">
+    <div class="card-label" data-q-text="drop.Requests">Requests</div>
+    <div class="card-value" id="reqCount">—</div>
+    <div class="card-sub" data-q-text="dropDashboard.requestsExplainer">Total store and retrieve requests</div>
+  </div>
+  <div class="card">
+    <div class="card-label" data-q-text="drop.Challenges">Challenges</div>
+    <div class="card-value" id="challengeCount">—</div>
+    <div class="card-sub" data-q-text="dropDashboard.challengesExplainer">Proof-of-storage challenges answered</div>
+  </div>
+</div>
+
+<div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+  <button class="btn btn-success" id="claimBtn" disabled onclick="claimSafebux()">
+    <span data-q-text="drop.ClaimButton">Claim Safebux</span>
+  </button>
+  <span style="font-size:.82rem;color:var(--text-muted)" id="claimNote" data-q-text="dropDashboard.claimNote">
+    Claiming runs via your passkey-derived signing key and posts an OpenClaiming transaction.
+  </span>
+</div>
+
+<div class="sec-title" style="margin-top:8px" data-q-text="dropDashboard.connectionTitle">Connection</div>
+<div class="card">
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+    <div style="flex:1;min-width:200px">
+      <div class="card-label" data-q-text="dropDashboard.jetUrl">Jet URL</div>
+      <div style="font-size:.85rem;font-weight:500" id="jetUrl">—</div>
+    </div>
+    <div>
+      <div class="card-label" data-q-text="drop.DropId">Drop ID</div>
+      <div><code id="dropId">—</code></div>
+    </div>
+  </div>
+  <div>
+    <div class="card-label" data-q-text="drop.ProllyRoot">Prolly Root</div>
+    <div><code id="prollyRoot">—</code></div>
+  </div>
+</div>
+
+<div class="sec-title" data-q-text="drop.Activity">Activity</div>
+<div class="card">
+  <div class="feed" id="activityLog">
+    <div class="feed-item" style="color:var(--text-muted)" data-q-text="dropDashboard.noActivity">Waiting for activity…</div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+var _t = {};
+function Q_Text(key, rep) {
+  var parts = key.split('.'), val = _t;
+  for (var i = 0; i < parts.length; i++) {
+    if (!val || typeof val !== 'object') return key;
+    val = val[parts[i]];
+  }
+  if (typeof val !== 'string') return key;
+  if (rep) Object.keys(rep).forEach(function (k) { val = val.replace(new RegExp('\\{\\{' + k + '\\}\\}', 'g'), rep[k]); });
+  return val;
+}
+function _applyTexts() {
+  var els = document.querySelectorAll('[data-q-text]');
+  for (var i = 0; i < els.length; i++) {
+    var txt = Q_Text(els[i].getAttribute('data-q-text'));
+    if (txt !== els[i].getAttribute('data-q-text')) els[i].textContent = txt;
+  }
+}
+fetch('/text/Safecloud/content/en.json')
+  .then(function (r) { return r.json(); })
+  .then(function (j) { _t = j; _applyTexts(); })
+  .catch(function () {});
+
+/* Drop dashboard reads from IndexedDB (same origin as the Drop page) */
+var DB_NAME = 'Q.Safecloud.Drops';
+
+function _openDB() {
+  return new Promise(function (resolve, reject) {
+    var req = indexedDB.open(DB_NAME, 1);
+    req.onerror = function () { reject(req.error); };
+    req.onsuccess = function () { resolve(req.result); };
+    req.onupgradeneeded = function () {
+      var db = req.result;
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta');
+      if (!db.objectStoreNames.contains('chunks')) db.createObjectStore('chunks');
+      if (!db.objectStoreNames.contains('log')) db.createObjectStore('log', { autoIncrement: true });
+    };
+  });
+}
+
+function _getMeta(db, key) {
+  return new Promise(function (resolve) {
+    try {
+      var tx = db.transaction('meta', 'readonly');
+      var req = tx.objectStore('meta').get(key);
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { resolve(null); };
+    } catch (e) { resolve(null); }
+  });
+}
+
+function _countChunks(db) {
+  return new Promise(function (resolve) {
+    try {
+      var tx = db.transaction('chunks', 'readonly');
+      var req = tx.objectStore('chunks').count();
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { resolve(0); };
+    } catch (e) { resolve(0); }
+  });
+}
+
+function _fmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
+  return (b / 1073741824).toFixed(2) + ' GB';
+}
+
+function _fmtUptime(ms) {
+  var s = Math.floor(ms / 1000);
+  var d = Math.floor(s / 86400); s %= 86400;
+  var h = Math.floor(s / 3600); s %= 3600;
+  var m = Math.floor(s / 60);
+  if (d > 0) return d + 'd ' + h + 'h';
+  if (h > 0) return h + 'h ' + m + 'm';
+  return m + 'm';
+}
+
+function _refresh() {
+  _openDB().then(function (db) {
+    return Promise.all([
+      _getMeta(db, 'identity'),
+      _getMeta(db, 'jetUrl'),
+      _getMeta(db, 'dropId'),
+      _getMeta(db, 'prollyRoot'),
+      _getMeta(db, 'pending'),
+      _getMeta(db, 'claimed'),
+      _getMeta(db, 'served'),
+      _getMeta(db, 'requests'),
+      _getMeta(db, 'challenges'),
+      _getMeta(db, 'startedAt'),
+      _getMeta(db, 'storedBytes'),
+      _countChunks(db)
+    ]);
+  }).then(function (vals) {
+    var identity = vals[0], jetUrl = vals[1], dropId = vals[2], prollyRoot = vals[3];
+    var pending = vals[4], claimed = vals[5], served = vals[6];
+    var requests = vals[7], challenges = vals[8], startedAt = vals[9];
+    var storedBytes = vals[10], chunkCount = vals[11];
+
+    var dot = document.getElementById('statusDot');
+    var label = document.getElementById('statusLabel');
+
+    if (identity && identity.evmAddress) {
+      document.getElementById('idStatus').textContent = '✓';
+      document.getElementById('evmAddr').textContent = identity.evmAddress;
+      if (dot) { dot.className = 'hdr-dot ok'; }
+      if (label) label.textContent = Q_Text('device.status.connected') || 'Connected';
+    }
+
+    if (jetUrl) document.getElementById('jetUrl').textContent = jetUrl;
+    if (dropId) document.getElementById('dropId').textContent = dropId;
+    if (prollyRoot) document.getElementById('prollyRoot').textContent = prollyRoot;
+
+    document.getElementById('chunkCount').textContent = chunkCount || '0';
+    if (storedBytes) {
+      var bytesEl = document.getElementById('chunkBytes');
+      if (bytesEl) bytesEl.textContent = _fmtSize(storedBytes);
+    }
+
+    document.getElementById('pending').textContent = (pending || 0) + ' SBUX';
+    document.getElementById('claimed').textContent = (claimed || 0) + ' SBUX';
+    document.getElementById('servedCount').textContent = served || '0';
+    document.getElementById('reqCount').textContent = requests || '0';
+    document.getElementById('challengeCount').textContent = challenges || '0';
+
+    if (startedAt) {
+      document.getElementById('uptime').textContent = _fmtUptime(Date.now() - startedAt);
+    }
+
+    var claimBtn = document.getElementById('claimBtn');
+    if (claimBtn && pending && pending > 0) claimBtn.disabled = false;
+  }).catch(function () {
+    // DB not available — show disconnected state
+  });
+}
+
+window.claimSafebux = function () {
+  var dropPage = window.open('#claim', '_blank');
+  if (!dropPage) {
+    document.getElementById('claimNote').textContent = 'Open the Drop page and click #claim';
+  }
+};
+
+_refresh();
+setInterval(_refresh, 15000);
+
+})();
+</script>

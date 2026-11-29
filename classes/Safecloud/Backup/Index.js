@@ -62,7 +62,8 @@ Index.prototype._migrate = function _migrate() {
         '  mtime   INTEGER NOT NULL,',
         '  size    INTEGER NOT NULL,',
         '  version INTEGER NOT NULL DEFAULT 1,',
-        '  chunks  TEXT NOT NULL DEFAULT "[]"',
+        '  chunks  TEXT NOT NULL DEFAULT "[]",',
+        '  editorManaged INTEGER NOT NULL DEFAULT 0',
         ');',
         '',
         'CREATE TABLE IF NOT EXISTS config (',
@@ -81,8 +82,11 @@ Index.prototype._prepareStatements = function _prepareStatements() {
     this._stmts = {
         get:    this._db.prepare('SELECT * FROM files WHERE path = ?'),
         put:    this._db.prepare(
-            'INSERT OR REPLACE INTO files (path, cid, mtime, size, version, chunks) ' +
-            'VALUES (@path, @cid, @mtime, @size, @version, @chunks)'
+            'INSERT OR REPLACE INTO files (path, cid, mtime, size, version, chunks, editorManaged) ' +
+            'VALUES (@path, @cid, @mtime, @size, @version, @chunks, @editorManaged)'
+        ),
+        setEditorManaged: this._db.prepare(
+            'UPDATE files SET editorManaged = ? WHERE path = ?'
         ),
         remove: this._db.prepare('DELETE FROM files WHERE path = ?'),
         has:    this._db.prepare('SELECT 1 FROM files WHERE path = ? LIMIT 1'),
@@ -114,7 +118,7 @@ Index.prototype.get = function get(filePath) {
  * Insert or update a file entry.
  * @method put
  * @param  {String} filePath
- * @param  {Object} entry  { cid, mtime, size, version?, chunks }
+ * @param  {Object} entry  { cid, mtime, size, version?, chunks, editorManaged? }
  */
 Index.prototype.put = function put(filePath, entry) {
     this._stmts.put.run({
@@ -123,8 +127,30 @@ Index.prototype.put = function put(filePath, entry) {
         mtime:   entry.mtime,
         size:    entry.size,
         version: entry.version || 1,
-        chunks:  JSON.stringify(entry.chunks || [])
+        chunks:  JSON.stringify(entry.chunks || []),
+        editorManaged: entry.editorManaged ? 1 : 0
     });
+};
+
+/**
+ * Mark a file as editor-managed (Yjs CRDT handles conflict resolution).
+ * @method setEditorManaged
+ * @param  {String}  filePath
+ * @param  {Boolean} managed  true to mark, false/null to unmark
+ */
+Index.prototype.setEditorManaged = function setEditorManaged(filePath, managed) {
+    this._stmts.setEditorManaged.run(managed ? 1 : 0, filePath);
+};
+
+/**
+ * Check if a file is editor-managed.
+ * @method getEditorManaged
+ * @param  {String} filePath
+ * @return {Boolean}
+ */
+Index.prototype.getEditorManaged = function getEditorManaged(filePath) {
+    var row = this._stmts.get.get(filePath);
+    return row ? !!row.editorManaged : false;
 };
 
 /**
