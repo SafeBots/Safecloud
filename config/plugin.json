@@ -2,7 +2,7 @@
     "Q": {
         "pluginInfo": {
             "Safecloud": {
-                "version": "1.0.1",
+                "version": "1.0.2",
                 "compatible": "1.0",
                 "requires": {
                     "Q": "1.0",
@@ -13,6 +13,22 @@
         },
         "handlersBeforeEvent": {
             "Q/responseExtras": ["Safecloud/before/Q_responseExtras"]
+        },
+        "javascript": {
+            "Safecloud": {
+                "tools": [
+                    "js/tools/syncDashboard.js",
+                    "js/tools/folderSettings.js",
+                    "js/tools/restore.js",
+                    "js/tools/deviceList.js"
+                ],
+                "css": [
+                    "css/tools/syncDashboard.css",
+                    "css/tools/folderSettings.css",
+                    "css/tools/restore.css",
+                    "css/tools/deviceList.css"
+                ]
+            }
         }
     },
     "Safecloud": {
@@ -70,6 +86,9 @@
             },
             "requireSafebux": false,
             "sbuxPerGB": 0
+        },
+        "backup": {
+            "configFile": "Safecloud-backup.json"
         },
         "storage": {
             "backend": "indexeddb",

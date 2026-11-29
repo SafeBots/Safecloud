@@ -1,0 +1,80 @@
+{
+    "sync": {
+        "debounceMs": 2000,
+        "rescanIntervalMs": 3600000,
+        "defaultFolderType": "sync",
+        "defaultVersioning": "staggered"
+    },
+    "cdc": {
+        "windowSize": 48,
+        "avgChunkSize": 65536,
+        "minChunkSize": 32768,
+        "maxChunkSize": 1048576,
+        "padChunks": true
+    },
+    "bandwidth": {
+        "uploadKBps": 0,
+        "downloadKBps": 0,
+        "lanUploadKBps": 0,
+        "lanDownloadKBps": 0,
+        "meteredPause": true
+    },
+    "schedule": {
+        "enabled": false,
+        "startHour": 0,
+        "endHour": 24
+    },
+    "ignore": {
+        "defaults": [
+            ".DS_Store",
+            "Thumbs.db",
+            "desktop.ini",
+            "._*",
+            "node_modules/",
+            "__pycache__/",
+            ".git/objects/",
+            "*.pyc",
+            "*.o",
+            "*.a",
+            ".cache/",
+            "*.tmp",
+            "*.temp",
+            "~$*",
+            ".~lock.*",
+            "$RECYCLE.BIN/",
+            "System Volume Information/",
+            ".Spotlight-V100/",
+            ".fseventsd/",
+            "*.vmdk",
+            "*.vdi",
+            "*.qcow2",
+            "*.vhdx"
+        ]
+    },
+    "versioning": {
+        "simple": {
+            "keep": 5
+        },
+        "staggered": {
+            "hourly": 24,
+            "daily": 30,
+            "weekly": 52
+        }
+    },
+    "fullSystem": {
+        "enabled": false,
+        "continuousDebounceMs": 30000,
+        "excludeDefaults": [
+            "/System/",
+            "/Library/Caches/",
+            "/private/var/",
+            "pagefile.sys",
+            "hiberfil.sys",
+            "swapfile.sys",
+            "~/Library/Caches/",
+            "~/.cache/",
+            "~/AppData/Local/Temp/",
+            "~/Library/Keychains/"
+        ]
+    }
+}
