@@ -51,22 +51,228 @@ OwnerGovernance.prototype.toJSON = function () {
 };
 
 /**
- * Quorum governance — M-of-N admin signatures.
- * @param {Array}  admins    [{pubKey, name}]
- * @param {Number} threshold Minimum signatures
+ * Quorum governance — M-of-N admin signatures with gradual key addition.
+ *
+ * Adding or removing admins requires a supermajority (⅔ rounded up) of
+ * existing admins. New admins enter a probation period (default 7 days)
+ * during which they cannot count toward threshold for sensitive operations
+ * (epoch transitions, admin removal). After probation they become full
+ * participants.
+ *
+ * @param {Array}  admins    [{pubKey, name, addedAt?, probationUntil?}]
+ * @param {Number} threshold Minimum signatures for transitions
+ * @param {Object} [options]
+ * @param {Number} [options.probationMs]  Probation period in ms (default: 604800000 = 7 days)
  */
-function QuorumGovernance(admins, threshold) {
+function QuorumGovernance(admins, threshold, options) {
     this.model     = 'quorum';
-    this.admins    = admins;
+    this.admins    = admins.map(function (a) {
+        return {
+            pubKey:         a.pubKey,
+            name:           a.name,
+            addedAt:        a.addedAt || _now(),
+            probationUntil: a.probationUntil || 0  // 0 = founding member, no probation
+        };
+    });
     this.threshold = threshold;
-    this._pendingTransitions = {};
+    this._probationMs = (options && options.probationMs) || 604800000; // 7 days
+    this._pendingTransitions  = {};
+    this._pendingKeyChanges   = {};  // id → { action, pubKey, name, signatures, createdAt }
 }
-QuorumGovernance.prototype.requestTransition = function (adminPubKey, reason) {
-    var isAdmin = false;
+
+/**
+ * Supermajority threshold: ⅔ of current admins, rounded up.
+ * @return {Number}
+ */
+QuorumGovernance.prototype.supermajority = function () {
+    return Math.ceil(this.admins.length * 2 / 3);
+};
+
+/**
+ * Check whether an admin is past probation and can count toward
+ * sensitive operations (transitions, admin removal).
+ * @param {String} pubKey
+ * @return {Boolean}
+ */
+QuorumGovernance.prototype.isFullAdmin = function (pubKey) {
     for (var i = 0; i < this.admins.length; i++) {
-        if (this.admins[i].pubKey === adminPubKey) { isAdmin = true; break; }
+        if (this.admins[i].pubKey === pubKey) {
+            return this.admins[i].probationUntil <= _now();
+        }
     }
-    if (!isAdmin) throw new Error('Not an admin');
+    return false;
+};
+
+/**
+ * Check if a pubKey is any admin (including probationary).
+ * @param {String} pubKey
+ * @return {Boolean}
+ */
+QuorumGovernance.prototype.isAdmin = function (pubKey) {
+    for (var i = 0; i < this.admins.length; i++) {
+        if (this.admins[i].pubKey === pubKey) return true;
+    }
+    return false;
+};
+
+/**
+ * Propose adding a new admin. Requires supermajority (⅔) approval.
+ * The proposer's signature counts as the first approval.
+ *
+ * @param {String} proposerPubKey  Existing admin proposing the addition
+ * @param {String} newPubKey       Public key of the new admin
+ * @param {String} newName         Human-readable name
+ * @return {String} proposal id
+ */
+QuorumGovernance.prototype.proposeAddAdmin = function (proposerPubKey, newPubKey, newName) {
+    if (!this.isAdmin(proposerPubKey)) throw new Error('Not an admin');
+    if (this.isAdmin(newPubKey)) throw new Error('Already an admin');
+
+    var id = crypto.randomBytes(16).toString('hex');
+    this._pendingKeyChanges[id] = {
+        action:     'add',
+        pubKey:     newPubKey,
+        name:       newName,
+        signatures: [proposerPubKey],
+        createdAt:  _now()
+    };
+    return id;
+};
+
+/**
+ * Propose removing an admin. Requires supermajority (⅔) of full admins
+ * excluding the target.
+ *
+ * @param {String} proposerPubKey  Existing admin proposing the removal
+ * @param {String} targetPubKey    Admin to remove
+ * @return {String} proposal id
+ */
+QuorumGovernance.prototype.proposeRemoveAdmin = function (proposerPubKey, targetPubKey) {
+    if (!this.isFullAdmin(proposerPubKey)) throw new Error('Not a full admin (may be in probation)');
+    if (!this.isAdmin(targetPubKey)) throw new Error('Target is not an admin');
+    if (proposerPubKey === targetPubKey) throw new Error('Cannot propose removing yourself');
+
+    var id = crypto.randomBytes(16).toString('hex');
+    this._pendingKeyChanges[id] = {
+        action:     'remove',
+        pubKey:     targetPubKey,
+        signatures: [proposerPubKey],
+        createdAt:  _now()
+    };
+    return id;
+};
+
+/**
+ * Sign (approve) a pending key change proposal.
+ *
+ * @param {String} proposalId
+ * @param {String} adminPubKey   Signing admin
+ * @return {Number} current signature count
+ */
+QuorumGovernance.prototype.signKeyChange = function (proposalId, adminPubKey) {
+    var pending = this._pendingKeyChanges[proposalId];
+    if (!pending) throw new Error('Unknown proposal: ' + proposalId);
+
+    if (pending.action === 'remove') {
+        if (!this.isFullAdmin(adminPubKey)) throw new Error('Only full admins can approve removals');
+        if (adminPubKey === pending.pubKey) throw new Error('Target cannot approve own removal');
+    } else {
+        if (!this.isAdmin(adminPubKey)) throw new Error('Not an admin');
+    }
+
+    if (pending.signatures.indexOf(adminPubKey) < 0) {
+        pending.signatures.push(adminPubKey);
+    }
+    return pending.signatures.length;
+};
+
+/**
+ * Check if a key change proposal has reached supermajority.
+ *
+ * @param {String} proposalId
+ * @return {Boolean}
+ */
+QuorumGovernance.prototype.canApplyKeyChange = function (proposalId) {
+    var pending = this._pendingKeyChanges[proposalId];
+    if (!pending) return false;
+
+    var required = this.supermajority();
+    if (pending.action === 'remove') {
+        // For removal, count only full admins excluding the target
+        var fullCount = 0;
+        for (var i = 0; i < pending.signatures.length; i++) {
+            if (pending.signatures[i] !== pending.pubKey && this.isFullAdmin(pending.signatures[i])) {
+                fullCount++;
+            }
+        }
+        // Supermajority of (admins - target)
+        var eligible = this.admins.length - 1;
+        var needed = Math.ceil(eligible * 2 / 3);
+        return fullCount >= needed;
+    }
+
+    return pending.signatures.length >= required;
+};
+
+/**
+ * Apply a key change proposal if it has reached supermajority.
+ *
+ * @param {String} proposalId
+ * @return {Object} { applied: Boolean, action: String, pubKey: String }
+ */
+QuorumGovernance.prototype.applyKeyChange = function (proposalId) {
+    if (!this.canApplyKeyChange(proposalId)) {
+        return { applied: false, action: null, pubKey: null };
+    }
+
+    var pending = this._pendingKeyChanges[proposalId];
+    var result;
+
+    if (pending.action === 'add') {
+        this.admins.push({
+            pubKey:         pending.pubKey,
+            name:           pending.name,
+            addedAt:        _now(),
+            probationUntil: _now() + this._probationMs
+        });
+        result = { applied: true, action: 'add', pubKey: pending.pubKey, probationUntil: _now() + this._probationMs };
+    } else if (pending.action === 'remove') {
+        this.admins = this.admins.filter(function (a) { return a.pubKey !== pending.pubKey; });
+        // Adjust threshold if it now exceeds admin count
+        if (this.threshold > this.admins.length) {
+            this.threshold = this.admins.length;
+        }
+        result = { applied: true, action: 'remove', pubKey: pending.pubKey };
+    }
+
+    delete this._pendingKeyChanges[proposalId];
+    return result;
+};
+
+/**
+ * Get pending key change proposals.
+ * @return {Array}
+ */
+QuorumGovernance.prototype.pendingKeyChanges = function () {
+    var result = [];
+    var ids = Object.keys(this._pendingKeyChanges);
+    for (var i = 0; i < ids.length; i++) {
+        var p = this._pendingKeyChanges[ids[i]];
+        result.push({
+            id:             ids[i],
+            action:         p.action,
+            pubKey:         p.pubKey,
+            name:           p.name || null,
+            signatureCount: p.signatures.length,
+            required:       this.supermajority(),
+            createdAt:      p.createdAt
+        });
+    }
+    return result;
+};
+
+QuorumGovernance.prototype.requestTransition = function (adminPubKey, reason) {
+    if (!this.isFullAdmin(adminPubKey)) throw new Error('Not a full admin (may be in probation)');
 
     var id = crypto.randomBytes(16).toString('hex');
     this._pendingTransitions[id] = {
@@ -80,11 +286,7 @@ QuorumGovernance.prototype.signTransition = function (transitionId, adminPubKey)
     var pending = this._pendingTransitions[transitionId];
     if (!pending) throw new Error('Unknown transition: ' + transitionId);
 
-    var isAdmin = false;
-    for (var i = 0; i < this.admins.length; i++) {
-        if (this.admins[i].pubKey === adminPubKey) { isAdmin = true; break; }
-    }
-    if (!isAdmin) throw new Error('Not an admin');
+    if (!this.isFullAdmin(adminPubKey)) throw new Error('Not a full admin (may be in probation)');
 
     if (pending.signatures.indexOf(adminPubKey) < 0) {
         pending.signatures.push(adminPubKey);
@@ -98,9 +300,10 @@ QuorumGovernance.prototype.canTransition = function (transitionId) {
 };
 QuorumGovernance.prototype.toJSON = function () {
     return {
-        model:     'quorum',
-        admins:    this.admins,
-        threshold: this.threshold
+        model:       'quorum',
+        admins:      this.admins,
+        threshold:   this.threshold,
+        probationMs: this._probationMs
     };
 };
 

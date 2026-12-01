@@ -272,6 +272,7 @@ body{
   <button class="tab" data-tab="sync"><span data-q-text="console.nav.sync">Sync</span></button>
   <button class="tab" data-tab="archives"><span data-q-text="console.nav.archives">Archives</span></button>
   <button class="tab" data-tab="devices"><span data-q-text="console.nav.devices">Devices</span></button>
+  <button class="tab" data-tab="network"><span data-q-text="console.nav.network">Network</span></button>
   <button class="tab" data-tab="settings"><span data-q-text="console.nav.settings">Settings</span></button>
 </nav>
 
@@ -424,6 +425,126 @@ body{
   </div>
   <div class="card" id="deviceList">
     <div style="text-align:center;padding:20px;color:var(--text-muted)" data-q-text="console.devices.noDevices">No devices linked</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ NETWORK PANEL -->
+<div class="panel" id="p-network">
+
+  <!-- License status -->
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="console.network.licenseTitle">License</div>
+  </div>
+  <div class="card" id="licenseCard">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <div id="licenseIcon" style="font-size:2rem">🔑</div>
+      <div>
+        <div style="font-weight:600" id="licenseStatus">Not configured</div>
+        <div style="color:var(--text-muted);font-size:.82rem" id="licenseType"></div>
+      </div>
+      <div style="margin-left:auto">
+        <span class="hdr-mode" id="licenseBadge" style="display:none">Valid</span>
+      </div>
+    </div>
+    <div id="licenseDetails" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.82rem">
+        <div><span style="color:var(--text-muted)">Issuer:</span> <span id="licIssuer" style="font-family:monospace;font-size:.72rem"></span></div>
+        <div><span style="color:var(--text-muted)">Jet ID:</span> <span id="licJetId" style="font-family:monospace;font-size:.72rem"></span></div>
+        <div><span style="color:var(--text-muted)">Valid from:</span> <span id="licNbf"></span></div>
+        <div><span style="color:var(--text-muted)">Expires:</span> <span id="licExp"></span></div>
+        <div><span style="color:var(--text-muted)">Max Drops:</span> <span id="licMaxDrops"></span></div>
+        <div><span style="color:var(--text-muted)">Max storage:</span> <span id="licMaxStorage"></span></div>
+        <div style="grid-column:span 2"><span style="color:var(--text-muted)">Network:</span> <span id="licNetwork"></span></div>
+        <div style="grid-column:span 2"><span style="color:var(--text-muted)">Features:</span> <span id="licFeatures"></span></div>
+      </div>
+    </div>
+    <div id="licenseActions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="registerLicense()" id="btnRegister">
+        <span data-q-text="console.network.register">Register for license</span>
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="refreshLicense()" style="display:none" id="btnRefreshLic">
+        <span data-q-text="console.network.refresh">Refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Network mode & bootstrap -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.modeTitle">Network Mode</div>
+  </div>
+  <div class="card">
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="btn btn-sm" id="modePublic" onclick="setNetMode('public')" style="opacity:.5">
+        🌐 <span data-q-text="console.network.modePublic">Public</span>
+      </button>
+      <button class="btn btn-sm" id="modeHybrid" onclick="setNetMode('hybrid')" style="opacity:.5">
+        🔗 <span data-q-text="console.network.modeHybrid">Hybrid</span>
+      </button>
+      <button class="btn btn-sm" id="modePrivate" onclick="setNetMode('private')" style="opacity:.5">
+        🏠 <span data-q-text="console.network.modePrivate">Private</span>
+      </button>
+    </div>
+    <div id="modeDescription" style="font-size:.82rem;color:var(--text-muted)">
+      <strong>Public:</strong> Connected to the official Safecloud network. Clients discover this Jet through the bootstrap directory.<br>
+      <strong>Hybrid:</strong> Self-hosted Jet joined to the public swarm via license. Your content is available on the public network.<br>
+      <strong>Private:</strong> Standalone Jet. Only clients configured with your URL can connect. No swarm peering.
+    </div>
+  </div>
+
+  <!-- Connected Jets (swarm) -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.swarmTitle">Connected Jets</div>
+  </div>
+  <div class="card" id="swarmList">
+    <div style="text-align:center;padding:16px;color:var(--text-muted)" data-q-text="console.network.noSwarm">Not connected to swarm</div>
+  </div>
+
+  <!-- Registered Drops -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.dropsTitle">Registered Drops</div>
+  </div>
+  <div class="grid" style="margin-bottom:12px">
+    <div class="card">
+      <div class="card-label" data-q-text="console.network.browserDrops">Browser Drops</div>
+      <div class="card-value" id="netBrowserDrops">0</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.network.serverDrops">Server Drops</div>
+      <div class="card-value" id="netServerDrops">0</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.network.totalCapacity">Total Capacity</div>
+      <div class="card-value" id="netCapacity">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.network.chunksStored">Chunks Stored</div>
+      <div class="card-value" id="netChunks">0</div>
+    </div>
+  </div>
+  <div class="card" id="dropList">
+    <div style="text-align:center;padding:16px;color:var(--text-muted)" data-q-text="console.network.noDrops">No Drops registered</div>
+  </div>
+
+  <!-- Bootstrap list -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.bootstrapTitle">Bootstrap Jets</div>
+  </div>
+  <div class="card" id="bootstrapList" style="font-size:.82rem">
+    <div class="feed">
+      <div class="feed-item"><span class="feed-dot" style="background:var(--success)"></span> jet1.safecloud.network <span style="color:var(--text-muted)">(us-east)</span></div>
+      <div class="feed-item"><span class="feed-dot" style="background:var(--success)"></span> jet2.safecloud.network <span style="color:var(--text-muted)">(eu-west)</span></div>
+      <div class="feed-item"><span class="feed-dot" style="background:var(--success)"></span> jet3.safecloud.network <span style="color:var(--text-muted)">(ap-southeast)</span></div>
+    </div>
+  </div>
+
+  <!-- Embed info -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.embedTitle">Embed Player</div>
+  </div>
+  <div class="card">
+    <div style="font-size:.82rem;margin-bottom:8px;color:var(--text-muted)">The embed player URL for content published on this Jet:</div>
+    <div style="font-family:monospace;font-size:.78rem;padding:8px 12px;background:var(--accent-soft);border-radius:var(--radius-sm);word-break:break-all" id="embedBaseUrl">https://embed.safecloud.network/player/</div>
+    <div style="font-size:.78rem;color:var(--text-muted);margin-top:8px">Websites embedding your content load the player from this URL. Viewers connect to the Safecloud network through the embed.</div>
   </div>
 </div>
 
@@ -862,15 +983,113 @@ function _fmtSize(bytes) {
   return (bytes / 1073741824).toFixed(2) + ' GB';
 }
 
+/* ── Network panel ─────────────────────────────────── */
+var _netMode = 'private';
+
+function _loadNetworkInfo() {
+  ap('/api/network/info').then(function (info) {
+    if (!info) return;
+
+    // License
+    if (info.license) {
+      var lic = info.license;
+      var el = document.getElementById;
+      document.getElementById('licenseStatus').textContent = 'Licensed';
+      document.getElementById('licenseType').textContent = (lic.stm ? lic.stm.licenseType : 'unknown') + ' license';
+      document.getElementById('licenseBadge').style.display = '';
+      document.getElementById('licenseBadge').textContent = info.licenseValid ? 'Valid' : 'Invalid';
+      document.getElementById('licenseBadge').style.background = info.licenseValid ? 'var(--success-soft)' : 'var(--danger-soft)';
+      document.getElementById('licenseBadge').style.color = info.licenseValid ? 'var(--success)' : 'var(--danger)';
+      document.getElementById('licenseDetails').style.display = '';
+      document.getElementById('licIssuer').textContent = (lic.iss || '').substring(0, 16) + '…';
+      document.getElementById('licJetId').textContent = (lic.sub || '').substring(0, 16) + '…';
+      document.getElementById('licNbf').textContent = lic.nbf ? new Date(lic.nbf * 1000).toLocaleDateString() : '—';
+      document.getElementById('licExp').textContent = lic.exp ? new Date(lic.exp * 1000).toLocaleDateString() : '—';
+      document.getElementById('licMaxDrops').textContent = (lic.stm && lic.stm.maxDrops) ? lic.stm.maxDrops : 'Unlimited';
+      document.getElementById('licMaxStorage').textContent = (lic.stm && lic.stm.maxStorageGB) ? lic.stm.maxStorageGB + ' GB' : 'Unlimited';
+      document.getElementById('licNetwork').textContent = (lic.stm && lic.stm.networkId) || '—';
+      document.getElementById('licFeatures').textContent = (lic.stm && lic.stm.features) || 'None';
+      document.getElementById('btnRegister').style.display = 'none';
+      document.getElementById('btnRefreshLic').style.display = '';
+      document.getElementById('licenseIcon').textContent = '✅';
+    }
+
+    // Network mode
+    _netMode = info.mode || 'private';
+    document.getElementById('modePublic').style.opacity = _netMode === 'public' ? '1' : '.5';
+    document.getElementById('modeHybrid').style.opacity = _netMode === 'hybrid' ? '1' : '.5';
+    document.getElementById('modePrivate').style.opacity = _netMode === 'private' ? '1' : '.5';
+
+    // Drops
+    if (info.drops) {
+      document.getElementById('netBrowserDrops').textContent = info.drops.browserDrops || 0;
+      document.getElementById('netServerDrops').textContent = info.drops.serverDrops || 0;
+      document.getElementById('netCapacity').textContent = _fmtSize((info.drops.totalCapacityMB || 0) * 1048576);
+      document.getElementById('netChunks').textContent = info.drops.chunksStored || 0;
+
+      if (info.drops.list && info.drops.list.length) {
+        var html = '<div class="feed">';
+        for (var d = 0; d < info.drops.list.length; d++) {
+          var dr = info.drops.list[d];
+          var color = dr.type === 'browser' ? 'var(--accent)' : 'var(--success)';
+          var ago = Math.floor((Date.now() - dr.lastSeen) / 1000);
+          var agoStr = ago < 60 ? 'just now' : Math.floor(ago / 60) + 'm ago';
+          html += '<div class="feed-item">';
+          html += '<span class="feed-dot" style="background:' + color + '"></span>';
+          html += _esc(dr.dropId.substring(0, 12)) + '… ';
+          html += '<span style="color:var(--text-muted)">(' + dr.type + ', ' + _fmtSize(dr.capacityMB * 1048576) + ', ' + agoStr + ')</span>';
+          html += '</div>';
+        }
+        html += '</div>';
+        document.getElementById('dropList').innerHTML = html;
+      }
+    }
+
+    // Swarm
+    if (info.swarm && info.swarm.length) {
+      var shtml = '<div class="feed">';
+      for (var s = 0; s < info.swarm.length; s++) {
+        shtml += '<div class="feed-item">';
+        shtml += '<span class="feed-dot" style="background:var(--success)"></span>';
+        shtml += _esc(info.swarm[s].url || info.swarm[s].jetId);
+        if (info.swarm[s].region) shtml += ' <span style="color:var(--text-muted)">(' + _esc(info.swarm[s].region) + ')</span>';
+        shtml += '</div>';
+      }
+      shtml += '</div>';
+      document.getElementById('swarmList').innerHTML = shtml;
+    }
+
+    // Embed base URL
+    if (info.embedBase) {
+      document.getElementById('embedBaseUrl').textContent = info.embedBase + '/player/';
+    }
+  }).catch(function () {});
+}
+
+window.setNetMode = function (mode) {
+  ap('/api/network/mode', 'POST', { mode: mode }).then(function () {
+    _loadNetworkInfo();
+  });
+};
+window.registerLicense = function () {
+  window.open('https://safecloud.network/register', '_blank');
+};
+window.refreshLicense = function () {
+  ap('/api/network/license/refresh', 'POST').then(function () {
+    _loadNetworkInfo();
+  });
+};
+
 /* ── Init ─────────────────────────────────────────── */
 _loadStatus();
 _loadFolders();
 _loadArchives();
 _loadDevices();
 _loadVolumes();
+_loadNetworkInfo();
 
 // Refresh every 30s
-setInterval(function () { _loadStatus(); _loadFolders(); }, 30000);
+setInterval(function () { _loadStatus(); _loadFolders(); _loadNetworkInfo(); }, 30000);
 
 })();
 </script>

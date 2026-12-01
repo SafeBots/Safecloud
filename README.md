@@ -1228,6 +1228,11 @@ classes/Q/
 | CryptoAgility post-quantum (4.3) | Done — `CryptoAgility.js`, scheme dispatch (Ed25519, ECDH-P256, ML-DSA-65, ML-KEM-768, SPHINCS+), hybrid sign/verify/encapsulate, 85 tests |
 | OperatorNotify push (4.3) | Done — `OperatorNotify.js`, multi-channel push notifications, 34 tests |
 | Encrypted Container Registry (4.4) | Done — `ContainerRegistry.js`, OCI Distribution Spec v2, CDC-chunked encrypted layers, sub-layer dedup, 83 tests |
+| JetLicense network membership (4.5) | Done — `JetLicense.js`, license issuance/verification/revocation, OCP-style signed claims, attested/registered/enterprise types, 67 tests |
+| NetworkBootstrap discovery (4.5) | Done — `NetworkBootstrap.js`, hardcoded bootstrap list, directory caching, embed player URL generation, public/private/hybrid modes, 50 tests |
+| DropRegistrar authentication (4.5) | Done — `DropRegistrar.js`, browser origin-binding, server challenge-response tokens, capacity enforcement, heartbeat pruning, 66 tests |
+| EpochBeacon RANDAO (4.5) | Done — `EpochBeacon.js`, commit/reveal randomness beacon, epoch-rotated DHT positions, epoch proof generation/verification, Sybil resistance for JetSwarm Mode 2, 105 tests |
+| Gradual key addition (4.5) | Done — `GroupEpoch.js` QuorumGovernance extended with supermajority (⅔) for add/remove, 7-day probation for new admins, probationary admins excluded from sensitive ops, threshold auto-adjustment, 86 tests |
 | Drop hot-CID replication | Not yet — Jets publish hot-N CID signal; Drops subscribe and pin |
 | TEE orchestrator (minimal trusted binary) | Not yet — manifest CID attestation for Safebox launch |
 | Erasure coding | Not yet — replication only. Future work for bandwidth efficiency |
@@ -2907,7 +2912,7 @@ All Jet HTTP/TLS settings live under the `Safecloud.jets.listen` config key:
 npm run test:everything
 ```
 
-Runs all unit, integration, and on-chain tests (no browser needed). **2,102 tests, 0 failures** across all modules.
+Runs all unit, integration, and on-chain tests (no browser needed). **2,509 tests, 0 failures** across all modules.
 
 **Core Safecloud (~425 tests)**
 - Cryptographic key derivation, signing, and verification across Node, browser-algorithm reproductions, and real Solidity contracts
@@ -2956,6 +2961,16 @@ Runs all unit, integration, and on-chain tests (no browser needed). **2,102 test
 - Digest verification, CDC chunking, sub-layer deduplication
 - Access control (401 + WWW-Authenticate), stats, 1MB large-layer round-trip
 
+**4.5 Licensed Network (183 tests)**
+
+| Module | Tests | Covers |
+|--------|-------|--------|
+| JetLicense | 100 | OCP-envelope license claims (iss/sub/nbf/exp/stm), issuance/verification/revocation, signature checks, time-bound nesting, feature flags, handshake protocol |
+| NetworkBootstrap | 50 | Bootstrap list, directory caching, region preference, embed URL generation, XSS escaping, serialize/restore |
+| DropRegistrar | 66 | Browser/server Drop registration, challenge-response, token issuance/verification/renewal, capacity limits, heartbeat, pruning |
+| EpochBeacon | 105 | RANDAO commit/reveal lifecycle, multi-Jet finalization, tampered reveal rejection, non-participant exclusion, epoch proof generation/verification, 5-node full lifecycle |
+| KeyGovernance | 86 | Supermajority calculation, admin add/remove proposals, probation enforcement/expiry, transition blocking for probationary admins, threshold auto-adjustment, 2-admin edge cases |
+
 Run individual suites:
 
 ```bash
@@ -2966,6 +2981,11 @@ node tests/safedb_checkpoint.test.js   # 17 WasmRunner checkpoint/gossip tests
 node tests/hashchain.test.js           # 52 HashChain tests
 node tests/crypto_agility.test.js      # 85 CryptoAgility tests
 node tests/container_registry.test.js  # 83 Container Registry tests
+node tests/jet_license.test.js         # 67 JetLicense tests
+node tests/network_bootstrap.test.js   # 50 NetworkBootstrap tests
+node tests/drop_registrar.test.js      # 66 DropRegistrar tests
+node tests/epoch_beacon.test.js        # 105 EpochBeacon tests
+node tests/key_governance.test.js      # 86 KeyGovernance tests
 ```
 
 A separate headless-browser E2E suite (`qbix-e2e-tests/`) runs against real
@@ -3188,7 +3208,37 @@ The embed player (`embed.html` + `player.js`) received the following polish:
 - **Status helper functions** — `setLoading(msg)` and `setError(msg)` reduce
   repetition; `setStatus('')` hides the overlay cleanly.
 
-## 30. Protocol Layer and Storage Market (Safecloud 4.3)
+## 30. Licensed Network & Bootstrap (Safecloud 4.5)
+
+Safecloud 4.5 adds network membership licensing, bootstrap discovery, and Drop registration tokens. The official Safecloud network is a permissioned mesh: Jets must hold a valid license, Drops must register with a licensed Jet, and clients verify the Jet's license before connecting.
+
+### 30.1 Jet licensing
+
+**JetLicense** (`classes/Safecloud/JetLicense.js`) — Every Jet on the network holds a license: a signed OCP-style claim issued by the network authority. For the public network, Safebots is the authority. Self-hosted deployments can designate their own authority. Three license types: `attested` (the Safebox TEE attestation receipt is the license), `registered` (self-hosted Jet registered with the authority, free), `enterprise` (contractual SLA). Licenses carry capacity limits (`maxDrops`, `maxStorageGB`), feature flags, network binding, and an expiry. Clients verify the license during the connection handshake against a pinned authority public key. Revocation uses signed claims propagated through the JetSwarm.
+
+### 30.2 Network bootstrap
+
+**NetworkBootstrap** (`classes/Safecloud/NetworkBootstrap.js`) — Clients ship with a hardcoded bootstrap list of Safebots-operated Jet addresses. On startup, the client connects to the first reachable bootstrap Jet, receives the current Jet directory, and caches it. Three network modes: `public` (official network), `private` (self-hosted, single Jet only), `hybrid` (self-hosted Jet joined to the public swarm via license). The embed player loads from a Safebots-hosted URL — every `<iframe>` embed on every website routes viewers through the official network by default.
+
+### 30.3 Epoch beacon (Sybil resistance)
+
+**EpochBeacon** (`classes/Safecloud/EpochBeacon.js`) — RANDAO commit/reveal randomness beacon for JetSwarm Mode 2. Each epoch runs in three phases: COMMIT (each Jet commits `H = SHA-256(secret)`), REVEAL (each Jet reveals its secret, peers verify against the commitment), FINALIZE (epoch randomness = XOR of all verified reveals). Each Jet's DHT position for the epoch becomes `SHA-256(noisePublicKey ∥ epochRandomness ∥ networkId)` — unpredictable in advance, so an attacker cannot pre-select keys that cluster around a target position. Jets that commit but don't reveal are excluded from the XOR and marked as non-participants. An epoch proof bundles the commitments, reveals, and computed randomness so any peer can verify a Jet's claimed DHT position.
+
+### 30.4 Gradual key addition
+
+**GroupEpoch QuorumGovernance** (`classes/Safecloud/GroupEpoch.js`) — Adding or removing admin keys from a quorum now requires a supermajority (⅔ of existing admins, rounded up). New admins enter a probation period (configurable, default 7 days) during which they can participate in non-sensitive operations (signing add proposals) but cannot request epoch transitions, sign epoch transitions, propose admin removals, or approve admin removals. After probation expires they become full participants. Removing an admin requires supermajority of full (non-probationary) admins, excluding the target from both the count and the vote. The transition threshold auto-adjusts downward if a removal would leave it higher than the remaining admin count.
+
+### 30.5 Drop registration
+
+**DropRegistrar** (`classes/Safecloud/DropRegistrar.js`) — Browser Drops are implicitly registered by origin: they're tabs open on the Jet's domain, and their IndexedDB storage is scoped to that origin. Server Drops (remote processes on EC2 or home servers) register via a challenge-response handshake: the Jet issues a signed registration token that the Drop presents on reconnect and that other licensed Jets verify for cross-Jet replication. The registrar enforces the Jet's license capacity limits and prunes Drops that miss heartbeats.
+
+### 30.6 Trust hierarchy
+
+The chain: Safebots licenses Jets → Jets authenticate Drops → Clients verify Jet licenses. A fork has all the source code but starts with no license, no bootstrap entry, no Drops, no content, and no embed URLs on any website. The licensed swarm ignores unattested Jets, and official clients refuse to connect to them.
+
+---
+
+## 31. Protocol Layer and Storage Market (Safecloud 4.3)
 
 Safecloud 4.3 adds twelve modules across three areas: a content-addressed protocol layer, a storage market with economic incentives, and cryptographic agility for post-quantum migration.
 
@@ -3224,7 +3274,7 @@ Safecloud 4.3 adds twelve modules across three areas: a content-addressed protoc
 
 ---
 
-## 31. Encrypted Container Registry (Safecloud 4.4)
+## 32. Encrypted Container Registry (Safecloud 4.4)
 
 `docs/container-registry.md`
 

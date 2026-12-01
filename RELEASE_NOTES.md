@@ -194,6 +194,32 @@ Completes the protocol layer with 12 new standalone modules.
 
 ---
 
+## 4.5 — Licensed Network, Epoch Proofs & Key Governance
+
+Adds network membership licensing, bootstrap discovery, Drop registration tokens, a RANDAO epoch beacon for Sybil-resistant peering, and gradual key addition with supermajority governance.
+
+**JetLicense.js:** License issuance, verification, and revocation for Jet network membership. Licenses are OCP-envelope claims (`ocp`, `iss`, `sub`, `nbf`, `exp`, `stm`, `sig`) signed by a network authority. Three license types: `attested` (Safebox TEE attestation receipt serves as the license), `registered` (self-hosted, free), `enterprise` (contractual SLA). Clients verify the Jet's license during the connection handshake against a pinned authority public key. Revocation via signed claims with optional deferred `nbf` (grace period). Time-bound nesting enforced: child delegation's `nbf`/`exp` must nest within parent's.
+
+**NetworkBootstrap.js:** Network discovery with hardcoded bootstrap list, Jet directory caching, and embed player URL generation. Three network modes: `public` (official Safecloud network via bootstrap Jets), `private` (self-hosted, single Jet), `hybrid` (self-hosted Jet joined to the public swarm). Embed player URLs route through the official network.
+
+**DropRegistrar.js:** Drop registration and authentication. Browser Drops are origin-bound. Server Drops register via challenge-response tokens. Capacity enforcement from the Jet's license limits. Heartbeat tracking and stale-Drop pruning.
+
+**EpochBeacon.js:** RANDAO commit/reveal randomness beacon for JetSwarm Mode 2 Sybil resistance. Each epoch: Jets commit `H = SHA-256(secret)`, then reveal the secret. Epoch randomness = XOR of all verified reveals. Each Jet's DHT position rotates: `SHA-256(noiseKey ∥ epochRandomness ∥ networkId)`. Epoch proofs are verifiable by any peer. Jets that commit but don't reveal are excluded and marked as non-participants.
+
+**GroupEpoch.js — gradual key addition:** QuorumGovernance now requires supermajority (⅔ rounded up) to add or remove admin keys. New admins enter a configurable probation period (default 7 days) during which they cannot count toward threshold for sensitive operations (epoch transitions, admin removal). After probation they become full participants. Removing an admin requires supermajority of full admins excluding the target. Threshold auto-adjusts if it exceeds admin count after removal.
+
+**Network modes (JetSwarm):** Mode 0 (open, no license, no epoch proofs — self-hosted default), Mode 1 (licensed, permissioned — public network launch), Mode 2 (epoch-secured, attested — requires RANDAO epoch proofs for peering, Mode 1 Jets silently dropped).
+
+**Trust hierarchy:** Safebots → licenses Jets → Jets authenticate Drops → Clients verify Jet license. Epoch proofs add Sybil resistance at the DHT layer. Gradual key addition prevents compromised admins from rapidly stacking governance quorums.
+
+**Docs:** `docs/selfhosted.md` (deployment guide), `docs/licensed-network.md` (protocol spec). Updated control panel with Network tab. New author dashboard (`web/console/author-panel.html`).
+
+**Test suite:** 407 tests (100 JetLicense + 50 NetworkBootstrap + 66 DropRegistrar + 105 EpochBeacon + 86 KeyGovernance), 0 failures.
+
+**Total test count:** 2,509 tests across all Safecloud modules (2,102 from 4.4 + 407 new).
+
+---
+
 ## 4.4 — Encrypted Container Registry
 
 Adds an OCI Distribution Spec v2 container registry backed by Safecloud's encrypted storage. Docker and Podman push/pull images to the Safecloud binary — layers are CDC-chunked, encrypted with AES-256-GCM, and stored on the Drop mesh. No special client tooling needed.
