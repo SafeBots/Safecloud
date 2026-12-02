@@ -39,6 +39,40 @@ Q.exports(function (Q, _) {
             var msg = event.data;
             if (!msg || msg.type !== 'Q.Safecloud.sw.diagnostic') { return; }
             console.info('Q.Safecloud.sw: ' + msg.event + ' ' + JSON.stringify(msg));
+
+            // The SW broadcasts this to EVERY open tab/page of this
+            // origin the moment a new registration supersedes an older
+            // one for the same videoId -- this is the one place that can
+            // actually reach a DIFFERENT page's still-running pipeline,
+            // since stream.js's own Q.Safecloud.Client._activeStreams
+            // lock only serializes calls within a single page's own JS.
+            // Only the page that actually holds a handle for THIS exact
+            // oldSessionId (stashed in Q.Safecloud.Client._stopBySessionId
+            // when that handle was created) will find a match here; every
+            // other tab just sees no match and ignores it.
+            if (msg.event === 'supersede' && msg.oldSessionId) {
+                var stopFn = Q.Safecloud.Client._stopBySessionId
+                    && Q.Safecloud.Client._stopBySessionId[msg.oldSessionId];
+                if (stopFn) {
+                    console.info('Q.Safecloud.sw: stopping superseded session ' + msg.oldSessionId);
+                    try { stopFn(); } catch (e) {}
+                    delete Q.Safecloud.Client._stopBySessionId[msg.oldSessionId];
+                } else {
+                    // This session's own register message already went
+                    // out (making it a valid target for this broadcast),
+                    // but its hls.js/_prefetchLoop setup hasn't finished
+                    // on THIS page yet, so there's no stop() to call yet
+                    // -- confirmed live, this race is real, not just
+                    // theoretical. Mark it so stream.js's own setup code
+                    // can check this flag the moment it DOES have a
+                    // handle, and stop itself immediately instead of
+                    // proceeding to play a stream nothing needs anymore.
+                    if (!Q.Safecloud.Client._supersededSessionIds) {
+                        Q.Safecloud.Client._supersededSessionIds = {};
+                    }
+                    Q.Safecloud.Client._supersededSessionIds[msg.oldSessionId] = true;
+                }
+            }
         });
 
         // Q.js's own core service worker (Q_Uri::serviceWorkerURL() =
@@ -66,6 +100,69 @@ Q.exports(function (Q, _) {
             return !!(c && c.scriptURL === swUrl);
         }
 
+        // Diagnostic only, run once per page load: logs whether the sw.js
+        // actually controlling this page right now is the same code
+        // currently sitting on the server, or a version that got registered
+        // earlier in this browser profile and never updated. Two independent
+        // lookups, compared once both resolve:
+        //   - "running": ask the controller directly (sw.js's own
+        //     SW_VERSION constant, via a postMessage round trip) -- this is
+        //     the code actually serving fetches right now, regardless of
+        //     what the registration's own .installing/.waiting/.active
+        //     bookkeeping says.
+        //   - "live": fetch(swUrl, {cache: 'no-store'}) bypasses the
+        //     browser's HTTP cache entirely (the same bypass a hard refresh
+        //     gets for free) to read whatever the server would hand a
+        //     brand-new registration right now.
+        // Existing to answer, directly in this page's own console, exactly
+        // the question that came up live: "is this tab actually running the
+        // latest sw.js, or a stale one?" -- without that, the only way to
+        // tell was a hard refresh and seeing whether behavior changed.
+        var _versionChecked = false;
+        function _checkVersion() {
+            if (_versionChecked) { return; }
+            _versionChecked = true;
+
+            var liveVersion = fetch(swUrl, { cache: 'no-store' }).then(function (r) {
+                return r.text();
+            }).then(function (text) {
+                var m = text.match(/SW_VERSION\s*=\s*'([^']+)'/);
+                return m ? m[1] : null;
+            }).catch(function () { return null; });
+
+            var runningVersion = new Promise(function (resolve) {
+                var controller = navigator.serviceWorker.controller;
+                if (!controller) { return resolve(null); }
+                var timer = setTimeout(function () { resolve(null); }, 2000);
+                function onMessage(event) {
+                    var msg = event.data;
+                    if (!msg || msg.type !== 'Q.Safecloud.sw.version') { return; }
+                    navigator.serviceWorker.removeEventListener('message', onMessage);
+                    clearTimeout(timer);
+                    resolve(msg.version);
+                }
+                navigator.serviceWorker.addEventListener('message', onMessage);
+                controller.postMessage({ type: 'Q.Safecloud.Client.getVersion' });
+            });
+
+            Promise.all([runningVersion, liveVersion]).then(function (results) {
+                var running = results[0];
+                var live    = results[1];
+                if (!running) {
+                    console.info('Q.Safecloud.sw version check: no sw.js is controlling this page (yet).');
+                } else if (!live) {
+                    console.info('Q.Safecloud.sw version check: running ' + running
+                        + ' (could not reach the server to compare).');
+                } else if (running === live) {
+                    console.info('Q.Safecloud.sw version check: up to date (' + running + ').');
+                } else {
+                    console.warn('Q.Safecloud.sw version check: STALE — this tab is running ' + running
+                        + ', but the server now has ' + live
+                        + '. A hard refresh (not a plain reload) will pick up the new one.');
+                }
+            });
+        }
+
         // Resolves with true once sw.js (specifically) controls the page,
         // or false if the 8s timeout below elapsed without that happening
         // — callers must check this instead of just
@@ -75,6 +172,7 @@ Q.exports(function (Q, _) {
         _promise = navigator.serviceWorker.register(swUrl, { scope: '/' })
             .then(function (registration) {
                 _registration = registration;
+                _checkVersion();
 
                 // Already controlling the page (our own script specifically). Resolve immediately.
                 if (_isOurs()) {

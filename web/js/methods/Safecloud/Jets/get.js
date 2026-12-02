@@ -76,8 +76,37 @@ Q.exports(function (Q, _) {
             if (subtree.manifest && subtree.manifest.revenue) {
                 payload.revenue = subtree.manifest.revenue;
             }
+            // Correlates this request with the page's own console lines
+            // (stream.js/sw.js) and the Jet's server-side Q.log('Safecloud')
+            // lines for the exact same playback attempt — see stream.js's
+            // own sessionId comment for why. Optional: older callers that
+            // don't set it just omit the field, same as publisherId/
+            // streamName above.
+            if (options.sessionId) { payload.sessionId = options.sessionId; }
 
+            // Logged unconditionally (not just on failure/timeout) so the
+            // console has a per-chunk round-trip timeline to compare a slow
+            // one against — "was THIS segment slow, or is the whole
+            // connection degraded right now" needs the normal-case timings
+            // as a baseline, which nothing here recorded before.
+            var _t0 = Date.now();
+            // subtree.segIndex (the real absolute chunk index, when the
+            // caller has one -- see _prefetchLoop.js's own _fetchSeg) is
+            // what this should actually show. Falling back to the last
+            // element of the tree link path was flat-out wrong for any
+            // binary-tree link (treeN=2): that's just one bit (0 or 1) of
+            // the path, not the absolute index -- confirmed live, it made
+            // every even-numbered chunk log as "segIndex=0" and every
+            // odd-numbered one as "segIndex=1", regardless of its real
+            // index, which looked exactly like the same two segments being
+            // endlessly retried when they were actually dozens of distinct
+            // ones succeeding normally.
+            var _segIndex = (typeof subtree.segIndex === 'number')
+                ? subtree.segIndex
+                : (subtree.link && subtree.link[subtree.link.length - 1]);
             return _.emit('Safecloud/subtree/get', payload).then(function (result) {
+                console.info('Q.Safecloud.Jets.get: segIndex=' + _segIndex
+                    + ' sessionId=' + options.sessionId + ' tookMs=' + (Date.now() - _t0));
                 if (result && result.chunks) {
                     result.chunks.forEach(function (c) {
                         if (!c) { return; }
@@ -95,6 +124,11 @@ Q.exports(function (Q, _) {
                 }
                 if (callback) { callback(null, result); }
                 return result;
+            }).catch(function (err) {
+                console.warn('Q.Safecloud.Jets.get: segIndex=' + _segIndex
+                    + ' sessionId=' + options.sessionId + ' tookMs=' + (Date.now() - _t0)
+                    + ' FAILED: ' + (err && err.message || err));
+                throw err;
             });
         });
 

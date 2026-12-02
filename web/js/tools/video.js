@@ -124,17 +124,39 @@ Q.Tool.define('Safecloud/video', function (options) {
         var state = tool.state;
         var $te   = $(tool.element);
 
-        // Stop any previous stream first — e.g. the demo page calls
-        // startStream() again if the user uploads a second file without
-        // reloading. Without this, the old _prefetchLoop/hls.js instance
-        // was never told to stop and just kept running orphaned (still
-        // polling the Jet, still attached to hls.js internals) alongside
-        // the new one. The sibling Q/video.js adapter already guards this;
-        // this tool (the one actually in use) didn't.
-        if (tool._handle) {
-            try { tool._handle.stop(); } catch (e) {}
-            tool._handle = null;
+        // Serialize re-entrant calls -- refresh()'s own activate()
+        // callback can invoke startStream() again before a FIRST call's
+        // own Q.Safecloud.Client.stream() has resolved at all. Stopping
+        // only an EARLIER, already-resolved call (tool._handle) and using
+        // a generation counter (myGen) to discard a still-in-flight stale
+        // call's RESULT once it finally resolved was not enough -- by
+        // then that stale call had already posted its own register
+        // message (overwriting the shared sessions[videoId] on the
+        // service worker), attached its own hls.js instance to the same
+        // <video> element, and started its own independent _prefetchLoop
+        // delivering segments into the shared segment store. Two fully
+        // independent pipelines ran concurrently for a window before the
+        // stale one was ever told to stop -- confirmed live via two
+        // different sessionId values and an impossible highWaterMark jump
+        // for the same videoId within one page load. Chaining onto
+        // tool._startChain instead means a new call's own Client.stream()
+        // is never even issued until any previous call has fully resolved
+        // and been stopped.
+        var myGen = (tool._streamGen = (tool._streamGen || 0) + 1);
+        if (!tool._startChain) {
+            tool._startChain = Promise.resolve();
         }
+        tool._startChain = tool._startChain.then(function () {
+            if (tool._handle) {
+                try { tool._handle.stop(); } catch (e) {}
+                tool._handle = null;
+            }
+        }, function () {
+            if (tool._handle) {
+                try { tool._handle.stop(); } catch (e) {}
+                tool._handle = null;
+            }
+        });
 
         state.manifest   = manifest;
         state.capability = capability;
@@ -197,12 +219,26 @@ Q.Tool.define('Safecloud/video', function (options) {
             Q.handle(state.onTeaserEnd, tool);
         }
 
-        Q.Safecloud.Client.stream(manifest, capability, {
+        tool._startChain = tool._startChain.then(function () {
+            if (myGen !== tool._streamGen) {
+                // Superseded while still waiting for a previous call to
+                // stop -- don't even issue our own Client.stream() call.
+                return;
+            }
+            return Q.Safecloud.Client.stream(manifest, capability, {
             at:           state.at || 0,
             path:         state.path || undefined,
             videoElement: videoEl,
             onTeaserEnd: _fireTeaserEnd
         }).then(function (handle) {
+            if (myGen !== tool._streamGen) {
+                // A newer startStream() call superseded this one while it
+                // was still in flight -- stop it immediately rather than
+                // setting up a second, now-orphaned stream alongside
+                // whatever the newer call is doing.
+                try { handle.stop(); } catch (e) {}
+                return;
+            }
             tool._handle = handle;
             tool.setStatus('', '');
             $te.find('.Safecloud_video_wrap').show();
@@ -371,6 +407,7 @@ Q.Tool.define('Safecloud/video', function (options) {
                 (Q.getObject('video.Error', tool.text) || 'Error') +
                 ': ' + (err.message || String(err)), 'error');
             Q.handle(state.onError, tool, [err]);
+        });
         });
     },
 

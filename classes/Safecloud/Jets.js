@@ -2937,6 +2937,31 @@ function _handleSubtreePut(client, userId, payload, ack) {
     });
 }
 
+/**
+ * Gate for the per-request sessionId/timing diagnostics added to the
+ * Safecloud/subtree/get path (_handleSubtreeGet, _handleSubtreeGet_step4,
+ * _fetchFromDrops, _swarmFallback) -- reuses the SAME Safecloud.jet.debugging
+ * config key _episodeAvailabilityLog already reads (see that function's own
+ * comment), set in an app's local/app.json, Node-side, needs a process
+ * restart to take effect. Deliberately a different interpretation of the
+ * same boolean than that helper's console-vs-file routing: this path logs
+ * once per chunk request (i.e. scales with every second of every viewer's
+ * playback, not a periodic sweep), so "quieter" here means skipping the
+ * write entirely rather than just moving it off stdout -- the volume
+ * difference is large enough that always writing it to the log file even
+ * with debugging:false would still be undesirable. Defaults to true (same
+ * default _episodeAvailabilityLog uses) so this stays on, matching how it
+ * shipped, until an app opts out.
+ * @method _sessionDiagnosticLog
+ * @private
+ * @param {String} message
+ */
+function _sessionDiagnosticLog(message) {
+    if (Q.Config.get(['Safecloud', 'jet', 'debugging'], true)) {
+        Q.log(message, 'Safecloud');
+    }
+}
+
 function _handleSubtreeGet(client, userId, payload, ack) {
     payload = payload || {};
     // Untrusted client input — see _handleSubtreePut for why these must be
@@ -2948,10 +2973,29 @@ function _handleSubtreeGet(client, userId, payload, ack) {
                           ? payload.link : ['track', 'data'];
     var publisherId = payload.publisherId || null;
     var streamName  = payload.streamName  || null;
+    // Client-generated, optional — correlates this request's own Q.log
+    // lines (written to files/Q/logs/Safecloud_node-<date>.log) with the
+    // SAME playback attempt's browser-console lines (stream.js/sw.js/
+    // get.js). See stream.js's own sessionId comment for the full picture;
+    // this is just where it lands on the server side. _t0 times the WHOLE
+    // request, from the moment this Jet received it to the moment it acks
+    // (success or error) — the single number that answers "was this
+    // particular request itself slow, on the server side" without having
+    // to add up several separately-logged sub-steps.
+    var sessionId = payload.sessionId || null;
+    var _t0       = Date.now();
+    // Stashed back onto payload (same convention _publisherPrice/_revenue
+    // below already use) so the downstream helpers it's threaded through
+    // (_handleSubtreeGet_step4, _fetchFromDrops, _swarmFallback) can log
+    // against the SAME sessionId/_t0 without a parameter added to each.
+    payload._t0 = _t0;
 
     if (!rootCid) {
         return ack && ack({ error: { code: 'BadRequest', message: 'rootCid required' } });
     }
+
+    _sessionDiagnosticLog('Q.Safecloud.Jets._handleSubtreeGet: sessionId=' + sessionId
+        + ' rootCid=' + rootCid + ' link=' + link.join('/'));
 
     // 1. Grant verification — build manifest stub from _cidIndex for accurate repIndex
     var _mStub = null;
@@ -3091,6 +3135,9 @@ function _handleSubtreeGet(client, userId, payload, ack) {
                                     if (!chunk) { return null; }
                                     return Q.extend({}, chunk, { proof: proofs[i] || null });
                                 });
+                                _sessionDiagnosticLog('Q.Safecloud.Jets._handleSubtreeGet: sessionId=' + sessionId
+                                    + ' served ' + result.filter(Boolean).length + '/' + result.length
+                                    + ' chunk(s) in ' + (Date.now() - payload._t0) + 'ms');
                                 ack && ack(null, { chunks: result });
                             });
                     }
@@ -3188,16 +3235,23 @@ function _refreshSwarmRanges() {
 
 function _handleSubtreeGet_step4(cids, payload, grant, ack, _attachProofsAndAck) {
     var swarmEnabled = JetSwarm && Q.Config.get(['Safecloud', 'swarm', 'enabled'], true);
+    var sessionId = payload && payload.sessionId || null;
+    var _tSelect  = Date.now();
 
-    Q.log('Q.Safecloud.Jets._handleSubtreeGet_step4: requesting ' + cids.length
-        + ' cid(s), first=' + cids[0], 'Safecloud');
+    _sessionDiagnosticLog('Q.Safecloud.Jets._handleSubtreeGet_step4: sessionId=' + sessionId
+        + ' requesting ' + cids.length + ' cid(s), first=' + cids[0]);
     Safecloud_Jets.selectDrops(cids, { forGet: true }).then(function (drops) {
-        Q.log('Q.Safecloud.Jets._handleSubtreeGet_step4: selectDrops returned '
-            + drops.length + ' drop(s)', 'Safecloud');
+        _sessionDiagnosticLog('Q.Safecloud.Jets._handleSubtreeGet_step4: sessionId=' + sessionId
+            + ' selectDrops returned ' + drops.length + ' drop(s) in '
+            + (Date.now() - _tSelect) + 'ms');
         if (drops.length) {
             // Pass revenue through payload for royalty routing
             if (payload && payload._revenue) { payload.revenue = payload._revenue; }
+            var _tFetch = Date.now();
             return _fetchFromDrops(drops, cids, payload).then(function (chunks) {
+                _sessionDiagnosticLog('Q.Safecloud.Jets._handleSubtreeGet_step4: sessionId=' + sessionId
+                    + ' _fetchFromDrops took ' + (Date.now() - _tFetch) + 'ms, returned '
+                    + (chunks ? chunks.filter(Boolean).length : 0) + '/' + cids.length + ' chunk(s)');
                 if (!chunks) { return; }
                 if (!chunks.every(function (ch) { return !ch; })) {
                     return _attachProofsAndAck(chunks);
@@ -3206,7 +3260,7 @@ function _handleSubtreeGet_step4(cids, payload, grant, ack, _attachProofsAndAck)
                     return ack && ack({ error: { code: 'ServiceUnavailable',
                         message: 'No Drops returned the requested chunks' } });
                 }
-                return _swarmFallback(cids, grant, ack, _attachProofsAndAck);
+                return _swarmFallback(cids, grant, ack, _attachProofsAndAck, sessionId);
             });
         }
 
@@ -3219,10 +3273,11 @@ function _handleSubtreeGet_step4(cids, payload, grant, ack, _attachProofsAndAck)
             return ack && ack({ error: { code: 'ServiceUnavailable',
                 message: 'No Drops available and no peer Jets connected' } });
         }
-        return _swarmFallback(cids, grant, ack, _attachProofsAndAck);
+        return _swarmFallback(cids, grant, ack, _attachProofsAndAck, sessionId);
 
     }).catch(function (err) {
-        Q.log('Q.Safecloud.Jets._handleSubtreeGet fetch error: ' + err, 'Safecloud');
+        _sessionDiagnosticLog('Q.Safecloud.Jets._handleSubtreeGet fetch error: sessionId=' + sessionId
+            + ' ' + err);
         ack && ack({ error: { code: 'InternalError', message: String(err) } });
     });
 }
@@ -3241,13 +3296,17 @@ function _getManifestPrice(rootCid) {
         || Q.Config.get(['Safecloud', 'safebux', 'perChunkWei'], PER_CHUNK_WEI_DEFAULT);
 }
 
-function _swarmFallback(cids, grant, ack, _attachProofsAndAck) {
+function _swarmFallback(cids, grant, ack, _attachProofsAndAck, sessionId) {
     if (!JetSwarm) {
         return ack && ack({ error: { code: 'ServiceUnavailable',
             message: 'No local Drops could serve the requested chunks' } });
     }
-    Q.log('Q.Safecloud.Jets: local miss on ' + cids.length + ' CIDs — trying JetSwarm', 'Safecloud');
+    var _tSwarm = Date.now();
+    _sessionDiagnosticLog('Q.Safecloud.Jets: sessionId=' + sessionId + ' local miss on '
+        + cids.length + ' CIDs — trying JetSwarm');
     JetSwarm.fetchChunks(cids, grant).then(function (result) {
+        _sessionDiagnosticLog('Q.Safecloud.Jets: sessionId=' + sessionId + ' JetSwarm.fetchChunks took '
+            + (Date.now() - _tSwarm) + 'ms');
         var chunks = result.chunks;
         if (!chunks || chunks.every(function (ch) { return !ch; })) {
             return ack && ack({ error: { code: 'ServiceUnavailable',
@@ -4965,6 +5024,8 @@ function _fetchFromDrops(drops, cids, payload) {
               })
             : Promise.resolve(null);
 
+        var sessionId = payload && payload.sessionId || null;
+        var _tDrop    = Date.now();
         return tokenPromise.then(function (paymentToken) {
             return Safecloud_Jets.callDrop(drop, 'Safecloud/drop/get', {
                 cids:         cids,
@@ -4972,6 +5033,17 @@ function _fetchFromDrops(drops, cids, payload) {
                 paymentToken: paymentToken
             });
         }).then(function (result) {
+            // This socket round-trip to the Drop (a peer, possibly a
+            // separate machine/process) is the step most likely to actually
+            // explain a slow buffer -- confirmed-missing visibility before
+            // now: a failing/slow Drop here silently fell through to the
+            // next one (the .catch below), with no trace of which Drop, how
+            // long it took, or why.
+            _sessionDiagnosticLog('Q.Safecloud.Jets._fetchFromDrops: sessionId=' + sessionId
+                + ' drop[' + index + ']=' + (drop.dropId || dropEVM) + ' took '
+                + (Date.now() - _tDrop) + 'ms, got '
+                + (result && result.chunks ? result.chunks.filter(Boolean).length : 0)
+                + '/' + cids.length + ' chunk(s)');
             if (result && result.chunks) {
                 // ── Creator royalty ───────────────────────────────────────────
                 // On successful serve, route creator + protocol shares to
@@ -4988,7 +5060,10 @@ function _fetchFromDrops(drops, cids, payload) {
                 return result.chunks;
             }
             return tryDrop(index + 1);
-        }).catch(function () {
+        }).catch(function (err) {
+            _sessionDiagnosticLog('Q.Safecloud.Jets._fetchFromDrops: sessionId=' + sessionId
+                + ' drop[' + index + ']=' + (drop.dropId || dropEVM) + ' FAILED after '
+                + (Date.now() - _tDrop) + 'ms: ' + (err && err.message || err));
             return tryDrop(index + 1);
         });
     }

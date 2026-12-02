@@ -151,10 +151,12 @@ Q.exports(function (Q, _) {
             Q.Safecloud.Jets.get({
                 rootCid: _manifest.rootCid,
                 link:    chunkLeafLink,
-                grants:  _grants
+                grants:  _grants,
+                segIndex: segIndex
             }, {
                 authorizations: options.authorizations,
-                payments:       options.payments
+                payments:       options.payments,
+                sessionId:      options.sessionId
             }).then(function (result) {
                 var chunk = result.chunks && result.chunks[0];
                 if (!chunk) {
