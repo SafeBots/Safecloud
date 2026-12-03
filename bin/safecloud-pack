@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * safecloud-pack — Pack a directory of encrypted chunks into a .safecloud archive.
+ *
+ * Usage:
+ *   safecloud-pack <input-dir> <output.safecloud> [--key <hex>]
+ *
+ * The input directory can be:
+ *   1. A flat shard directory (v1): {shard}/{cid}.bin files
+ *   2. A structured directory with a manifest.json describing the tree
+ *
+ * With --key, the tool also derives HKDF subtree keys and records them
+ * in the tree descriptor (for grant verification). Without --key, chunks
+ * are packed as-is (already encrypted).
+ *
+ * Output: a .safecloud archive (v2 format) with:
+ *   - Chunks in depth-first order (contiguous per subtree)
+ *   - Cleartext tree descriptor (compressed with zlib)
+ *   - 32-byte footer with offsets
+ */
+
+var fs     = require('fs');
+var path   = require('path');
+var crypto = require('crypto');
+var zlib   = require('zlib');
+
+var MAGIC   = Buffer.from('SFCL');
+var VERSION = 2;
+
+// ─── CLI ─────────────────────────────────────────────────────────────────────
+
+var args    = process.argv.slice(2);
+var inputDir, outputFile, rootKeyHex;
+
+for (var i = 0; i < args.length; i++) {
+    if (args[i] === '--key' && args[i + 1]) {
+        rootKeyHex = args[++i];
+    } else if (!inputDir) {
+        inputDir = args[i];
+    } else if (!outputFile) {
+        outputFile = args[i];
+    }
+}
+
+if (!inputDir || !outputFile) {
+    console.error('Usage: safecloud-pack <input-dir> <output.safecloud> [--key <hex>]');
+    process.exit(1);
+}
+
+if (!fs.existsSync(inputDir) || !fs.statSync(inputDir).isDirectory()) {
+    console.error('Error: input directory not found: ' + inputDir);
+    process.exit(1);
+}
+
+// ─── Scan input ──────────────────────────────────────────────────────────────
+
+var manifestPath = path.join(inputDir, 'manifest.json');
+var tree;
+
+if (fs.existsSync(manifestPath)) {
+    // Structured input with manifest
+    tree = _buildTreeFromManifest(JSON.parse(fs.readFileSync(manifestPath, 'utf8')), inputDir);
+} else {
+    // Flat shard directory — build a flat tree
+    tree = _buildTreeFromFlat(inputDir);
+}
+
+// ─── HKDF key derivation ─────────────────────────────────────────────────────
+
+if (rootKeyHex) {
+    var rootKey = Buffer.from(rootKeyHex, 'hex');
+    if (rootKey.length !== 32) {
+        console.error('Error: key must be 32 bytes (64 hex chars)');
+        process.exit(1);
+    }
+    _deriveKeys(tree, rootKey, '');
+    console.error('HKDF key derivation applied to tree');
+}
+
+// ─── Pack ────────────────────────────────────────────────────────────────────
+
+console.error('Packing ' + tree.chunkCount + ' chunks from ' + inputDir + ' ...');
+
+var fd = fs.openSync(outputFile, 'w');
+var writeOffset = 0;
+
+// Write chunks in depth-first order, recording offsets
+_packNode(tree, fd);
+
+// Write tree descriptor
+var treeJson = Buffer.from(JSON.stringify(tree, null, 0), 'utf8');
+var treeCompressed = zlib.deflateSync(treeJson);
+var treeOffset = writeOffset;
+var treeSize   = treeCompressed.length;
+fs.writeSync(fd, treeCompressed, 0, treeCompressed.length, writeOffset);
+writeOffset += treeCompressed.length;
+
+// Write footer (32 bytes)
+var footer = Buffer.alloc(32, 0);
+// Positions from the end:
+//   -4:  SFCL magic
+//   -6:  version (uint16)
+//   -10: chunkCount (uint32)
+//   -16: treeSize (uint48)
+//   -22: treeOffset (uint48)
+footer.writeUIntBE(treeOffset, 32 - 22, 6);
+footer.writeUIntBE(treeSize, 32 - 16, 6);
+footer.writeUInt32BE(tree.chunkCount, 32 - 10);
+footer.writeUInt16BE(VERSION, 32 - 6);
+MAGIC.copy(footer, 32 - 4);
+
+fs.writeSync(fd, footer, 0, 32, writeOffset);
+writeOffset += 32;
+
+fs.closeSync(fd);
+
+var sizeMB = (writeOffset / (1024 * 1024)).toFixed(1);
+console.error('Wrote ' + outputFile + ' (' + sizeMB + ' MB, ' + tree.chunkCount + ' chunks)');
+console.error('Root CID: ' + tree.cid);
+
+// ─── Tree building ───────────────────────────────────────────────────────────
+
+function _buildTreeFromFlat(dir) {
+    var chunks = [];
+    var shards;
+    try { shards = fs.readdirSync(dir); } catch (e) { shards = []; }
+
+    shards.forEach(function (shard) {
+        if (shard.length !== 2) return;
+        var shardDir = path.join(dir, shard);
+        if (!fs.statSync(shardDir).isDirectory()) return;
+        fs.readdirSync(shardDir).forEach(function (file) {
+            if (!file.endsWith('.bin')) return;
+            var cid  = file.replace('.bin', '');
+            var full = path.join(shardDir, file);
+            var stat = fs.statSync(full);
+            chunks.push({ cid: cid, filePath: full, size: stat.size });
+        });
+    });
+
+    chunks.sort(function (a, b) { return a.cid < b.cid ? -1 : a.cid > b.cid ? 1 : 0; });
+
+    var totalSize = 0;
+    chunks.forEach(function (c) { totalSize += c.size; });
+
+    // Compute root CID = sha256(concat of all chunk CIDs)
+    var hash = crypto.createHash('sha256');
+    chunks.forEach(function (c) { hash.update(c.cid); });
+    var rootCid = hash.digest('hex');
+
+    return {
+        name:       '/',
+        cid:        rootCid,
+        size:       totalSize,
+        chunkCount: chunks.length,
+        offset:     0,
+        length:     totalSize,
+        chunks:     chunks
+    };
+}
+
+function _buildTreeFromManifest(manifest, dir) {
+    // manifest is { name, children: [ { name, children?, files? } ] }
+    // files entries: { name, cid, size, path }
+    return _buildNode(manifest, dir);
+}
+
+function _buildNode(node, baseDir) {
+    var result = {
+        name:       node.name || '/',
+        cid:        null,
+        size:       0,
+        chunkCount: 0,
+        offset:     0,
+        length:     0
+    };
+
+    if (node.files) {
+        result.chunks = [];
+        node.files.forEach(function (f) {
+            var filePath = path.join(baseDir, f.path || f.name);
+            var stat;
+            try { stat = fs.statSync(filePath); } catch (e) { return; }
+            // Each file may be one chunk or multiple — for simplicity, one chunk per file
+            var cid = f.cid || crypto.createHash('sha256')
+                .update(fs.readFileSync(filePath)).digest('hex');
+            result.chunks.push({
+                cid:      cid,
+                filePath: filePath,
+                size:     stat.size
+            });
+            result.size       += stat.size;
+            result.chunkCount += 1;
+        });
+    }
+
+    if (node.children) {
+        result.children = [];
+        node.children.forEach(function (child) {
+            var childNode = _buildNode(child, baseDir);
+            result.children.push(childNode);
+            result.size       += childNode.size;
+            result.chunkCount += childNode.chunkCount;
+        });
+    }
+
+    result.length = result.size;
+
+    // Compute CID = sha256 of children/chunk CIDs concatenated
+    var hash = crypto.createHash('sha256');
+    if (result.chunks) {
+        result.chunks.forEach(function (c) { hash.update(c.cid); });
+    }
+    if (result.children) {
+        result.children.forEach(function (c) { hash.update(c.cid); });
+    }
+    result.cid = hash.digest('hex');
+
+    return result;
+}
+
+// ─── HKDF key derivation ─────────────────────────────────────────────────────
+
+function _hkdf(parentKey, info) {
+    // HKDF-SHA256 extract + expand (single 32-byte output)
+    var salt = crypto.createHash('sha256').update('').digest();
+    var prk  = crypto.createHmac('sha256', salt).update(parentKey).digest();
+    var infoBuf = Buffer.from(info, 'utf8');
+    var t = crypto.createHmac('sha256', prk)
+        .update(Buffer.concat([infoBuf, Buffer.from([1])]))
+        .digest();
+    return t.slice(0, 32);
+}
+
+function _deriveKeys(node, parentKey, pathPrefix) {
+    var nodePath = pathPrefix + (node.name || '/');
+    var nodeKey  = _hkdf(parentKey, nodePath);
+    node.keyInfo = nodePath; // record the derivation path (not the key itself)
+
+    if (node.chunks) {
+        node.chunks.forEach(function (c, i) {
+            // Chunk keys derive from the file/node key
+            c.keyInfo = nodePath + '/chunk:' + i;
+        });
+    }
+    if (node.children) {
+        node.children.forEach(function (child) {
+            _deriveKeys(child, nodeKey, nodePath);
+        });
+    }
+}
+
+// ─── Pack chunks ─────────────────────────────────────────────────────────────
+
+function _packNode(node, fd) {
+    node.offset = writeOffset;
+
+    if (node.chunks) {
+        node.chunks.forEach(function (c) {
+            var data = fs.readFileSync(c.filePath);
+            c.offset = writeOffset;
+            c.size   = data.length;
+            fs.writeSync(fd, data, 0, data.length, writeOffset);
+            writeOffset += data.length;
+            // Remove filePath from the tree descriptor (not needed in archive)
+            delete c.filePath;
+        });
+    }
+
+    if (node.children) {
+        node.children.forEach(function (child) {
+            _packNode(child, fd);
+        });
+    }
+
+    node.length = writeOffset - node.offset;
+}

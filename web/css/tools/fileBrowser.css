@@ -1,0 +1,628 @@
+/* ── Safecloud/fileBrowser Q.Tool ────────────────────────────────────── */
+
+:root {
+    --sfb-bg:              #1a1a2e;
+    --sfb-bg-alt:          #16213e;
+    --sfb-bg-hover:        #1f2b47;
+    --sfb-bg-selected:     #0f3460;
+    --sfb-bg-panel:        #12122a;
+    --sfb-fg:              #e0e0e0;
+    --sfb-fg-muted:        #8888aa;
+    --sfb-fg-accent:       #53c2ff;
+    --sfb-border:          #2a2a4a;
+    --sfb-toolbar-bg:      #141428;
+    --sfb-context-bg:      #1e1e3a;
+    --sfb-context-hover:   #2a2a5a;
+    --sfb-drag-over:       rgba(83, 194, 255, 0.08);
+    --sfb-scrollbar:       #2a2a4a;
+    --sfb-scrollbar-thumb: #4a4a6a;
+}
+
+/* ── Container ───────────────────────────────────────────────────────── */
+
+.Safecloud_fileBrowser_container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    min-height: 500px;
+    background: var(--sfb-bg);
+    color: var(--sfb-fg);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 13px;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* ── Drive panel (left sidebar) ──────────────────────────────────────── */
+
+.Safecloud_fileBrowser_drivePanel {
+    width: 220px;
+    min-width: 220px;
+    background: var(--sfb-bg-panel);
+    border-right: 1px solid var(--sfb-border);
+    overflow-y: auto;
+    padding: 12px 0;
+}
+
+.Safecloud_fileBrowser_drivePanelTitle {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--sfb-fg-muted);
+    padding: 0 16px 8px;
+}
+
+.Safecloud_fileBrowser_volume {
+    margin-bottom: 12px;
+}
+
+.Safecloud_fileBrowser_volumeHeader {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 16px;
+    color: var(--sfb-fg);
+}
+
+.Safecloud_fileBrowser_archive {
+    display: flex;
+    flex-direction: column;
+    padding: 6px 16px 6px 28px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.Safecloud_fileBrowser_archive:hover {
+    background: var(--sfb-bg-hover);
+}
+
+.Safecloud_fileBrowser_archive.selected {
+    background: var(--sfb-bg-selected);
+}
+
+.Safecloud_fileBrowser_lockIcon {
+    margin-right: 6px;
+    font-size: 12px;
+}
+
+.Safecloud_fileBrowser_archiveName {
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.Safecloud_fileBrowser_archiveMeta {
+    font-size: 11px;
+    color: var(--sfb-fg-muted);
+    margin-top: 2px;
+}
+
+/* ── Main area ───────────────────────────────────────────────────────── */
+
+.Safecloud_fileBrowser_main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.Safecloud_fileBrowser_main.drag-over {
+    background: var(--sfb-drag-over);
+}
+
+/* ── Toolbar ─────────────────────────────────────────────────────────── */
+
+.Safecloud_fileBrowser_toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--sfb-toolbar-bg);
+    border-bottom: 1px solid var(--sfb-border);
+    min-height: 40px;
+}
+
+.Safecloud_fileBrowser_navBtn {
+    background: none;
+    border: 1px solid var(--sfb-border);
+    color: var(--sfb-fg);
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+}
+
+.Safecloud_fileBrowser_navBtn:hover:not([disabled]) {
+    background: var(--sfb-bg-hover);
+}
+
+.Safecloud_fileBrowser_navBtn[disabled] {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.Safecloud_fileBrowser_breadcrumb {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    gap: 2px;
+}
+
+.Safecloud_fileBrowser_crumb {
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 3px;
+    white-space: nowrap;
+    color: var(--sfb-fg-accent);
+    transition: background 0.15s;
+}
+
+.Safecloud_fileBrowser_crumb:hover {
+    background: var(--sfb-bg-hover);
+}
+
+.Safecloud_fileBrowser_crumbSep {
+    color: var(--sfb-fg-muted);
+    font-size: 11px;
+}
+
+.Safecloud_fileBrowser_toolbarRight {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.Safecloud_fileBrowser_search {
+    width: 180px;
+    padding: 5px 10px;
+    background: var(--sfb-bg-alt);
+    border: 1px solid var(--sfb-border);
+    border-radius: 4px;
+    color: var(--sfb-fg);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+}
+
+.Safecloud_fileBrowser_search:focus {
+    border-color: var(--sfb-fg-accent);
+}
+
+.Safecloud_fileBrowser_search::placeholder {
+    color: var(--sfb-fg-muted);
+}
+
+.Safecloud_fileBrowser_viewToggle {
+    display: flex;
+    border: 1px solid var(--sfb-border);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.Safecloud_fileBrowser_viewBtn {
+    background: none;
+    border: none;
+    color: var(--sfb-fg-muted);
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s, color 0.15s;
+}
+
+.Safecloud_fileBrowser_viewBtn.active {
+    background: var(--sfb-bg-selected);
+    color: var(--sfb-fg-accent);
+}
+
+.Safecloud_fileBrowser_viewBtn:hover:not(.active) {
+    background: var(--sfb-bg-hover);
+}
+
+/* ── Content area (columns/list + preview) ───────────────────────────── */
+
+.Safecloud_fileBrowser_content {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* ── Column view ─────────────────────────────────────────────────────── */
+
+.Safecloud_fileBrowser_columns {
+    display: flex;
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-width: 0;
+}
+
+.Safecloud_fileBrowser_columns::-webkit-scrollbar {
+    height: 6px;
+}
+
+.Safecloud_fileBrowser_columns::-webkit-scrollbar-track {
+    background: var(--sfb-scrollbar);
+}
+
+.Safecloud_fileBrowser_columns::-webkit-scrollbar-thumb {
+    background: var(--sfb-scrollbar-thumb);
+    border-radius: 3px;
+}
+
+.Safecloud_fileBrowser_column {
+    min-width: 250px;
+    max-width: 250px;
+    border-right: 1px solid var(--sfb-border);
+    overflow-y: auto;
+    padding: 4px 0;
+}
+
+.Safecloud_fileBrowser_column::-webkit-scrollbar {
+    width: 4px;
+}
+
+.Safecloud_fileBrowser_column::-webkit-scrollbar-thumb {
+    background: var(--sfb-scrollbar-thumb);
+    border-radius: 2px;
+}
+
+.Safecloud_fileBrowser_item {
+    display: flex;
+    align-items: center;
+    padding: 5px 12px;
+    cursor: pointer;
+    gap: 6px;
+    transition: background 0.1s;
+    user-select: none;
+}
+
+.Safecloud_fileBrowser_item:hover {
+    background: var(--sfb-bg-hover);
+}
+
+.Safecloud_fileBrowser_item.selected {
+    background: var(--sfb-bg-selected);
+}
+
+.Safecloud_fileBrowser_icon {
+    font-size: 14px;
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.Safecloud_fileBrowser_name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.Safecloud_fileBrowser_arrow {
+    color: var(--sfb-fg-muted);
+    font-size: 10px;
+    flex-shrink: 0;
+}
+
+/* ── List view ───────────────────────────────────────────────────────── */
+
+.Safecloud_fileBrowser_list {
+    flex: 1;
+    overflow-y: auto;
+    min-width: 0;
+}
+
+.Safecloud_fileBrowser_listHeader {
+    display: flex;
+    padding: 6px 12px;
+    background: var(--sfb-toolbar-bg);
+    border-bottom: 1px solid var(--sfb-border);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sfb-fg-muted);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+.Safecloud_fileBrowser_listHeader .Safecloud_fileBrowser_listCol {
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.15s;
+}
+
+.Safecloud_fileBrowser_listHeader .Safecloud_fileBrowser_listCol:hover {
+    color: var(--sfb-fg);
+}
+
+.Safecloud_fileBrowser_listCol.name {
+    flex: 3;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.Safecloud_fileBrowser_listCol.size {
+    flex: 1;
+    text-align: right;
+    padding-right: 16px;
+}
+
+.Safecloud_fileBrowser_listCol.modified {
+    flex: 1.5;
+}
+
+.Safecloud_fileBrowser_listCol.type {
+    flex: 1;
+}
+
+.Safecloud_fileBrowser_listRow {
+    display: flex;
+    align-items: center;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: background 0.1s;
+    user-select: none;
+}
+
+.Safecloud_fileBrowser_listRow:nth-child(even) {
+    background: rgba(255, 255, 255, 0.015);
+}
+
+.Safecloud_fileBrowser_listRow:hover {
+    background: var(--sfb-bg-hover);
+}
+
+.Safecloud_fileBrowser_listRow.selected {
+    background: var(--sfb-bg-selected);
+}
+
+.Safecloud_fileBrowser_expandTriangle {
+    font-size: 9px;
+    margin-right: 4px;
+    color: var(--sfb-fg-muted);
+    transition: transform 0.15s;
+}
+
+.Safecloud_fileBrowser_listRow.expanded > .Safecloud_fileBrowser_listCol.name > .Safecloud_fileBrowser_expandTriangle {
+    transform: rotate(90deg);
+}
+
+/* ── Preview panel ───────────────────────────────────────────────────── */
+
+.Safecloud_fileBrowser_preview {
+    width: 300px;
+    min-width: 300px;
+    border-left: 1px solid var(--sfb-border);
+    background: var(--sfb-bg-panel);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.Safecloud_fileBrowser_preview.empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.Safecloud_fileBrowser_previewPlaceholder {
+    color: var(--sfb-fg-muted);
+    text-align: center;
+    padding: 20px;
+}
+
+.Safecloud_fileBrowser_previewImage {
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.Safecloud_fileBrowser_previewImage img {
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 4px;
+}
+
+.Safecloud_fileBrowser_previewText {
+    margin: 12px;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+    font-size: 11px;
+    line-height: 1.5;
+    max-height: 300px;
+    overflow: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.Safecloud_fileBrowser_previewPdf {
+    padding: 12px;
+    min-height: 300px;
+}
+
+.Safecloud_fileBrowser_previewPdf object {
+    width: 100%;
+    min-height: 280px;
+}
+
+.Safecloud_fileBrowser_previewAudio {
+    width: calc(100% - 24px);
+    margin: 12px;
+}
+
+.Safecloud_fileBrowser_previewGeneric {
+    padding: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.Safecloud_fileBrowser_previewIcon {
+    font-size: 64px;
+    opacity: 0.6;
+}
+
+.Safecloud_fileBrowser_previewMeta {
+    padding: 12px 16px;
+    border-top: 1px solid var(--sfb-border);
+}
+
+.Safecloud_fileBrowser_previewName {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    word-break: break-all;
+}
+
+.Safecloud_fileBrowser_previewDetail {
+    font-size: 12px;
+    color: var(--sfb-fg-muted);
+    margin-bottom: 4px;
+}
+
+.Safecloud_fileBrowser_cidLine code {
+    font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+    font-size: 11px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 1px 4px;
+    border-radius: 2px;
+}
+
+.Safecloud_fileBrowser_previewActions {
+    padding: 12px 16px;
+    border-top: 1px solid var(--sfb-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.Safecloud_fileBrowser_actionBtn {
+    background: var(--sfb-bg-alt);
+    border: 1px solid var(--sfb-border);
+    color: var(--sfb-fg);
+    padding: 5px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.Safecloud_fileBrowser_actionBtn:hover {
+    background: var(--sfb-bg-hover);
+}
+
+/* ── Context menu ────────────────────────────────────────────────────── */
+
+.Safecloud_fileBrowser_contextMenu {
+    position: fixed;
+    background: var(--sfb-context-bg);
+    border: 1px solid var(--sfb-border);
+    border-radius: 6px;
+    padding: 4px 0;
+    min-width: 160px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    z-index: 10000;
+}
+
+.Safecloud_fileBrowser_contextItem {
+    padding: 6px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background 0.1s;
+}
+
+.Safecloud_fileBrowser_contextItem:hover {
+    background: var(--sfb-context-hover);
+}
+
+/* ── Empty state ─────────────────────────────────────────────────────── */
+
+.Safecloud_fileBrowser_empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--sfb-fg-muted);
+    font-size: 13px;
+}
+
+/* ── Responsive: mobile ──────────────────────────────────────────────── */
+
+@media (max-width: 768px) {
+    .Safecloud_fileBrowser_container {
+        flex-direction: column;
+        min-height: auto;
+    }
+
+    .Safecloud_fileBrowser_drivePanel {
+        width: 100%;
+        min-width: auto;
+        max-height: 120px;
+        border-right: none;
+        border-bottom: 1px solid var(--sfb-border);
+        display: flex;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding: 8px;
+        gap: 8px;
+    }
+
+    .Safecloud_fileBrowser_volume {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 0;
+    }
+
+    .Safecloud_fileBrowser_archive {
+        min-width: 140px;
+        padding: 6px 10px;
+    }
+
+    .Safecloud_fileBrowser_content {
+        flex-direction: column;
+    }
+
+    /* Hide column view on mobile, force list */
+    .Safecloud_fileBrowser_columns {
+        display: none;
+    }
+
+    .Safecloud_fileBrowser_viewBtn.columns {
+        display: none;
+    }
+
+    .Safecloud_fileBrowser_preview {
+        width: 100%;
+        min-width: auto;
+        max-height: 50vh;
+        border-left: none;
+        border-top: 1px solid var(--sfb-border);
+    }
+
+    .Safecloud_fileBrowser_search {
+        width: 120px;
+    }
+
+    .Safecloud_fileBrowser_toolbar {
+        flex-wrap: wrap;
+    }
+}

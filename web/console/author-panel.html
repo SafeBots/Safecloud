@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safecloud Author</title>
+<meta name="description" content="Publish, manage, and monetize encrypted content on the Safecloud network">
+<meta property="og:title" content="Safecloud Author">
+<meta property="og:description" content="Publish, manage, and monetize encrypted content on the Safecloud network">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://safecloud.network/console/author-panel.html">
+<meta property="og:image" content="https://safecloud.network/img/author-og.png">
+<meta property="og:image:secure_url" content="https://safecloud.network/img/author-og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Safecloud Author">
+<meta name="twitter:description" content="Publish, manage, and monetize encrypted content on the Safecloud network">
+<meta name="twitter:image" content="https://safecloud.network/img/author-og.png">
+<meta name="twitter:url" content="https://safecloud.network/console/author-panel.html">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root {
+  --bg-top:#87CEEB; --bg-mid:#5ba3d9; --bg-bottom:#1a5276;
+  --surface:rgba(255,255,255,0.78); --surface-hover:rgba(255,255,255,0.88);
+  --surface-border:rgba(255,255,255,0.35);
+  --text:#1a1a2e; --text-muted:#4a5568; --text-inv:#fff;
+  --accent:#3b82f6; --accent-soft:rgba(59,130,246,0.12);
+  --success:#10b981; --success-soft:rgba(16,185,129,0.12);
+  --warning:#f59e0b; --warning-soft:rgba(245,158,11,0.12);
+  --danger:#ef4444; --danger-soft:rgba(239,68,68,0.12);
+  --radius:14px; --radius-sm:8px;
+  --shadow:0 4px 24px rgba(0,0,0,0.08),0 1px 3px rgba(0,0,0,0.04);
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-display:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg-top:#0f172a; --bg-mid:#0b1120; --bg-bottom:#020617;
+  --surface:rgba(30,41,59,0.72); --surface-hover:rgba(30,41,59,0.88);
+  --surface-border:rgba(100,116,139,0.22);
+  --text:#e2e8f0; --text-muted:#94a3b8; --text-inv:#0f172a;
+  --accent:#60a5fa; --accent-soft:rgba(96,165,250,0.15);
+  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
+  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
+  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
+  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg-top:#0f172a; --bg-mid:#0b1120; --bg-bottom:#020617;
+  --surface:rgba(30,41,59,0.72); --surface-hover:rgba(30,41,59,0.88);
+  --surface-border:rgba(100,116,139,0.22);
+  --text:#e2e8f0; --text-muted:#94a3b8; --text-inv:#0f172a;
+  --accent:#60a5fa; --accent-soft:rgba(96,165,250,0.15);
+  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
+  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
+  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
+  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+  color-scheme:dark;
+}
+html,body{overflow-x:hidden;max-width:100vw}
+body{
+  background:linear-gradient(170deg,var(--bg-top) 0%,var(--bg-mid) 40%,var(--bg-bottom) 100%);
+  background-attachment:fixed;
+  color:var(--text);font-family:var(--font-body);font-size:14px;
+  min-height:100vh;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;
+}
+
+/* ── Header ─────────────────────────────────────────── */
+.hdr{
+  display:flex;align-items:center;gap:12px;
+  padding:16px 0 12px;position:sticky;top:0;z-index:20;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.hdr-logo{font-size:2.6rem;line-height:1;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.15))}
+.hdr-title{font-family:var(--font-display);font-size:1.3rem;font-weight:700;letter-spacing:-0.02em}
+.hdr-sub{font-size:.72rem;color:var(--text-muted);margin-top:1px}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.hdr-dot{width:10px;height:10px;border-radius:50%;background:var(--danger);flex-shrink:0;
+  box-shadow:0 0 6px var(--danger);transition:all .3s}
+.hdr-dot.ok{background:var(--success);box-shadow:0 0 6px var(--success)}
+.hdr-dot-label{font-size:.7rem;color:var(--text-muted)}
+
+/* ── Buttons ────────────────────────────────────────── */
+.btn{
+  font-family:var(--font-body);font-size:.8rem;font-weight:600;
+  border:none;border-radius:var(--radius-sm);padding:8px 16px;cursor:pointer;
+  transition:all .15s;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--surface-border);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn-ghost:hover{background:var(--surface-hover)}
+.btn-sm{padding:5px 10px;font-size:.75rem}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-warning{background:var(--warning);color:var(--text-inv)}
+.btn-icon{padding:6px;border-radius:50%;background:var(--surface);border:1px solid var(--surface-border);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:all .15s}
+.btn-icon:hover{background:var(--surface-hover)}
+.btn-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── Tabs ────────────────────────────────────────────── */
+.tabs{
+  display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  padding:4px;margin:0 -4px 16px;scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  font-family:var(--font-display);font-size:.78rem;font-weight:600;
+  padding:8px 14px;border-radius:var(--radius-sm);cursor:pointer;
+  white-space:nowrap;transition:all .15s;
+  color:var(--text-muted);background:transparent;border:none;
+}
+.tab:hover{color:var(--text);background:var(--surface)}
+.tab.active{color:var(--text);background:var(--surface);box-shadow:var(--shadow)}
+
+/* ── Panels ─────────────────────────────────────────── */
+.panel{display:none}
+.panel.active{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Cards ───────────────────────────────────────────── */
+.card{
+  background:var(--surface);border:1px solid var(--surface-border);
+  border-radius:var(--radius);padding:16px;margin-bottom:12px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--shadow);
+}
+.card-label{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--text-muted);margin-bottom:4px}
+.card-value{font-family:var(--font-display);font-size:1.6rem;font-weight:700;letter-spacing:-0.02em;line-height:1.2}
+.card-sub{font-size:.72rem;color:var(--text-muted);margin-top:2px}
+
+/* ── Grid ────────────────────────────────────────────── */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(4,1fr)}}
+
+/* ── Section headers ─────────────────────────────────── */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;margin-top:16px}
+.sec-title{font-family:var(--font-display);font-size:.95rem;font-weight:700}
+
+/* ── Fields ──────────────────────────────────────────── */
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:12px}
+.field label{font-size:.75rem;font-weight:600;color:var(--text-muted)}
+.field input,.field textarea,.field select{
+  font-family:var(--font-body);font-size:.85rem;
+  background:var(--surface-hover);border:1px solid var(--surface-border);
+  border-radius:var(--radius-sm);padding:8px 12px;color:var(--text);
+  outline:none;transition:border-color .15s;width:100%;
+}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent)}
+.field textarea{resize:vertical;min-height:60px}
+.field-row{display:flex;gap:12px;flex-wrap:wrap}
+.field-row .field{flex:1;min-width:0}
+
+/* ── Toggle ──────────────────────────────────────────── */
+.toggle{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.82rem;padding:6px 0}
+.toggle input{width:36px;height:20px;appearance:none;-webkit-appearance:none;background:var(--surface-border);border-radius:20px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.toggle input::after{content:'';position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px;transition:transform .2s}
+.toggle input:checked{background:var(--accent)}
+.toggle input:checked::after{transform:translateX(16px)}
+
+/* ── Feed ────────────────────────────────────────────── */
+.feed-item{display:flex;align-items:flex-start;gap:10px;padding:8px 0;border-bottom:1px solid var(--surface-border);font-size:.82rem}
+.feed-item:last-child{border-bottom:none}
+.feed-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.feed-time{font-size:.7rem;color:var(--text-muted);white-space:nowrap;margin-left:auto;flex-shrink:0}
+
+/* ── Upload zone ─────────────────────────────────────── */
+.upload-zone{
+  border:2px dashed var(--surface-border);border-radius:var(--radius);
+  padding:40px 20px;text-align:center;cursor:pointer;
+  transition:all .2s;position:relative;
+}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--accent);background:var(--accent-soft)}
+.upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.upload-icon{margin-bottom:12px}
+.upload-icon svg{width:48px;height:48px;stroke:var(--text-muted);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.upload-zone:hover .upload-icon svg,.upload-zone.dragover .upload-icon svg{stroke:var(--accent)}
+.upload-title{font-weight:600;margin-bottom:4px}
+.upload-sub{font-size:.78rem;color:var(--text-muted)}
+
+/* ── Content list ────────────────────────────────────── */
+.content-item{display:flex;gap:12px;padding:12px;border-bottom:1px solid var(--surface-border);align-items:center}
+.content-item:last-child{border-bottom:none}
+.content-thumb{width:56px;height:56px;border-radius:var(--radius-sm);background:var(--accent-soft);flex-shrink:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.content-thumb svg{width:24px;height:24px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.content-info{flex:1;min-width:0}
+.content-title{font-weight:600;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.content-cid{font-size:.7rem;color:var(--text-muted);font-family:monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.content-meta{display:flex;gap:12px;margin-top:4px;font-size:.72rem;color:var(--text-muted)}
+.content-actions{display:flex;gap:6px;flex-shrink:0}
+@media(max-width:420px){
+  .content-item{flex-wrap:wrap}
+  .content-actions{width:100%;justify-content:flex-end;margin-top:4px}
+}
+
+/* ── Embed card ──────────────────────────────────────── */
+.embed-card{padding:14px;border-bottom:1px solid var(--surface-border)}
+.embed-card:last-child{border-bottom:none}
+.embed-url{font-size:.78rem;color:var(--accent);word-break:break-all;margin-bottom:6px}
+.embed-code{font-family:monospace;font-size:.72rem;background:rgba(0,0,0,0.06);border-radius:var(--radius-sm);padding:8px;word-break:break-all;color:var(--text-muted);position:relative;cursor:pointer}
+@media(prefers-color-scheme:dark){.embed-code{background:rgba(255,255,255,0.06)}}
+:root[data-theme="dark"] .embed-code{background:rgba(255,255,255,0.06)}
+.embed-sites{font-size:.72rem;color:var(--text-muted);margin-top:6px}
+
+/* ── Earnings ────────────────────────────────────────── */
+.balance-display{text-align:center;padding:20px 0 10px}
+.balance-label{font-size:.78rem;color:var(--text-muted);margin-bottom:4px}
+.balance-value{font-family:var(--font-display);font-size:2.4rem;font-weight:700;letter-spacing:-0.03em}
+.balance-usd{font-size:.85rem;color:var(--text-muted)}
+.split-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:16px 0 8px}
+.split-bar div{height:100%}
+.split-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.75rem;margin-bottom:16px}
+.split-legend-item{display:flex;align-items:center;gap:5px}
+.split-legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.payout-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--surface-border);font-size:.82rem}
+.payout-row:last-child{border-bottom:none}
+.payout-amount{font-weight:600;font-family:var(--font-display)}
+
+/* ── Publish result ──────────────────────────────────── */
+.publish-result{margin-top:16px;animation:fadeIn .3s ease}
+.publish-result .embed-code{margin-top:8px}
+
+/* ── Toast ────────────────────────────────────────────── */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  background:var(--text);color:var(--surface);padding:10px 20px;
+  border-radius:var(--radius);font-size:.82rem;font-weight:600;
+  box-shadow:0 8px 32px rgba(0,0,0,0.3);z-index:100;
+  opacity:0;transition:opacity .2s;pointer-events:none;
+}
+.toast.show{opacity:1;pointer-events:auto}
+
+/* ── Visibility selector ─────────────────────────────── */
+.vis-group{display:flex;gap:6px;margin-bottom:12px}
+.vis-opt{
+  flex:1;text-align:center;padding:8px 6px;border-radius:var(--radius-sm);
+  font-size:.78rem;font-weight:600;cursor:pointer;
+  border:1px solid var(--surface-border);background:transparent;
+  color:var(--text-muted);transition:all .15s;
+}
+.vis-opt.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.vis-opt:hover:not(.active){background:var(--surface-hover)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ HEADER -->
+<header class="hdr">
+  <div class="hdr-logo">⛅️</div>
+  <div>
+    <div class="hdr-title" data-q-text="author.title">Safecloud Author</div>
+    <div class="hdr-sub" data-q-text="author.subtitle">Publish &amp; manage content</div>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-dot-label" id="connLabel">Offline</span>
+    <div class="hdr-dot" id="connDot"></div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ TABS -->
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="dashboard">Dashboard</button>
+  <button class="tab" data-tab="publish">Publish</button>
+  <button class="tab" data-tab="content">Content</button>
+  <button class="tab" data-tab="embeds">Embeds</button>
+  <button class="tab" data-tab="earnings">Earnings</button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════ DASHBOARD PANEL -->
+<div class="panel active" id="p-dashboard">
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-label" data-q-text="author.stats.published">Published</div>
+      <div class="card-value" id="statPublished">0</div>
+      <div class="card-sub" data-q-text="author.stats.items">items</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="author.stats.views">Total views</div>
+      <div class="card-value" id="statViews">0</div>
+      <div class="card-sub" id="statViewsSub">all time</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="author.stats.storage">Storage</div>
+      <div class="card-value" id="statStorage">0 MB</div>
+      <div class="card-sub" data-q-text="author.stats.encrypted">encrypted</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="author.stats.earned">Earned</div>
+      <div class="card-value" id="statEarned">0</div>
+      <div class="card-sub">Safebux</div>
+    </div>
+  </div>
+
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="author.activity.title">Recent activity</div>
+  </div>
+  <div class="card">
+    <div id="activityFeed">
+      <div class="feed-item">
+        <span class="feed-dot" style="background:var(--text-muted)"></span>
+        <span style="color:var(--text-muted)" data-q-text="author.activity.empty">No activity yet. Publish something to get started.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ PUBLISH PANEL -->
+<div class="panel" id="p-publish">
+
+  <div class="card">
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" multiple>
+      <div class="upload-icon">
+        <svg viewBox="0 0 48 48"><path d="M24 32V16m0 0l-8 8m8-8l8 8"/><rect x="6" y="6" width="36" height="36" rx="4"/></svg>
+      </div>
+      <div class="upload-title" data-q-text="author.publish.dropFiles">Drop files here or tap to browse</div>
+      <div class="upload-sub" data-q-text="author.publish.formats">Video, audio, documents, images, archives</div>
+    </div>
+  </div>
+
+  <div id="selectedFileInfo" style="display:none">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>
+        <div>
+          <div style="font-weight:600;font-size:.85rem" id="selectedFileName">—</div>
+          <div style="font-size:.72rem;color:var(--text-muted)" id="selectedFileSize">—</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label data-q-text="author.publish.titleLabel">Title</label>
+        <input type="text" id="pubTitle" placeholder="My content">
+      </div>
+
+      <div class="field">
+        <label data-q-text="author.publish.descLabel">Description</label>
+        <textarea id="pubDesc" placeholder="Optional description"></textarea>
+      </div>
+
+      <div class="field">
+        <label data-q-text="author.publish.tagsLabel">Tags</label>
+        <input type="text" id="pubTags" placeholder="video, tutorial, demo">
+      </div>
+
+      <div class="field">
+        <label data-q-text="author.publish.splitLabel">Revenue split (creator %)</label>
+        <input type="range" id="pubSplit" min="50" max="100" value="90" style="width:100%">
+        <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-muted)">
+          <span>50%</span>
+          <span id="splitDisplay">Creator 90% · Infra 8% · Protocol 2%</span>
+          <span>100%</span>
+        </div>
+      </div>
+
+      <div>
+        <label style="font-size:.75rem;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px" data-q-text="author.publish.visLabel">Visibility</label>
+        <div class="vis-group">
+          <button class="vis-opt active" data-vis="public" onclick="setVis(this)">Public</button>
+          <button class="vis-opt" data-vis="private" onclick="setVis(this)">Private</button>
+          <button class="vis-opt" data-vis="shared" onclick="setVis(this)">Shared</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%" onclick="publishContent()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        <span data-q-text="author.publish.publishBtn">Publish to Safecloud</span>
+      </button>
+    </div>
+
+    <div id="publishResult" style="display:none" class="publish-result">
+      <div class="card" style="border-color:var(--success)">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          <span style="font-weight:700;color:var(--success)" data-q-text="author.publish.published">Published</span>
+        </div>
+        <div class="field">
+          <label>CID</label>
+          <input type="text" id="pubCid" readonly style="font-family:monospace;font-size:.75rem">
+        </div>
+        <label style="font-size:.75rem;font-weight:600;color:var(--text-muted)">Embed code</label>
+        <div class="embed-code" id="pubEmbed" onclick="copyText(this.textContent)">&lt;iframe src=&quot;...&quot;&gt;&lt;/iframe&gt;</div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-ghost btn-sm" onclick="copyText(document.getElementById('pubEmbed').textContent)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy embed
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="copyText(document.getElementById('pubCid').value)">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            Copy link
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ CONTENT PANEL -->
+<div class="panel" id="p-content">
+
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="author.content.title">Published content</div>
+    <button class="btn btn-ghost btn-sm" onclick="switchTab('publish')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      New
+    </button>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden" id="contentList">
+    <div class="content-item">
+      <div class="content-thumb">
+        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      </div>
+      <div class="content-info">
+        <div class="content-title">Demo video.mp4</div>
+        <div class="content-cid">QmYwAPJzv5CZsnN625s3Xf2nemtYg...</div>
+        <div class="content-meta">
+          <span>1.2K views</span>
+          <span>45 MB</span>
+          <span>2 days ago</span>
+        </div>
+      </div>
+      <div class="content-actions">
+        <button class="btn-icon" title="Copy embed" onclick="copyEmbed('QmYwAP...')">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+        <button class="btn-icon" title="Share" onclick="shareContent('QmYwAP...')">
+          <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        </button>
+        <button class="btn-icon" title="Delete" onclick="deleteContent('QmYwAP...')" style="color:var(--danger)">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="content-item">
+      <div class="content-thumb">
+        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </div>
+      <div class="content-info">
+        <div class="content-title">Project roadmap.pdf</div>
+        <div class="content-cid">QmT7RzNfp2Cb4L9xZ...</div>
+        <div class="content-meta">
+          <span>340 views</span>
+          <span>2.1 MB</span>
+          <span>1 week ago</span>
+        </div>
+      </div>
+      <div class="content-actions">
+        <button class="btn-icon" title="Copy embed" onclick="copyEmbed('QmT7Rz...')">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        </button>
+        <button class="btn-icon" title="Share" onclick="shareContent('QmT7Rz...')">
+          <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        </button>
+        <button class="btn-icon" title="Delete" onclick="deleteContent('QmT7Rz...')" style="color:var(--danger)">
+          <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div style="text-align:center;padding:16px;color:var(--text-muted);font-size:.82rem" id="contentEmpty" style="display:none" data-q-text="author.content.empty">Your published content appears here</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ EMBEDS PANEL -->
+<div class="panel" id="p-embeds">
+
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="author.embeds.title">Embed codes</div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden" id="embedList">
+    <div class="embed-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-weight:600;font-size:.85rem">Demo video.mp4</span>
+        <button class="btn btn-ghost btn-sm" onclick="copyText(this.closest('.embed-card').querySelector('.embed-code').textContent)">Copy</button>
+      </div>
+      <div class="embed-code">&lt;iframe src="https://embed.safecloud.network/player/QmYwAPJzv5CZsnN625s3Xf2nemtYg" width="640" height="360" frameborder="0" allow="encrypted-media" allowfullscreen&gt;&lt;/iframe&gt;</div>
+      <div class="embed-sites">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+        Embedded on 3 sites · Last loaded 2h ago
+      </div>
+    </div>
+
+    <div class="embed-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-weight:600;font-size:.85rem">Project roadmap.pdf</span>
+        <button class="btn btn-ghost btn-sm" onclick="copyText(this.closest('.embed-card').querySelector('.embed-code').textContent)">Copy</button>
+      </div>
+      <div class="embed-code">&lt;iframe src="https://embed.safecloud.network/player/QmT7RzNfp2Cb4L9xZ" width="640" height="360" frameborder="0" allow="encrypted-media" allowfullscreen&gt;&lt;/iframe&gt;</div>
+      <div class="embed-sites">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+        Embedded on 1 site · Last loaded 5d ago
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="author.embeds.sitesTitle">Embedding sites</div>
+  </div>
+  <div class="card">
+    <div class="feed-item">
+      <span class="feed-dot" style="background:var(--success)"></span>
+      <div>
+        <div style="font-weight:600;font-size:.82rem">blog.example.com</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">2 embeds · 890 loads this week</div>
+      </div>
+    </div>
+    <div class="feed-item">
+      <span class="feed-dot" style="background:var(--success)"></span>
+      <div>
+        <div style="font-weight:600;font-size:.82rem">docs.myproject.io</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">1 embed · 340 loads this week</div>
+      </div>
+    </div>
+    <div class="feed-item">
+      <span class="feed-dot" style="background:var(--warning)"></span>
+      <div>
+        <div style="font-weight:600;font-size:.82rem">forum.techcommunity.net</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">1 embed · 12 loads this week</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ EARNINGS PANEL -->
+<div class="panel" id="p-earnings">
+
+  <div class="card">
+    <div class="balance-display">
+      <div class="balance-label" data-q-text="author.earnings.balance">Available balance</div>
+      <div class="balance-value" id="earningsBalance">12,450</div>
+      <div class="balance-usd">Safebux</div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="card-label" data-q-text="author.earnings.splitTitle">Revenue split on your content</div>
+      <div class="split-bar">
+        <div style="width:90%;background:var(--accent)"></div>
+        <div style="width:8%;background:var(--warning)"></div>
+        <div style="width:2%;background:var(--text-muted)"></div>
+      </div>
+      <div class="split-legend">
+        <div class="split-legend-item"><div class="split-legend-dot" style="background:var(--accent)"></div>Creator 90%</div>
+        <div class="split-legend-item"><div class="split-legend-dot" style="background:var(--warning)"></div>Infrastructure 8%</div>
+        <div class="split-legend-item"><div class="split-legend-dot" style="background:var(--text-muted)"></div>Protocol 2%</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label data-q-text="author.earnings.withdrawAddr">Withdrawal address</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="withdrawAddr" placeholder="0x..." style="font-family:monospace;font-size:.78rem;flex:1">
+        <button class="btn btn-ghost btn-sm" onclick="saveWithdrawAddr()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="author.earnings.historyTitle">Payment history</div>
+  </div>
+  <div class="card" style="padding:0 16px">
+    <div class="payout-row">
+      <div>
+        <div style="font-weight:600">Streaming revenue</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">Nov 28, 2026</div>
+      </div>
+      <div class="payout-amount" style="color:var(--success)">+2,340</div>
+    </div>
+    <div class="payout-row">
+      <div>
+        <div style="font-weight:600">Streaming revenue</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">Nov 21, 2026</div>
+      </div>
+      <div class="payout-amount" style="color:var(--success)">+1,890</div>
+    </div>
+    <div class="payout-row">
+      <div>
+        <div style="font-weight:600">Withdrawal</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">Nov 15, 2026 · 0x7a3b...c92f</div>
+      </div>
+      <div class="payout-amount" style="color:var(--danger)">-5,000</div>
+    </div>
+    <div class="payout-row">
+      <div>
+        <div style="font-weight:600">Streaming revenue</div>
+        <div style="font-size:.72rem;color:var(--text-muted)">Nov 14, 2026</div>
+      </div>
+      <div class="payout-amount" style="color:var(--success)">+3,220</div>
+    </div>
+  </div>
+
+  <div style="text-align:center;margin-top:16px">
+    <button class="btn btn-primary" onclick="requestWithdrawal()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      <span data-q-text="author.earnings.withdrawBtn">Withdraw Safebux</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════ JS -->
+<script>
+(function () {
+'use strict';
+
+/* ── Tab switching ─────────────────────────────── */
+var tabs = document.querySelectorAll('.tab');
+function switchTab(target) {
+  for (var j = 0; j < tabs.length; j++) tabs[j].classList.toggle('active', tabs[j].getAttribute('data-tab') === target);
+  var panels = document.querySelectorAll('.panel');
+  for (var k = 0; k < panels.length; k++) panels[k].classList.toggle('active', panels[k].id === 'p-' + target);
+}
+for (var ti = 0; ti < tabs.length; ti++) {
+  tabs[ti].addEventListener('click', function () { switchTab(this.getAttribute('data-tab')); });
+}
+window.switchTab = switchTab;
+
+/* ── Connection indicator ──────────────────────── */
+var dot = document.getElementById('connDot');
+var label = document.getElementById('connLabel');
+function setConnected(ok) {
+  if (dot) dot.classList.toggle('ok', ok);
+  if (label) label.textContent = ok ? 'Connected' : 'Offline';
+}
+// Simulate connection after 1s
+setTimeout(function () { setConnected(true); }, 1000);
+
+/* ── File upload ───────────────────────────────── */
+var zone = document.getElementById('uploadZone');
+var fileInput = document.getElementById('fileInput');
+var fileInfo = document.getElementById('selectedFileInfo');
+
+if (zone) {
+  zone.addEventListener('dragover', function (e) { e.preventDefault(); zone.classList.add('dragover'); });
+  zone.addEventListener('dragleave', function () { zone.classList.remove('dragover'); });
+  zone.addEventListener('drop', function (e) {
+    e.preventDefault(); zone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+  });
+}
+if (fileInput) {
+  fileInput.addEventListener('change', function () { if (this.files.length) handleFiles(this.files); });
+}
+
+function handleFiles(files) {
+  var f = files[0];
+  document.getElementById('selectedFileName').textContent = f.name;
+  document.getElementById('selectedFileSize').textContent = formatSize(f.size);
+  document.getElementById('pubTitle').value = f.name.replace(/\.[^.]+$/, '');
+  fileInfo.style.display = '';
+  document.getElementById('publishResult').style.display = 'none';
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+  return (bytes / 1073741824).toFixed(2) + ' GB';
+}
+
+/* ── Revenue split slider ──────────────────────── */
+var splitSlider = document.getElementById('pubSplit');
+var splitDisplay = document.getElementById('splitDisplay');
+if (splitSlider) {
+  splitSlider.addEventListener('input', function () {
+    var creator = parseInt(this.value);
+    var protocol = 2;
+    var infra = 100 - creator - protocol;
+    splitDisplay.textContent = 'Creator ' + creator + '% · Infra ' + infra + '% · Protocol ' + protocol + '%';
+  });
+}
+
+/* ── Visibility selector ──────────────────────── */
+window.setVis = function (el) {
+  var opts = el.parentNode.querySelectorAll('.vis-opt');
+  for (var i = 0; i < opts.length; i++) opts[i].classList.remove('active');
+  el.classList.add('active');
+};
+
+/* ── Publish ───────────────────────────────────── */
+window.publishContent = function () {
+  var title = document.getElementById('pubTitle').value || 'Untitled';
+  // Simulate CID generation
+  var cid = 'Qm' + Array.from({ length: 44 }, function () { return '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[Math.floor(Math.random() * 62)]; }).join('');
+  var embedUrl = 'https://embed.safecloud.network/player/' + cid;
+  var embedCode = '<iframe src="' + embedUrl + '" width="640" height="360" frameborder="0" allow="encrypted-media" allowfullscreen></iframe>';
+
+  document.getElementById('pubCid').value = cid;
+  document.getElementById('pubEmbed').textContent = embedCode;
+  document.getElementById('publishResult').style.display = '';
+
+  showToast('Published: ' + title);
+};
+
+/* ── Copy helper ───────────────────────────────── */
+window.copyText = function (text) {
+  try { navigator.clipboard.writeText(text); showToast('Copied to clipboard'); }
+  catch (e) { showToast('Select and copy manually'); }
+};
+window.copyEmbed = function (cid) {
+  var code = '<iframe src="https://embed.safecloud.network/player/' + cid + '" width="640" height="360" frameborder="0" allow="encrypted-media" allowfullscreen></iframe>';
+  copyText(code);
+};
+window.shareContent = function (cid) {
+  var url = 'https://embed.safecloud.network/player/' + cid;
+  if (navigator.share) { navigator.share({ title: 'Safecloud content', url: url }); }
+  else { copyText(url); }
+};
+window.deleteContent = function (cid) {
+  showToast('Delete: implement via Safecloud API');
+};
+window.saveWithdrawAddr = function () {
+  showToast('Withdrawal address saved');
+};
+window.requestWithdrawal = function () {
+  showToast('Withdrawal requested');
+};
+
+/* ── Toast ─────────────────────────────────────── */
+var toastEl = document.getElementById('toast');
+var toastTimer;
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2500);
+}
+
+/* ── i18n ──────────────────────────────────────── */
+var _t = {};
+function Q_Text(key) {
+  var parts = key.split('.');
+  var val = _t;
+  for (var i = 0; i < parts.length; i++) {
+    if (!val || typeof val !== 'object') return key;
+    val = val[parts[i]];
+  }
+  return typeof val === 'string' ? val : key;
+}
+function _applyTexts() {
+  var els = document.querySelectorAll('[data-q-text]');
+  for (var i = 0; i < els.length; i++) {
+    var txt = Q_Text(els[i].getAttribute('data-q-text'));
+    if (txt !== els[i].getAttribute('data-q-text')) els[i].textContent = txt;
+  }
+}
+fetch('/text/Safecloud/content/en.json')
+  .then(function (r) { return r.json(); })
+  .then(function (j) { _t = j; _applyTexts(); })
+  .catch(function () { /* use inline fallbacks */ });
+
+})();
+</script>
+</body>
+</html>

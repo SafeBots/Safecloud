@@ -1,0 +1,280 @@
+/* ── Safecloud restore ────────────────────────────────────────────── */
+
+.Safecloud-restore {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--sc-text, #e2e8f0);
+    background: var(--sc-bg, #0f1117);
+}
+
+/* ── Timeline ─────────────────────────────────────────────────────── */
+
+.Sc-re-timeline {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--sc-border, #2d3348);
+    margin-bottom: 12px;
+}
+
+.Sc-re-timeline h3 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sc-muted, #94a3b8);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 8px 0;
+}
+
+.Sc-re-slider-wrap {
+    position: relative;
+}
+
+.Sc-re-slider {
+    width: 100%;
+    height: 4px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--sc-border, #2d3348);
+    border-radius: 2px;
+    outline: none;
+}
+
+.Sc-re-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sc-accent, #6366f1);
+    cursor: pointer;
+    border: 2px solid var(--sc-bg, #0f1117);
+}
+
+.Sc-re-slider::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--sc-accent, #6366f1);
+    cursor: pointer;
+    border: 2px solid var(--sc-bg, #0f1117);
+}
+
+.Sc-re-dots {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0 0 0;
+    pointer-events: none;
+}
+
+.Sc-re-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--sc-muted, #94a3b8);
+    opacity: 0.4;
+}
+
+.Sc-re-date {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--sc-muted, #94a3b8);
+    margin-top: 6px;
+}
+
+/* ── Main layout ──────────────────────────────────────────────────── */
+
+.Sc-re-main {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1px;
+    min-height: 400px;
+}
+
+@media (max-width: 768px) {
+    .Sc-re-main {
+        grid-template-columns: 1fr;
+    }
+    .Sc-re-preview {
+        border-top: 1px solid var(--sc-border, #2d3348);
+    }
+}
+
+/* ── File browser ─────────────────────────────────────────────────── */
+
+.Sc-re-browser {
+    padding: 12px 16px;
+    overflow-y: auto;
+}
+
+.Sc-re-browser-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.Sc-re-browser-header h3 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sc-muted, #94a3b8);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0;
+}
+
+.Sc-re-restore-sel:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.Sc-re-tree {
+    font-size: 0.82rem;
+}
+
+.Sc-re-dir,
+.Sc-re-file {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    transition: background 0.1s;
+}
+
+.Sc-re-dir:hover,
+.Sc-re-file:hover {
+    background: rgba(99, 102, 241, 0.06);
+}
+
+.Sc-re-dir-icon {
+    font-size: 0.9rem;
+}
+
+.Sc-re-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.Sc-re-file-name {
+    cursor: pointer;
+    color: var(--sc-accent, #6366f1);
+}
+
+.Sc-re-file-name:hover {
+    text-decoration: underline;
+}
+
+.Sc-re-size {
+    font-size: 0.72rem;
+    color: var(--sc-muted, #94a3b8);
+    white-space: nowrap;
+}
+
+.Sc-re-mtime {
+    font-size: 0.72rem;
+    color: var(--sc-muted, #94a3b8);
+    white-space: nowrap;
+}
+
+.Sc-re-btn {
+    padding: 2px 8px;
+    font-size: 0.68rem;
+    background: transparent;
+    color: var(--sc-accent, #6366f1);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+
+.Sc-re-btn:hover {
+    background: var(--sc-accent, #6366f1);
+    color: #fff;
+}
+
+.Sc-re-check {
+    flex: 0 0 auto;
+}
+
+.Sc-re-sel {
+    accent-color: var(--sc-accent, #6366f1);
+}
+
+/* ── Preview panel ────────────────────────────────────────────────── */
+
+.Sc-re-preview {
+    padding: 12px 16px;
+    border-left: 1px solid var(--sc-border, #2d3348);
+    overflow-y: auto;
+}
+
+.Sc-re-preview h3 {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sc-muted, #94a3b8);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 10px 0;
+}
+
+.Sc-re-preview-content img {
+    max-width: 100%;
+    border-radius: 4px;
+}
+
+.Sc-re-text-preview {
+    background: var(--sc-surface, #1e2030);
+    border: 1px solid var(--sc-border, #2d3348);
+    border-radius: 6px;
+    padding: 10px;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 0.75rem;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.Sc-re-pdf-preview {
+    width: 100%;
+    min-height: 400px;
+    border: 1px solid var(--sc-border, #2d3348);
+    border-radius: 6px;
+}
+
+/* ── Progress bar ─────────────────────────────────────────────────── */
+
+.Sc-re-progress {
+    padding: 12px 16px;
+    border-top: 1px solid var(--sc-border, #2d3348);
+}
+
+.Sc-re-progress-bar {
+    height: 6px;
+    background: var(--sc-border, #2d3348);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.Sc-re-progress-fill {
+    height: 100%;
+    background: var(--sc-accent, #6366f1);
+    border-radius: 3px;
+    width: 0%;
+    transition: width 0.3s;
+}
+
+.Sc-re-progress-text {
+    font-size: 0.72rem;
+    color: var(--sc-muted, #94a3b8);
+}
+
+.Sc-loading {
+    color: var(--sc-muted, #94a3b8);
+    font-size: 0.82rem;
+    padding: 20px 0;
+}

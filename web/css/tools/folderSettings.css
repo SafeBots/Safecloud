@@ -1,0 +1,218 @@
+/* ── Safecloud folderSettings ──────────────────────────────────────── */
+
+.Safecloud-folderSettings {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--sc-text, #e2e8f0);
+    min-width: 360px;
+}
+
+.Sc-fs-tabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 1px solid var(--sc-border, #2d3348);
+    margin-bottom: 16px;
+    overflow-x: auto;
+}
+
+.Sc-fs-tab {
+    padding: 8px 14px;
+    background: transparent;
+    color: var(--sc-muted, #94a3b8);
+    border: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.Sc-fs-tab:hover {
+    color: var(--sc-text, #e2e8f0);
+}
+
+.Sc-fs-tab-active {
+    color: var(--sc-accent, #6366f1);
+    border-bottom-color: var(--sc-accent, #6366f1);
+}
+
+.Sc-fs-body {
+    padding: 0 4px;
+    min-height: 200px;
+}
+
+.Sc-fs-field {
+    margin-bottom: 16px;
+}
+
+.Sc-fs-field > label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--sc-heading, #f8fafc);
+    margin-bottom: 6px;
+}
+
+.Sc-fs-input {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--sc-surface, #1e2030);
+    color: var(--sc-text, #e2e8f0);
+    border: 1px solid var(--sc-border, #2d3348);
+    border-radius: 6px;
+    font-size: 0.82rem;
+    box-sizing: border-box;
+    transition: border-color 0.15s;
+}
+
+.Sc-fs-input:focus {
+    outline: none;
+    border-color: var(--sc-accent, #6366f1);
+}
+
+.Sc-fs-input[readonly] {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* ── Type / versioning radio groups ───────────────────────────────── */
+
+.Sc-fs-type-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.Sc-fs-radio {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.82rem;
+    color: var(--sc-text, #e2e8f0);
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 6px;
+    transition: background 0.15s;
+}
+
+.Sc-fs-radio:hover {
+    background: rgba(99, 102, 241, 0.06);
+}
+
+.Sc-fs-radio input[type="radio"] {
+    margin-top: 3px;
+    accent-color: var(--sc-accent, #6366f1);
+}
+
+/* ── Sharing tab ──────────────────────────────────────────────────── */
+
+.Sc-fs-invite-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.Sc-fs-invite-row .Sc-fs-input {
+    flex: 1;
+    min-width: 160px;
+}
+
+.Sc-fs-invite-row select.Sc-fs-input {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 80px;
+}
+
+.Sc-fs-invite-btn {
+    padding: 8px 14px;
+    background: var(--sc-accent, #6366f1);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.Sc-fs-participants {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.Sc-fs-participant {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    background: var(--sc-surface, #1e2030);
+    border-radius: 6px;
+}
+
+.Sc-fs-pname {
+    flex: 1;
+    font-size: 0.82rem;
+}
+
+.Sc-fs-remove-p {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    background: transparent;
+    color: #ef4444;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+/* ── Ignore tab ───────────────────────────────────────────────────── */
+
+.Sc-fs-hint {
+    font-size: 0.72rem;
+    color: var(--sc-muted, #94a3b8);
+    margin: 0 0 6px 0;
+}
+
+textarea.Sc-fs-ignore {
+    min-height: 180px;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 0.78rem;
+    line-height: 1.5;
+    resize: vertical;
+    white-space: pre;
+}
+
+/* ── Footer ───────────────────────────────────────────────────────── */
+
+.Sc-fs-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--sc-border, #2d3348);
+}
+
+.Sc-fs-status {
+    font-size: 0.78rem;
+    color: #22c55e;
+}
+
+.Sc-fs-save {
+    background: var(--sc-accent, #6366f1) !important;
+    color: #fff !important;
+    border-color: transparent !important;
+}
+
+/* ── Simple versioning opts ───────────────────────────────────────── */
+
+.Sc-fs-simple-opts input[type="number"] {
+    width: 80px;
+    display: inline-block;
+}
+
+/* ── Dialog wrapper ───────────────────────────────────────────────── */
+
+.Safecloud-folderSettings-dialog {
+    min-width: 420px;
+    background: var(--sc-bg, #0f1117);
+}

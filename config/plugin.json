@@ -2,7 +2,7 @@
     "Q": {
         "pluginInfo": {
             "Safecloud": {
-                "version": "1.0.1",
+                "version": "1.0.2",
                 "compatible": "1.0",
                 "requires": {
                     "Q": "1.0",
@@ -13,6 +13,24 @@
         },
         "handlersBeforeEvent": {
             "Q/responseExtras": ["Safecloud/before/Q_responseExtras"]
+        },
+        "javascript": {
+            "Safecloud": {
+                "tools": [
+                    "js/tools/syncDashboard.js",
+                    "js/tools/folderSettings.js",
+                    "js/tools/restore.js",
+                    "js/tools/deviceList.js",
+                    "js/tools/fileBrowser.js"
+                ],
+                "css": [
+                    "css/tools/syncDashboard.css",
+                    "css/tools/folderSettings.css",
+                    "css/tools/restore.css",
+                    "css/tools/deviceList.css",
+                    "css/tools/fileBrowser.css"
+                ]
+            }
         }
     },
     "Safecloud": {
@@ -29,11 +47,6 @@
             "minSlashFailures": 3,
             "slashWindowMs": 3600000,
             "sbuxPerMB": 0.02
-        },
-        "video": {
-            "offlineCheckIntervalMs": 300000,/* false disables the periodic offline-episode sweep entirely (e.g. for testing) -- see Safecloud/Jets.js listen() */
-            "startupGraceMs": 180000,
-            "offlineCheckBatchSize": 50
         },
         "safebux": {
             "address": null,
@@ -75,6 +88,9 @@
             },
             "requireSafebux": false,
             "sbuxPerGB": 0
+        },
+        "backup": {
+            "configFile": "Safecloud-backup.json"
         },
         "storage": {
             "backend": "indexeddb",

@@ -1,0 +1,28 @@
+{
+  "name": "safecloud-desktop",
+  "version": "4.2.0",
+  "description": "Safecloud Console — encrypted file sync and backup",
+  "main": "launcher.js",
+  "bin": {
+    "safecloud": "./launcher.js"
+  },
+  "scripts": {
+    "start": "node launcher.js",
+    "register": "node -e \"require('./file-association').register()\"",
+    "unregister": "node -e \"require('./file-association').unregister()\""
+  },
+  "dependencies": {},
+  "optionalDependencies": {
+    "systray2": "^2.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "os": ["darwin", "linux", "win32"],
+  "license": "UNLICENSED",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Safebots/Safecloud"
+  }
+}

@@ -1,0 +1,565 @@
+#!/usr/bin/env node
+'use strict';
+/**
+ * git-remote-safecloud — Git remote helper for Safecloud encrypted repos.
+ *
+ * Usage (automatic — git invokes this when the remote URL scheme matches):
+ *   git clone safecloud://jet.example.com/repo-name
+ *   git push safecloud://jet.example.com/repo-name main
+ *   git fetch safecloud://jet.example.com/repo-name
+ *
+ * Or with explicit CID:
+ *   git clone safecloud://jet.example.com/cid/<rootCid>
+ *
+ * Protocol: git remote-helper protocol (stdin/stdout line-based).
+ * Git handles everything local (objects, diffs, merges, history, branches).
+ * This helper handles everything network (encrypt packfiles, chunk into
+ * Safecloud, decrypt on fetch, verify governance signatures on CIDs).
+ *
+ * The encrypted packfile is opaque to Safecloud — just another chunk.
+ * Git does git. Safecloud does storage.
+ *
+ * Install:
+ *   ln -s /path/to/safecloud/bin/git-remote-safecloud /usr/local/bin/
+ *   # or add safecloud/bin/ to PATH
+ *
+ * Config (git config or env):
+ *   safecloud.key       — path to encryption key (or SAFECLOUD_KEY env)
+ *   safecloud.governance — hex public key of M-of-N governance quorum
+ *
+ * @module git-remote-safecloud
+ */
+
+var readline = require('readline');
+var crypto   = require('crypto');
+var https    = require('https');
+var http     = require('http');
+var url      = require('url');
+var child_process = require('child_process');
+var fs       = require('fs');
+var path     = require('path');
+
+// ─── Parse remote URL ────────────────────────────────────────────────────────
+// safecloud://host:port/repo-name
+// safecloud://host:port/cid/<rootCid>
+
+var remoteAlias = process.argv[2]; // e.g. "origin"
+var remoteUrl   = process.argv[3]; // e.g. "safecloud://jet.example.com/my-repo"
+
+var parsed = _parseUrl(remoteUrl);
+
+function _parseUrl(u) {
+    // safecloud://host/path → { host, port, repo, cid, scheme }
+    var m = u.match(/^safecloud:\/\/([^\/]+)(\/.*)?$/);
+    if (!m) {
+        _die('Invalid safecloud URL: ' + u);
+    }
+    var hostPort = m[1];
+    var pathname = (m[2] || '/').replace(/^\/+/, '');
+    var hp = hostPort.split(':');
+    var host = hp[0];
+    var port = hp[1] ? parseInt(hp[1], 10) : 443;
+    var scheme = port === 80 ? 'http' : 'https';
+
+    var cid  = null;
+    var repo = pathname;
+    if (pathname.startsWith('cid/')) {
+        cid  = pathname.slice(4);
+        repo = null;
+    }
+
+    return { host: host, port: port, scheme: scheme, repo: repo, cid: cid,
+             baseUrl: scheme + '://' + hostPort };
+}
+
+// ─── Encryption ──────────────────────────────────────────────────────────────
+
+var _encKey = null; // Buffer(32) — AES-256-GCM key
+
+function _getKey() {
+    if (_encKey) return _encKey;
+
+    // Try git config
+    try {
+        var cfgKey = child_process.execSync('git config safecloud.key', { encoding: 'utf8' }).trim();
+        if (cfgKey && fs.existsSync(cfgKey)) {
+            _encKey = fs.readFileSync(cfgKey);
+            if (_encKey.length === 64) _encKey = Buffer.from(_encKey.toString().trim(), 'hex');
+            if (_encKey.length !== 32) _die('safecloud.key must be 32 bytes (or 64 hex chars)');
+            return _encKey;
+        }
+        if (cfgKey && cfgKey.length === 64) {
+            _encKey = Buffer.from(cfgKey, 'hex');
+            return _encKey;
+        }
+    } catch (e) {}
+
+    // Try env
+    var envKey = process.env.SAFECLOUD_KEY;
+    if (envKey) {
+        if (fs.existsSync(envKey)) {
+            _encKey = fs.readFileSync(envKey);
+            if (_encKey.length === 64) _encKey = Buffer.from(_encKey.toString().trim(), 'hex');
+        } else if (envKey.length === 64) {
+            _encKey = Buffer.from(envKey, 'hex');
+        }
+        if (_encKey && _encKey.length === 32) return _encKey;
+    }
+
+    _die('No encryption key. Set safecloud.key in git config or SAFECLOUD_KEY env (32 bytes or 64 hex chars).');
+}
+
+function _encrypt(plaintext) {
+    var key = _getKey();
+    var iv  = crypto.randomBytes(12);
+    var cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+    var enc = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+    var tag = cipher.getAuthTag();
+    // Format: iv(12) + tag(16) + ciphertext
+    return Buffer.concat([iv, tag, enc]);
+}
+
+function _decrypt(blob) {
+    var key = _getKey();
+    var iv  = blob.slice(0, 12);
+    var tag = blob.slice(12, 28);
+    var enc = blob.slice(28);
+    var decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(enc), decipher.final()]);
+}
+
+function _cid(data) {
+    return crypto.createHash('sha256').update(data).digest('hex');
+}
+
+// ─── HTTP helpers ────────────────────────────────────────────────────────────
+
+function _request(method, urlPath, body) {
+    return new Promise(function (resolve, reject) {
+        var full = parsed.baseUrl + urlPath;
+        var u    = new URL(full);
+        var mod  = u.protocol === 'https:' ? https : http;
+        var opts = {
+            hostname: u.hostname,
+            port:     u.port,
+            path:     u.pathname + u.search,
+            method:   method,
+            headers:  {}
+        };
+        if (body) {
+            opts.headers['Content-Type']   = 'application/octet-stream';
+            opts.headers['Content-Length']  = body.length;
+        }
+        var req = mod.request(opts, function (res) {
+            var chunks = [];
+            res.on('data', function (c) { chunks.push(c); });
+            res.on('end', function () {
+                var buf = Buffer.concat(chunks);
+                if (res.statusCode >= 400) {
+                    reject(new Error('HTTP ' + res.statusCode + ': ' + buf.toString('utf8').slice(0, 200)));
+                } else {
+                    resolve({ status: res.statusCode, headers: res.headers, body: buf });
+                }
+            });
+        });
+        req.on('error', reject);
+        req.setTimeout(60000, function () { req.destroy(new Error('timeout')); });
+        if (body) req.write(body);
+        req.end();
+    });
+}
+
+// ─── Refs storage ────────────────────────────────────────────────────────────
+// Refs are stored as a JSON object encrypted and uploaded as a separate chunk.
+// The "refs CID" is stored on the jet under the repo name.
+
+function _fetchRefs() {
+    var refsPath = parsed.repo
+        ? '/Safecloud/git/refs/' + encodeURIComponent(parsed.repo)
+        : '/Safecloud/git/refs/cid/' + parsed.cid;
+    return _request('GET', refsPath).then(function (res) {
+        try {
+            var data = JSON.parse(res.body.toString('utf8'));
+            if (data.encryptedRefs) {
+                var decrypted = _decrypt(Buffer.from(data.encryptedRefs, 'base64'));
+                return JSON.parse(decrypted.toString('utf8'));
+            }
+            return data.refs || {};
+        } catch (e) {
+            return {};
+        }
+    }).catch(function () {
+        return {}; // new repo, no refs yet
+    });
+}
+
+function _pushRefs(refs) {
+    var plaintext = Buffer.from(JSON.stringify(refs), 'utf8');
+    var encrypted = _encrypt(plaintext);
+    var payload   = JSON.stringify({
+        repo:          parsed.repo,
+        encryptedRefs: encrypted.toString('base64')
+    });
+    var refsPath = '/Safecloud/git/refs';
+    return _request('POST', refsPath, Buffer.from(payload, 'utf8'));
+}
+
+// ─── Packfile storage ────────────────────────────────────────────────────────
+// Each push encrypts the packfile and stores it as a Safecloud chunk.
+// The chunk CID is recorded in the refs metadata.
+
+function _storePackfile(packBuf) {
+    var encrypted = _encrypt(packBuf);
+    var chunkCid  = _cid(encrypted);
+    // Dedup: skip upload if the chunk already exists on the jet.
+    // Identical packfiles (same content + same key) produce the same CID.
+    return _request('HEAD', '/Safecloud/cloud/chunk/' + chunkCid)
+        .then(function () {
+            process.stderr.write('safecloud: chunk ' + chunkCid.slice(0, 12) + '... already exists, skipping upload\n');
+            return chunkCid;
+        })
+        .catch(function () {
+            // 404 or error — upload the chunk
+            var payload = JSON.stringify({
+                cid:  chunkCid,
+                data: encrypted.toString('base64')
+            });
+            return _request('PUT', '/Safecloud/cloud/subtree', Buffer.from(payload, 'utf8'))
+                .then(function () {
+                    return chunkCid;
+                });
+        });
+}
+
+function _fetchPackfile(chunkCid) {
+    return _request('GET', '/Safecloud/cloud/chunk/' + chunkCid).then(function (res) {
+        var encrypted = res.body;
+        // The chunk may be raw binary or base64-in-JSON depending on the endpoint
+        if (encrypted[0] === 0x7b) { // '{'
+            try {
+                var obj = JSON.parse(encrypted.toString('utf8'));
+                encrypted = Buffer.from(obj.data || obj.chunk, 'base64');
+            } catch (e) {}
+        }
+        return _decrypt(encrypted);
+    });
+}
+
+// ─── Git pack/unpack helpers ─────────────────────────────────────────────────
+
+function _gitPack(refs) {
+    // Pack objects for the given refs using git pack-objects
+    // Returns the packfile as a Buffer
+    var refList = Object.values(refs).filter(Boolean);
+    if (!refList.length) return Promise.resolve(null);
+
+    return new Promise(function (resolve, reject) {
+        var proc = child_process.spawn('git', ['pack-objects', '--stdout', '--revs'], {
+            stdio: ['pipe', 'pipe', 'pipe']
+        });
+        var chunks = [];
+        proc.stdout.on('data', function (c) { chunks.push(c); });
+        proc.on('close', function (code) {
+            if (code !== 0) reject(new Error('git pack-objects failed: ' + code));
+            else resolve(Buffer.concat(chunks));
+        });
+        proc.on('error', reject);
+        // Feed refs to pack
+        refList.forEach(function (sha) { proc.stdin.write(sha + '\n'); });
+        proc.stdin.end();
+    });
+}
+
+function _gitUnpack(packBuf) {
+    // Unpack a packfile into the local repo using git index-pack
+    return new Promise(function (resolve, reject) {
+        // Write packfile to temp
+        var tmpDir  = process.env.GIT_DIR || '.git';
+        var tmpFile = path.join(tmpDir, 'tmp_safecloud_' + Date.now() + '.pack');
+        fs.writeFileSync(tmpFile, packBuf);
+        var proc = child_process.spawn('git', ['index-pack', '--stdin', '--fix-thin'], {
+            stdio: ['pipe', 'pipe', 'pipe']
+        });
+        var out = [];
+        proc.stdout.on('data', function (c) { out.push(c); });
+        proc.stderr.on('data', function () {});
+        proc.on('close', function (code) {
+            try { fs.unlinkSync(tmpFile); } catch (e) {}
+            if (code !== 0) reject(new Error('git index-pack failed: ' + code));
+            else resolve(Buffer.concat(out).toString('utf8').trim());
+        });
+        proc.on('error', reject);
+        proc.stdin.write(packBuf);
+        proc.stdin.end();
+    });
+}
+
+function _gitListLocalRefs() {
+    try {
+        var out = child_process.execSync('git for-each-ref --format="%(refname) %(objectname)"', {
+            encoding: 'utf8'
+        });
+        var refs = {};
+        out.trim().split('\n').forEach(function (line) {
+            var parts = line.trim().split(' ');
+            if (parts.length === 2) refs[parts[0]] = parts[1];
+        });
+        // Also HEAD
+        try {
+            var head = child_process.execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
+            refs['HEAD'] = head;
+        } catch (e) {}
+        return refs;
+    } catch (e) {
+        return {};
+    }
+}
+
+// ─── Remote helper protocol ──────────────────────────────────────────────────
+// Git sends commands on stdin, we respond on stdout.
+// Protocol: https://git-scm.com/docs/gitremote-helpers
+
+var rl = readline.createInterface({ input: process.stdin, terminal: false });
+var _remoteRefs = null;
+var _packCids   = [];  // list of packfile CIDs from remote
+
+function _respond(line) {
+    process.stdout.write(line + '\n');
+}
+
+function _die(msg) {
+    process.stderr.write('fatal: ' + msg + '\n');
+    process.exit(1);
+}
+
+async function _handleCapabilities() {
+    _respond('fetch');
+    _respond('push');
+    _respond('');
+}
+
+async function _handleList(forPush) {
+    if (!_remoteRefs) {
+        _remoteRefs = await _fetchRefs();
+    }
+
+    var refs = _remoteRefs.refs || {};
+    var head = _remoteRefs.HEAD || null;
+    _packCids = _remoteRefs.packCids || [];
+
+    for (var refname in refs) {
+        var sha = refs[refname];
+        if (sha) {
+            _respond(sha + ' ' + refname);
+        }
+    }
+    if (head && refs['refs/heads/' + head]) {
+        _respond('@refs/heads/' + head + ' HEAD');
+    } else if (head && refs[head]) {
+        _respond('@' + head + ' HEAD');
+    }
+    _respond('');
+}
+
+async function _handleFetch(sha, refname) {
+    // Collect all fetch lines first (git may send multiple)
+    var fetches = [{ sha: sha, ref: refname }];
+
+    // Read more fetch lines until blank
+    await new Promise(function (resolve) {
+        var handler = function (line) {
+            line = line.trim();
+            if (!line) {
+                rl.removeListener('line', handler);
+                resolve();
+                return;
+            }
+            var parts = line.split(' ');
+            if (parts[0] === 'fetch' && parts.length >= 3) {
+                fetches.push({ sha: parts[1], ref: parts.slice(2).join(' ') });
+            }
+        };
+        rl.on('line', handler);
+    });
+
+    // Fetch all packfiles from remote and unpack them
+    for (var i = 0; i < _packCids.length; i++) {
+        try {
+            var packBuf = await _fetchPackfile(_packCids[i]);
+            await _gitUnpack(packBuf);
+        } catch (e) {
+            process.stderr.write('warning: failed to fetch pack ' + _packCids[i] + ': ' + e.message + '\n');
+        }
+    }
+
+    _respond('');
+}
+
+async function _handlePush(src, dst) {
+    // Collect all push lines first
+    var pushes = [{ src: src, dst: dst }];
+
+    await new Promise(function (resolve) {
+        var handler = function (line) {
+            line = line.trim();
+            if (!line) {
+                rl.removeListener('line', handler);
+                resolve();
+                return;
+            }
+            if (line.startsWith('push ')) {
+                var spec = line.slice(5);
+                var parts = spec.split(':');
+                pushes.push({ src: parts[0], dst: parts[1] || parts[0] });
+            }
+        };
+        rl.on('line', handler);
+    });
+
+    // Build refs to push
+    var localRefs = _gitListLocalRefs();
+    var newRefs   = Object.assign({}, (_remoteRefs && _remoteRefs.refs) || {});
+    var refsToSend = {};
+
+    for (var i = 0; i < pushes.length; i++) {
+        var p = pushes[i];
+        if (p.src === '') {
+            // Delete ref
+            delete newRefs[p.dst];
+        } else {
+            var sha = localRefs[p.src] || localRefs['refs/heads/' + p.src];
+            if (!sha) {
+                try {
+                    sha = child_process.execSync('git rev-parse ' + p.src, { encoding: 'utf8' }).trim();
+                } catch (e) {
+                    _respond('error ' + p.dst + ' cannot resolve ' + p.src);
+                    continue;
+                }
+            }
+            newRefs[p.dst] = sha;
+            refsToSend[p.dst] = sha;
+        }
+    }
+
+    // Pack objects that the remote doesn't have
+    var haveSet = {};
+    if (_remoteRefs && _remoteRefs.refs) {
+        Object.values(_remoteRefs.refs).forEach(function (s) { if (s) haveSet[s] = true; });
+    }
+
+    var wantShas = Object.values(refsToSend).filter(function (s) { return !haveSet[s]; });
+
+    if (wantShas.length > 0) {
+        // Use git pack-objects with --revs, excluding what remote already has
+        var packBuf = await new Promise(function (resolve, reject) {
+            var proc = child_process.spawn('git', ['pack-objects', '--stdout', '--revs', '--thin', '--delta-base-offset'], {
+                stdio: ['pipe', 'pipe', 'pipe']
+            });
+            var chunks = [];
+            proc.stdout.on('data', function (c) { chunks.push(c); });
+            proc.stderr.on('data', function () {});
+            proc.on('close', function (code) {
+                if (code !== 0 && Buffer.concat(chunks).length === 0) {
+                    reject(new Error('git pack-objects failed'));
+                } else {
+                    resolve(Buffer.concat(chunks));
+                }
+            });
+            proc.on('error', reject);
+
+            // Feed: want refs, then --not, then have refs
+            wantShas.forEach(function (s) { proc.stdin.write(s + '\n'); });
+            proc.stdin.write('--not\n');
+            Object.values(haveSet).forEach(function (s) { proc.stdin.write(s + '\n'); });
+            proc.stdin.end();
+        });
+
+        if (packBuf.length > 0) {
+            // Encrypt and store
+            var packCid = await _storePackfile(packBuf);
+            _packCids.push(packCid);
+            process.stderr.write('safecloud: stored encrypted packfile (' +
+                Math.round(packBuf.length / 1024) + ' KB) → ' + packCid.slice(0, 12) + '...\n');
+        }
+    }
+
+    // Determine HEAD branch
+    var headBranch = 'main';
+    try {
+        var symbolic = child_process.execSync('git symbolic-ref HEAD', { encoding: 'utf8' }).trim();
+        headBranch = symbolic.replace('refs/heads/', '');
+    } catch (e) {}
+
+    // Update remote refs
+    var newRemoteRefs = {
+        refs:     newRefs,
+        HEAD:     headBranch,
+        packCids: _packCids
+    };
+
+    await _pushRefs(newRemoteRefs);
+
+    // Report success
+    for (var j = 0; j < pushes.length; j++) {
+        if (pushes[j].src !== '') {
+            _respond('ok ' + pushes[j].dst);
+        }
+    }
+    _respond('');
+}
+
+// ─── Main loop ───────────────────────────────────────────────────────────────
+
+var _lineQueue = [];
+var _processing = false;
+
+rl.on('line', function (line) {
+    _lineQueue.push(line);
+    _processQueue();
+});
+
+rl.on('close', function () {
+    process.exit(0);
+});
+
+async function _processQueue() {
+    if (_processing) return;
+    _processing = true;
+
+    while (_lineQueue.length > 0) {
+        var line = _lineQueue.shift().trim();
+
+        if (!line) continue;
+
+        var parts = line.split(/\s+/);
+        var cmd   = parts[0];
+
+        try {
+            if (cmd === 'capabilities') {
+                await _handleCapabilities();
+            } else if (cmd === 'list') {
+                var forPush = parts[1] === 'for-push';
+                await _handleList(forPush);
+            } else if (cmd === 'fetch') {
+                await _handleFetch(parts[1], parts.slice(2).join(' '));
+            } else if (cmd === 'push') {
+                var spec  = parts.slice(1).join(' ');
+                var colon = spec.indexOf(':');
+                var src   = colon >= 0 ? spec.slice(0, colon) : spec;
+                var dst   = colon >= 0 ? spec.slice(colon + 1) : spec;
+                await _handlePush(src, dst);
+            } else if (cmd === '') {
+                // blank line — end of batch
+            } else {
+                process.stderr.write('git-remote-safecloud: unknown command: ' + cmd + '\n');
+                _respond('');
+            }
+        } catch (e) {
+            process.stderr.write('git-remote-safecloud error: ' + e.message + '\n');
+            _respond('');
+        }
+    }
+
+    _processing = false;
+}

@@ -32,6 +32,15 @@ var argv = process.argv.slice(2);
 var argConfig = null;
 var argPort   = null;
 for (var i = 0; i < argv.length; i++) {
+    if (argv[i] === '--version' || argv[i] === '-v') {
+        try {
+            var pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+            console.log('safecloud-jet ' + pkg.version);
+        } catch (e) {
+            console.log('safecloud-jet (version unknown — package.json not found)');
+        }
+        process.exit(0);
+    }
     if (argv[i] === '--config' && argv[i + 1]) { argConfig = argv[++i]; }
     else if (argv[i] === '--port' && argv[i + 1]) { argPort = parseInt(argv[++i], 10); }
     else if (argv[i].startsWith('--config=')) { argConfig = argv[i].slice(9); }
@@ -229,9 +238,11 @@ function _corsOk(origin) {
         if (pattern === origin) return true;
         // Wildcard: *.example.com or https://*.example.com
         if (pattern.indexOf('*') >= 0) {
+            // Replace * with a placeholder, escape everything else, restore placeholder as .*
             var re = new RegExp('^' + pattern
-                .replace(/[.+?^${}()|[\]\\]/g, '\\$&')  // escape regex chars except *
-                .replace(/\\\*/g, '.*')                   // * → .*
+                .replace(/\*/g, '\x00')                   // * → placeholder
+                .replace(/[.+?^${}()|[\]\\]/g, '\\$&')   // escape regex chars
+                .replace(/\x00/g, '.*')                   // placeholder → .*
             + '$', 'i');
             if (re.test(origin)) return true;
         }
@@ -399,6 +410,11 @@ var Q = {
     plugins: {}
 };
 
+// Expose Q globally so the esbuild SEA bundle can resolve require('Q').
+// In SEA mode, embedderRequire bypasses Module._load, so the plugin in
+// build/esbuild-q-plugin.js maps require('Q') → global.__safecloud_Q.
+global.__safecloud_Q = Q;
+
 // ─── Module._load intercept ───────────────────────────────────────────────────
 // Jets.js does `var Q = require('Q')` at the top level, and later:
 //   if (!Q.Data)              Q.Data = require('Q/Data');
@@ -491,16 +507,102 @@ rawServer.listen(listenPort, listenHost, function () {
             console.warn('[Safecloud] AdminAuth not loaded:', authErr.message);
         }
 
-        var Streams = require('../classes/Safecloud/Streams');
-        Streams.listen(app, io, configStore, AdminAuth);
-
-        // Register Safecloud-specific before:post hook (encrypted stream enforcement)
+        // ── Package Hash Registry ────────────────────────────────────────────────
         try {
-            var StreamsHook = require('../classes/Safecloud/StreamsHook');
-            StreamsHook.register(Streams);
-        } catch (hookErr) {
-            console.error('[Safecloud] Failed to register StreamsHook:', hookErr.message);
-            // Non-fatal: Streams still works, encrypted-stream enforcement is skipped
+            var Registry  = require('../classes/Safecloud/Registry');
+            var TreeStore = require('../data/TreeStore');
+            var regTs     = new TreeStore();
+            var regStore  = new Registry.Store(regTs);
+            var regCfg    = configStore.registry || {};
+            var regPub    = new Registry.Publisher(regStore, regCfg);
+            var regVer    = new Registry.Verifier(regStore, regCfg.signatureThreshold || 3);
+
+            // GET /Safecloud/registry/package/:name/:version
+            app.get('/Safecloud/registry/package/:name/:version', function (req, res) {
+                var target = req.query.target || 'default';
+                var entry  = regStore.get(req.params.name, req.params.version, target);
+                if (!entry) return res.status(404).json({ error: 'Not found' });
+                var sigStatus = regStore.isVerified(req.params.name, req.params.version, target, regCfg.signatureThreshold || 3);
+                res.json({ entry: entry, verified: sigStatus.verified, signatureCount: sigStatus.signatureCount, signers: sigStatus.signers, rootCid: regStore.rootCid() });
+            });
+
+            // GET /Safecloud/registry/hash/:sha256
+            app.get('/Safecloud/registry/hash/:sha256', function (req, res) {
+                var result = regVer.verifyHash(req.params.sha256);
+                res.json(Object.assign(result, { rootCid: regStore.rootCid() }));
+            });
+
+            // POST /Safecloud/registry/verify
+            app.post('/Safecloud/registry/verify', function (req, res) {
+                var body = req.body || {};
+                var manifest = Array.isArray(body) ? body : (body.binaries || body.entries || body.manifest || []);
+                try {
+                    var report = regVer.verifyManifest(manifest);
+                    res.json(report);
+                } catch (e) {
+                    res.status(400).json({ error: e.message });
+                }
+            });
+
+            // POST /Safecloud/registry/publish
+            app.post('/Safecloud/registry/publish', function (req, res) {
+                var claim = req.body && req.body.claim;
+                if (!claim) return res.status(400).json({ error: 'Missing claim in request body' });
+                try {
+                    var result = regPub.processPublish(claim);
+                    res.status(201).json({ ok: true, key: result.key, rootCid: result.rootCid });
+                } catch (e) {
+                    res.status(e.statusCode || 500).json({ error: e.message });
+                }
+            });
+
+            // POST /Safecloud/registry/sign
+            app.post('/Safecloud/registry/sign', function (req, res) {
+                var claim = req.body && req.body.claim;
+                if (!claim) return res.status(400).json({ error: 'Missing claim in request body' });
+                try {
+                    var result = regPub.processSign(claim);
+                    res.status(200).json({ ok: true, rootCid: result.rootCid });
+                } catch (e) {
+                    res.status(e.statusCode || 500).json({ error: e.message });
+                }
+            });
+
+            console.log('[Safecloud] Registry routes registered (/Safecloud/registry/*)');
+        } catch (regErr) {
+            console.warn('[Safecloud] Registry not loaded:', regErr.message);
+        }
+
+        // ── Attestation endpoint ─────────────────────────────────────────────────
+        try {
+            var Attestation = require('../classes/Safecloud/Attestation');
+
+            // GET /Safecloud/attestation — return this Safebox's TEE report
+            app.get('/Safecloud/attestation', function (req, res) {
+                var fetcher = new Attestation.Fetcher(new Attestation.TrustStore());
+                fetcher.fetchLocal(function (err, report) {
+                    if (err) return res.status(503).json({ error: 'Attestation not available', message: err.message });
+                    res.json(report);
+                });
+            });
+
+            console.log('[Safecloud] Attestation endpoint registered (GET /Safecloud/attestation)');
+        } catch (attErr) {
+            console.warn('[Safecloud] Attestation endpoint not loaded:', attErr.message);
+        }
+
+        // Streams support: requires the Qbix Streams plugin (Q.require('Streams')).
+        // Standalone Safecloud (no Qbix stack) runs without Streams — RightsManagement
+        // and Delegation handle access control independently.
+        // When running inside a Safebox with the Streams plugin, Streams.listen()
+        // handles IPC + socket.io, and HTTP routes are exposed if config
+        // Streams.node.exposeHttp is true.
+        var Streams = null;
+        try {
+            Streams = Q.require('Streams');
+            console.log('[Safecloud] Streams plugin loaded');
+        } catch (e) {
+            console.log('[Safecloud] Streams plugin not available — running without Streams');
         }
     } catch (e) {
         console.error('[Safecloud] Failed to start Streams Jet:', e.message);

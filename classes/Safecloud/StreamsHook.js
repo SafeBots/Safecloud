@@ -15,7 +15,7 @@
  *
  * Usage (called once from bin/jet.js, after Streams.listen()):
  *
- *   var Streams      = require('../classes/Safecloud/Streams');
+ *   var Streams      = Q.require('Streams');  // from the Streams plugin
  *   var StreamsHook  = require('../classes/Safecloud/StreamsHook');
  *   StreamsHook.register(Streams);
  *

@@ -1,0 +1,1095 @@
+<title>Safecloud Console</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root {
+  --bg-top:#87CEEB; --bg-mid:#5ba3d9; --bg-bottom:#1a5276;
+  --surface:rgba(255,255,255,0.78); --surface-hover:rgba(255,255,255,0.88);
+  --surface-border:rgba(255,255,255,0.35);
+  --text:#1a1a2e; --text-muted:#4a5568; --text-inv:#fff;
+  --accent:#3b82f6; --accent-soft:rgba(59,130,246,0.12);
+  --success:#10b981; --success-soft:rgba(16,185,129,0.12);
+  --warning:#f59e0b; --warning-soft:rgba(245,158,11,0.12);
+  --danger:#ef4444; --danger-soft:rgba(239,68,68,0.12);
+  --radius:14px; --radius-sm:8px;
+  --shadow:0 4px 24px rgba(0,0,0,0.08),0 1px 3px rgba(0,0,0,0.04);
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-display:'Space Grotesk','Inter',system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg-top:#0f172a; --bg-mid:#0b1120; --bg-bottom:#020617;
+  --surface:rgba(30,41,59,0.72); --surface-hover:rgba(30,41,59,0.88);
+  --surface-border:rgba(100,116,139,0.22);
+  --text:#e2e8f0; --text-muted:#94a3b8; --text-inv:#0f172a;
+  --accent:#60a5fa; --accent-soft:rgba(96,165,250,0.15);
+  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
+  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
+  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
+  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg-top:#0f172a; --bg-mid:#0b1120; --bg-bottom:#020617;
+  --surface:rgba(30,41,59,0.72); --surface-hover:rgba(30,41,59,0.88);
+  --surface-border:rgba(100,116,139,0.22);
+  --text:#e2e8f0; --text-muted:#94a3b8; --text-inv:#0f172a;
+  --accent:#60a5fa; --accent-soft:rgba(96,165,250,0.15);
+  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
+  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
+  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
+  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+  color-scheme:dark;
+}
+html,body{overflow-x:hidden;max-width:100vw}
+body{
+  background:linear-gradient(170deg,var(--bg-top) 0%,var(--bg-mid) 40%,var(--bg-bottom) 100%);
+  background-attachment:fixed;
+  color:var(--text);font-family:var(--font-body);font-size:14px;
+  min-height:100vh;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0;
+}
+
+/* ── Header ─────────────────────────────────────────── */
+.hdr{
+  display:flex;align-items:center;gap:12px;
+  padding:16px 0 12px;position:sticky;top:0;z-index:20;
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.hdr-logo{font-size:3rem;line-height:1;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.15))}
+.hdr-title{font-family:var(--font-display);font-size:1.4rem;font-weight:700;letter-spacing:-0.02em}
+.hdr-mode{
+  font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;
+  padding:3px 8px;border-radius:20px;
+  background:var(--accent-soft);color:var(--accent);
+}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.hdr-dot{width:10px;height:10px;border-radius:50%;background:var(--danger);flex-shrink:0;
+  box-shadow:0 0 6px var(--danger);transition:all .3s}
+.hdr-dot.ok{background:var(--success);box-shadow:0 0 6px var(--success)}
+.btn{
+  font-family:var(--font-body);font-size:.8rem;font-weight:600;
+  border:none;border-radius:var(--radius-sm);padding:8px 16px;cursor:pointer;
+  transition:all .15s;display:inline-flex;align-items:center;gap:6px;
+}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--surface-border);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.btn-ghost:hover{background:var(--surface-hover)}
+.btn-sm{padding:5px 10px;font-size:.75rem}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-success{background:var(--success);color:#fff}
+.btn-warning{background:var(--warning);color:var(--text-inv)}
+
+/* ── Tabs ────────────────────────────────────────────── */
+.tabs{
+  display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  padding:4px;margin:0 -4px 16px;
+  scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  font-family:var(--font-display);font-size:.82rem;font-weight:600;
+  padding:8px 16px;border-radius:var(--radius-sm);cursor:pointer;
+  white-space:nowrap;transition:all .15s;
+  color:var(--text-muted);background:transparent;border:none;
+}
+.tab:hover{color:var(--text);background:var(--surface)}
+.tab.active{color:var(--text);background:var(--surface);box-shadow:var(--shadow)}
+
+/* ── Cards ───────────────────────────────────────────── */
+.card{
+  background:var(--surface);border:1px solid var(--surface-border);
+  border-radius:var(--radius);padding:20px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--shadow);margin-bottom:14px;
+  transition:background .15s;
+}
+.card:hover{background:var(--surface-hover)}
+.card-label{font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
+.card-value{font-family:var(--font-display);font-size:1.6rem;font-weight:700;line-height:1.2}
+.card-sub{font-size:.78rem;color:var(--text-muted);margin-top:4px}
+
+/* ── Grid ────────────────────────────────────────────── */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:14px}
+@media(max-width:500px){.grid{grid-template-columns:1fr 1fr}}
+
+/* ── Panels ──────────────────────────────────────────── */
+.panel{display:none}
+.panel.active{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Badge ───────────────────────────────────────────── */
+.badge{
+  display:inline-block;font-size:.68rem;font-weight:600;
+  padding:2px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:0.03em;
+}
+.badge-sync{background:var(--accent-soft);color:var(--accent)}
+.badge-publish{background:var(--success-soft);color:var(--success)}
+.badge-mirror{background:var(--warning-soft);color:var(--warning)}
+.badge-backup{background:rgba(168,85,247,0.12);color:#a855f7}
+
+/* ── Folder list ─────────────────────────────────────── */
+.folder-row{
+  display:flex;align-items:center;gap:12px;padding:12px 0;
+  border-bottom:1px solid var(--surface-border);
+}
+.folder-row:last-child{border-bottom:none}
+.folder-icon{font-size:1.3rem;flex-shrink:0}
+.folder-info{flex:1;min-width:0}
+.folder-path{font-weight:600;font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.folder-meta{font-size:.75rem;color:var(--text-muted);display:flex;gap:12px;flex-wrap:wrap;margin-top:2px}
+
+/* ── Archive list ────────────────────────────────────── */
+.archive-row{
+  display:flex;align-items:flex-start;gap:12px;padding:14px 0;
+  border-bottom:1px solid var(--surface-border);
+}
+.archive-row:last-child{border-bottom:none}
+.archive-icon{font-size:1.4rem;flex-shrink:0;margin-top:2px}
+.archive-info{flex:1;min-width:0}
+.archive-name{font-weight:700;font-size:.9rem}
+.archive-path{font-size:.75rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.archive-stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:4px;font-size:.75rem;color:var(--text-muted)}
+.archive-actions{display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap}
+
+/* ── Device list ─────────────────────────────────────── */
+.device-row{
+  display:flex;align-items:center;gap:12px;padding:12px 0;
+  border-bottom:1px solid var(--surface-border);
+}
+.device-row:last-child{border-bottom:none}
+.device-row.this-device{
+  background:var(--accent-soft);margin:-12px -16px;padding:12px 16px;
+  border-radius:var(--radius-sm);border-bottom:none;margin-bottom:4px;
+}
+.device-icon{font-size:1.3rem;flex-shrink:0}
+.device-info{flex:1;min-width:0}
+.device-name{font-weight:600;font-size:.85rem}
+.device-meta{font-size:.75rem;color:var(--text-muted)}
+
+/* ── Activity feed ───────────────────────────────────── */
+.feed{max-height:280px;overflow-y:auto;scrollbar-width:thin}
+.feed-item{
+  display:flex;gap:10px;align-items:flex-start;padding:8px 0;
+  border-bottom:1px solid var(--surface-border);font-size:.8rem;
+}
+.feed-item:last-child{border-bottom:none}
+.feed-dot{width:6px;height:6px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.feed-time{color:var(--text-muted);font-size:.72rem;white-space:nowrap}
+
+/* ── Form elements ───────────────────────────────────── */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:.78rem;font-weight:600;color:var(--text-muted);margin-bottom:4px}
+.field input,.field select{
+  width:100%;padding:8px 12px;border:1px solid var(--surface-border);
+  border-radius:var(--radius-sm);background:var(--surface);color:var(--text);
+  font-family:var(--font-body);font-size:.85rem;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.field input:focus,.field select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.field-row{display:flex;gap:12px;flex-wrap:wrap}
+.field-row .field{flex:1;min-width:140px}
+.toggle{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:.85rem}
+.toggle input{width:36px;height:20px;appearance:none;-webkit-appearance:none;
+  background:var(--text-muted);border-radius:20px;position:relative;cursor:pointer;transition:.2s}
+.toggle input:checked{background:var(--accent)}
+.toggle input::before{
+  content:'';position:absolute;width:16px;height:16px;border-radius:50%;
+  background:#fff;top:2px;left:2px;transition:.2s;
+}
+.toggle input:checked::before{left:18px}
+
+/* ── Section header ──────────────────────────────────── */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px;flex-wrap:wrap}
+.sec-title{font-family:var(--font-display);font-size:1.05rem;font-weight:700}
+
+/* ── Volume indicator ────────────────────────────────── */
+.vol-ind{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  border-radius:var(--radius-sm);font-size:.8rem;font-weight:500;
+}
+.vol-ind.detected{background:var(--success-soft);color:var(--success)}
+.vol-ind.detached{background:var(--warning-soft);color:var(--warning)}
+
+/* ── Status banner ───────────────────────────────────── */
+.status-banner{
+  display:flex;align-items:center;gap:12px;padding:14px 18px;
+  border-radius:var(--radius);margin-bottom:14px;
+  background:var(--surface);border:1px solid var(--surface-border);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--shadow);
+}
+.status-icon{font-size:1.4rem}
+.status-text{flex:1}
+.status-main{font-weight:600;font-size:.9rem}
+.status-sub{font-size:.75rem;color:var(--text-muted)}
+
+/* ── Create archive form ─────────────────────────────── */
+.create-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.create-form .field{margin-bottom:0}
+
+/* ── Settings section cards ──────────────────────────── */
+.settings-section{margin-bottom:20px}
+.settings-section .sec-title{font-size:.95rem;margin-bottom:10px}
+
+/* ── Responsive ──────────────────────────────────────── */
+@media(max-width:600px){
+  .hdr-title{font-size:1.1rem}
+  .hdr-logo{font-size:2.4rem}
+  .card{padding:14px}
+  .card-value{font-size:1.3rem}
+  .archive-row{flex-direction:column;gap:8px}
+  .archive-actions{width:100%}
+  .archive-actions .btn{flex:1}
+  .device-row.this-device{margin:-10px -12px;padding:10px 12px}
+}
+</style>
+
+<!-- ═══════════════════════════════════════════════════════ HEADER -->
+<header class="hdr">
+  <span class="hdr-logo">⛅️</span>
+  <div>
+    <div class="hdr-title">Safecloud</div>
+    <span class="hdr-mode" id="modeTag">Local</span>
+  </div>
+  <div class="hdr-right">
+    <span class="hdr-dot" id="authDot" title="Authentication status"></span>
+    <button class="btn btn-ghost" id="lockBtn" onclick="toggleLock()">
+      <span data-q-text="keys.auth.unlock">Unlock</span>
+    </button>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ TABS -->
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="overview"><span data-q-text="console.nav.overview">Overview</span></button>
+  <button class="tab" data-tab="files"><span data-q-text="console.nav.files">Files</span></button>
+  <button class="tab" data-tab="sync"><span data-q-text="console.nav.sync">Sync</span></button>
+  <button class="tab" data-tab="archives"><span data-q-text="console.nav.archives">Archives</span></button>
+  <button class="tab" data-tab="devices"><span data-q-text="console.nav.devices">Devices</span></button>
+  <button class="tab" data-tab="network"><span data-q-text="console.nav.network">Network</span></button>
+  <button class="tab" data-tab="settings"><span data-q-text="console.nav.settings">Settings</span></button>
+</nav>
+
+<!-- ═══════════════════════════════════════════════ OVERVIEW PANEL -->
+<div class="panel active" id="p-overview">
+
+  <div class="status-banner" id="statusBanner">
+    <span class="status-icon">✅</span>
+    <div class="status-text">
+      <div class="status-main" data-q-text="sync.status.upToDate">Up to date</div>
+      <div class="status-sub" id="lastSyncTime"></div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="syncNow()">
+      <span data-q-text="sync.action.syncNow">Sync now</span>
+    </button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="card-label" data-q-text="console.stats.filesSynced">Files synced</div>
+      <div class="card-value" id="statFiles">—</div>
+      <div class="card-sub" id="statFilesNote"></div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.stats.storageUsed">Storage used</div>
+      <div class="card-value" id="statStorage">—</div>
+      <div class="card-sub" id="statStorageNote"></div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.stats.activeDevices">Active devices</div>
+      <div class="card-value" id="statDevices">—</div>
+      <div class="card-sub" id="statDevicesNote"></div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.stats.archives">Archives</div>
+      <div class="card-value" id="statArchives">—</div>
+      <div class="card-sub" id="statArchivesNote"></div>
+    </div>
+  </div>
+
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="console.activity.title">Recent activity</div>
+  </div>
+  <div class="card">
+    <div class="feed" id="activityFeed">
+      <div class="feed-item"><span class="feed-dot" style="background:var(--text-muted)"></span>
+        <span style="color:var(--text-muted)" data-q-text="console.activity.empty">No recent activity</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ FILES PANEL -->
+<div class="panel" id="p-files">
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="console.files.title">File Browser</div>
+  </div>
+  <div class="card" style="text-align:center;padding:40px 20px">
+    <div style="font-size:3rem;margin-bottom:12px">📁</div>
+    <div style="font-weight:600;margin-bottom:6px" data-q-text="console.files.description">Browse, preview, and manage your encrypted files</div>
+    <div style="color:var(--text-muted);font-size:.82rem;margin-bottom:18px" data-q-text="console.files.sub">Grid and list views with search, sort, version history, and diff</div>
+    <button class="btn btn-primary" onclick="openFileBrowser()">
+      <span data-q-text="console.files.openButton">Open File Browser</span>
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ SYNC PANEL -->
+<div class="panel" id="p-sync">
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="console.sync.foldersTitle">Synced Folders</div>
+    <button class="btn btn-primary btn-sm" onclick="addFolder()">
+      <span data-q-text="sync.action.addFolder">Add folder</span>
+    </button>
+  </div>
+  <div class="card" id="folderList">
+    <div style="text-align:center;padding:20px;color:var(--text-muted)" data-q-text="console.sync.noFolders">No folders configured yet</div>
+  </div>
+
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="sync.bandwidth.upload">Bandwidth</div>
+  </div>
+  <div class="card">
+    <div style="display:flex;gap:24px;flex-wrap:wrap">
+      <div>
+        <div class="card-label">↑ <span data-q-text="sync.bandwidth.upload">Upload</span></div>
+        <div class="card-value" id="bwUp">—</div>
+      </div>
+      <div>
+        <div class="card-label">↓ <span data-q-text="sync.bandwidth.download">Download</span></div>
+        <div class="card-value" id="bwDown">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.sync.scheduleTitle">Schedule</div>
+  </div>
+  <div class="card">
+    <div class="field">
+      <select id="scheduleSelect" onchange="setSchedule(this.value)">
+        <option value="always" data-q-text="sync.schedule.always">Always</option>
+        <option value="custom" data-q-text="sync.schedule.custom">Custom schedule</option>
+        <option value="metered" data-q-text="sync.schedule.metered">Pause on metered connections</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ ARCHIVES PANEL -->
+<div class="panel" id="p-archives">
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="console.archives.title">Archives</div>
+  </div>
+
+  <div id="volumeStatus"></div>
+
+  <div class="card" id="archiveList">
+    <div style="text-align:center;padding:20px;color:var(--text-muted)" data-q-text="console.archives.noArchives">No archives discovered</div>
+  </div>
+
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.archives.createTitle">Create New Archive</div>
+  </div>
+  <div class="card">
+    <div class="create-form">
+      <div class="field" style="flex:2;min-width:160px">
+        <label data-q-text="console.archives.nameLabel">Archive name</label>
+        <input type="text" id="newArchiveName" placeholder="My Backup">
+      </div>
+      <div class="field" style="flex:3;min-width:200px">
+        <label data-q-text="console.archives.pathLabel">Path</label>
+        <input type="text" id="newArchivePath" placeholder="/mnt/volume/backup.safecloud">
+      </div>
+      <div class="field" style="flex:2;min-width:140px">
+        <label data-q-text="console.archives.passwordLabel">Password (optional)</label>
+        <input type="password" id="newArchivePassword" placeholder="Optional">
+      </div>
+      <button class="btn btn-primary" onclick="createArchive()" style="align-self:flex-end;margin-bottom:0">
+        <span data-q-text="archive.action.create">Create archive</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ DEVICES PANEL -->
+<div class="panel" id="p-devices">
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="console.devices.title">Linked Devices</div>
+  </div>
+  <div class="card" id="deviceList">
+    <div style="text-align:center;padding:20px;color:var(--text-muted)" data-q-text="console.devices.noDevices">No devices linked</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ NETWORK PANEL -->
+<div class="panel" id="p-network">
+
+  <!-- License status -->
+  <div class="sec-hdr">
+    <div class="sec-title" data-q-text="console.network.licenseTitle">License</div>
+  </div>
+  <div class="card" id="licenseCard">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+      <div id="licenseIcon" style="font-size:2rem">🔑</div>
+      <div>
+        <div style="font-weight:600" id="licenseStatus">Not configured</div>
+        <div style="color:var(--text-muted);font-size:.82rem" id="licenseType"></div>
+      </div>
+      <div style="margin-left:auto">
+        <span class="hdr-mode" id="licenseBadge" style="display:none">Valid</span>
+      </div>
+    </div>
+    <div id="licenseDetails" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:.82rem">
+        <div><span style="color:var(--text-muted)">Issuer:</span> <span id="licIssuer" style="font-family:monospace;font-size:.72rem"></span></div>
+        <div><span style="color:var(--text-muted)">Jet ID:</span> <span id="licJetId" style="font-family:monospace;font-size:.72rem"></span></div>
+        <div><span style="color:var(--text-muted)">Valid from:</span> <span id="licNbf"></span></div>
+        <div><span style="color:var(--text-muted)">Expires:</span> <span id="licExp"></span></div>
+        <div><span style="color:var(--text-muted)">Max Drops:</span> <span id="licMaxDrops"></span></div>
+        <div><span style="color:var(--text-muted)">Max storage:</span> <span id="licMaxStorage"></span></div>
+        <div style="grid-column:span 2"><span style="color:var(--text-muted)">Network:</span> <span id="licNetwork"></span></div>
+        <div style="grid-column:span 2"><span style="color:var(--text-muted)">Features:</span> <span id="licFeatures"></span></div>
+      </div>
+    </div>
+    <div id="licenseActions" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="registerLicense()" id="btnRegister">
+        <span data-q-text="console.network.register">Register for license</span>
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="refreshLicense()" style="display:none" id="btnRefreshLic">
+        <span data-q-text="console.network.refresh">Refresh</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Network mode & bootstrap -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.modeTitle">Network Mode</div>
+  </div>
+  <div class="card">
+    <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <button class="btn btn-sm" id="modePublic" onclick="setNetMode('public')" style="opacity:.5">
+        🌐 <span data-q-text="console.network.modePublic">Public</span>
+      </button>
+      <button class="btn btn-sm" id="modeHybrid" onclick="setNetMode('hybrid')" style="opacity:.5">
+        🔗 <span data-q-text="console.network.modeHybrid">Hybrid</span>
+      </button>
+      <button class="btn btn-sm" id="modePrivate" onclick="setNetMode('private')" style="opacity:.5">
+        🏠 <span data-q-text="console.network.modePrivate">Private</span>
+      </button>
+    </div>
+    <div id="modeDescription" style="font-size:.82rem;color:var(--text-muted)">
+      <strong>Public:</strong> Connected to the official Safecloud network. Clients discover this Jet through the bootstrap directory.<br>
+      <strong>Hybrid:</strong> Self-hosted Jet joined to the public swarm via license. Your content is available on the public network.<br>
+      <strong>Private:</strong> Standalone Jet. Only clients configured with your URL can connect. No swarm peering.
+    </div>
+  </div>
+
+  <!-- Connected Jets (swarm) -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.swarmTitle">Connected Jets</div>
+  </div>
+  <div class="card" id="swarmList">
+    <div style="text-align:center;padding:16px;color:var(--text-muted)" data-q-text="console.network.noSwarm">Not connected to swarm</div>
+  </div>
+
+  <!-- Registered Drops -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.dropsTitle">Registered Drops</div>
+  </div>
+  <div class="grid" style="margin-bottom:12px">
+    <div class="card">
+      <div class="card-label" data-q-text="console.network.browserDrops">Browser Drops</div>
+      <div class="card-value" id="netBrowserDrops">0</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.network.serverDrops">Server Drops</div>
+      <div class="card-value" id="netServerDrops">0</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.network.totalCapacity">Total Capacity</div>
+      <div class="card-value" id="netCapacity">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label" data-q-text="console.network.chunksStored">Chunks Stored</div>
+      <div class="card-value" id="netChunks">0</div>
+    </div>
+  </div>
+  <div class="card" id="dropList">
+    <div style="text-align:center;padding:16px;color:var(--text-muted)" data-q-text="console.network.noDrops">No Drops registered</div>
+  </div>
+
+  <!-- Bootstrap list -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.bootstrapTitle">Bootstrap Jets</div>
+  </div>
+  <div class="card" id="bootstrapList" style="font-size:.82rem">
+    <div class="feed">
+      <div class="feed-item"><span class="feed-dot" style="background:var(--success)"></span> jet1.safecloud.network <span style="color:var(--text-muted)">(us-east)</span></div>
+      <div class="feed-item"><span class="feed-dot" style="background:var(--success)"></span> jet2.safecloud.network <span style="color:var(--text-muted)">(eu-west)</span></div>
+      <div class="feed-item"><span class="feed-dot" style="background:var(--success)"></span> jet3.safecloud.network <span style="color:var(--text-muted)">(ap-southeast)</span></div>
+    </div>
+  </div>
+
+  <!-- Embed info -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title" data-q-text="console.network.embedTitle">Embed Player</div>
+  </div>
+  <div class="card">
+    <div style="font-size:.82rem;margin-bottom:8px;color:var(--text-muted)">The embed player URL for content published on this Jet:</div>
+    <div style="font-family:monospace;font-size:.78rem;padding:8px 12px;background:var(--accent-soft);border-radius:var(--radius-sm);word-break:break-all" id="embedBaseUrl">https://embed.safecloud.network/player/</div>
+    <div style="font-size:.78rem;color:var(--text-muted);margin-top:8px">Websites embedding your content load the player from this URL. Viewers connect to the Safecloud network through the embed.</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ SETTINGS PANEL -->
+<div class="panel" id="p-settings">
+
+  <div class="settings-section">
+    <div class="sec-title" data-q-text="settings.general.title">General</div>
+    <div class="card">
+      <div class="field">
+        <label data-q-text="settings.general.deviceName">Device name</label>
+        <input type="text" id="setDeviceName" placeholder="My Computer">
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="setAutoStart">
+        <span data-q-text="settings.general.autoStart">Start on login</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="sec-title" data-q-text="settings.bandwidth.title">Bandwidth</div>
+    <div class="card">
+      <div class="field-row">
+        <div class="field">
+          <label data-q-text="settings.bandwidth.uploadLimit">Upload limit (KB/s)</label>
+          <input type="number" id="setUpLimit" placeholder="0 = unlimited" min="0">
+        </div>
+        <div class="field">
+          <label data-q-text="settings.bandwidth.downloadLimit">Download limit (KB/s)</label>
+          <input type="number" id="setDownLimit" placeholder="0 = unlimited" min="0">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="sec-title" data-q-text="settings.versioning.title">Versioning</div>
+    <div class="card">
+      <div class="field">
+        <select id="setVersioning">
+          <option value="none" data-q-text="settings.versioning.none">None</option>
+          <option value="simple" data-q-text="settings.versioning.simple">Simple (keep last N)</option>
+          <option value="staggered" data-q-text="settings.versioning.staggered">Staggered (hourly/daily/weekly)</option>
+          <option value="continuous" data-q-text="settings.versioning.continuous">Continuous (keep all)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="sec-title" data-q-text="settings.encryption.title">Encryption</div>
+    <div class="card">
+      <div class="field">
+        <label data-q-text="settings.encryption.keyFingerprint">Key fingerprint</label>
+        <input type="text" id="setFingerprint" readonly style="font-family:monospace;font-size:.78rem">
+      </div>
+      <div class="field">
+        <label data-q-text="settings.encryption.buildHash">Build hash</label>
+        <input type="text" id="setBuildHash" readonly style="font-family:monospace;font-size:.78rem">
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="sec-title" data-q-text="keys.device.autoLock">Auto-lock</div>
+    <div class="card">
+      <div class="field">
+        <label data-q-text="keys.device.autoLockMinutes">Lock after N minutes of inactivity</label>
+        <input type="number" id="setAutoLock" value="15" min="0" max="1440">
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section" id="remoteSettings" style="display:none">
+    <div class="sec-title" data-q-text="console.settings.remoteTitle">Remote Access</div>
+    <div class="card">
+      <div class="field">
+        <label data-q-text="console.settings.webauthnCred">WebAuthn credential</label>
+        <input type="text" id="setWebAuthnId" readonly style="font-family:monospace;font-size:.78rem">
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="resetOwner()">
+        <span data-q-text="console.settings.resetOwner">Reset ownership</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="sec-title" data-q-text="settings.advanced.title">Advanced</div>
+    <div class="card">
+      <div class="field-row">
+        <div class="field">
+          <label data-q-text="settings.advanced.rescanInterval">Rescan interval (seconds)</label>
+          <input type="number" id="setRescan" value="60" min="5">
+        </div>
+        <div class="field">
+          <label data-q-text="settings.advanced.chunkSize">Average chunk size</label>
+          <select id="setChunkSize">
+            <option value="32768">32 KB</option>
+            <option value="65536" selected>64 KB</option>
+            <option value="131072">128 KB</option>
+            <option value="262144">256 KB</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ JS -->
+<script>
+(function () {
+'use strict';
+
+/* ── i18n ─────────────────────────────────────────── */
+var _t = {};
+function Q_Text(key, replacements) {
+  var parts = key.split('.');
+  var val = _t;
+  for (var i = 0; i < parts.length; i++) {
+    if (!val || typeof val !== 'object') return key;
+    val = val[parts[i]];
+  }
+  if (typeof val !== 'string') return key;
+  if (replacements) {
+    Object.keys(replacements).forEach(function (k) {
+      val = val.replace(new RegExp('\\{\\{' + k + '\\}\\}', 'g'), replacements[k]);
+    });
+  }
+  return val;
+}
+
+function _applyTexts() {
+  var els = document.querySelectorAll('[data-q-text]');
+  for (var i = 0; i < els.length; i++) {
+    var txt = Q_Text(els[i].getAttribute('data-q-text'));
+    if (txt !== els[i].getAttribute('data-q-text')) {
+      els[i].textContent = txt;
+    }
+  }
+}
+
+fetch('/text/Safecloud/content/en.json')
+  .then(function (r) { return r.json(); })
+  .then(function (j) { _t = j; _applyTexts(); })
+  .catch(function () { /* use inline fallbacks */ });
+
+/* ── Mode detection ──────────────────────────────── */
+var _mode = 'local';
+var _modeMeta = document.querySelector('meta[name="safecloud-mode"]');
+if (_modeMeta) _mode = _modeMeta.content;
+var modeTag = document.getElementById('modeTag');
+if (modeTag) modeTag.textContent = _mode === 'remote' ? 'Remote' : 'Local';
+if (_mode === 'remote') {
+  var rs = document.getElementById('remoteSettings');
+  if (rs) rs.style.display = '';
+}
+
+/* ── Auth helpers ────────────────────────────────── */
+function _getToken() {
+  if (_mode === 'remote') {
+    try { return sessionStorage.getItem('safecloud-bearer') || ''; } catch (e) { return ''; }
+  }
+  var m = document.querySelector('meta[name="safecloud-token"]');
+  return m ? m.content : '';
+}
+
+function _apiHeaders() {
+  var h = { 'Content-Type': 'application/json' };
+  if (_mode === 'remote') {
+    h['Authorization'] = 'Bearer ' + _getToken();
+  } else {
+    h['X-Safecloud-Token'] = _getToken();
+  }
+  return h;
+}
+
+function ap(path, method, body) {
+  var opts = { method: method || 'GET', headers: _apiHeaders() };
+  if (body) opts.body = JSON.stringify(body);
+  return fetch(path, opts).then(function (r) { return r.json(); });
+}
+
+/* ── Tab navigation ──────────────────────────────── */
+var tabs = document.querySelectorAll('.tab');
+for (var ti = 0; ti < tabs.length; ti++) {
+  tabs[ti].addEventListener('click', function () {
+    var target = this.getAttribute('data-tab');
+    for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove('active');
+    this.classList.add('active');
+    var panels = document.querySelectorAll('.panel');
+    for (var k = 0; k < panels.length; k++) {
+      panels[k].classList.toggle('active', panels[k].id === 'p-' + target);
+    }
+  });
+}
+
+/* ── Auth state ──────────────────────────────────── */
+var _authed = false;
+var authDot = document.getElementById('authDot');
+var lockBtn = document.getElementById('lockBtn');
+
+function _updateAuthUI(authenticated) {
+  _authed = authenticated;
+  if (authDot) authDot.classList.toggle('ok', authenticated);
+  if (lockBtn) {
+    lockBtn.querySelector('span').textContent = authenticated
+      ? Q_Text('keys.auth.lock') || 'Lock'
+      : Q_Text('keys.auth.unlock') || 'Unlock';
+  }
+}
+
+window.toggleLock = function () {
+  if (_authed) {
+    ap('/auth/lock', 'POST').then(function () { _updateAuthUI(false); });
+  } else {
+    if (_mode === 'remote') {
+      _webauthnLogin();
+    } else {
+      ap('/auth/unlock', 'POST', { source: 'os-keychain' }).then(function (r) {
+        _updateAuthUI(!!r.authenticated);
+      });
+    }
+  }
+};
+
+function _webauthnLogin() {
+  ap('/auth/webauthn/challenge').then(function (r) {
+    if (!r.hasOwner) {
+      _webauthnRegister(r);
+    } else {
+      _webauthnAuthenticate(r);
+    }
+  });
+}
+
+function _webauthnRegister(challengeData) {
+  if (!window.PublicKeyCredential) { alert('WebAuthn not supported'); return; }
+  var opts = {
+    publicKey: {
+      challenge: Uint8Array.from(atob(challengeData.challenge.replace(/-/g,'+').replace(/_/g,'/')), function(c){return c.charCodeAt(0)}),
+      rp: { name: challengeData.rpName || 'Safecloud', id: challengeData.rpId },
+      user: { id: new Uint8Array(16), name: 'owner', displayName: 'Safecloud Owner' },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+      authenticatorSelection: { userVerification: 'preferred' },
+      timeout: 60000
+    }
+  };
+  navigator.credentials.create(opts).then(function (cred) {
+    var credId = btoa(String.fromCharCode.apply(null, new Uint8Array(cred.rawId)));
+    var pubKey = btoa(String.fromCharCode.apply(null, new Uint8Array(cred.response.getPublicKey ? cred.response.getPublicKey() : new ArrayBuffer(0))));
+    return ap('/auth/register', 'POST', { credentialId: credId, publicKey: pubKey });
+  }).then(function (r) {
+    if (r.bearerToken) {
+      try { sessionStorage.setItem('safecloud-bearer', r.bearerToken); } catch (e) {}
+      _updateAuthUI(true);
+    }
+  }).catch(function (e) { console.error('WebAuthn registration failed:', e); });
+}
+
+function _webauthnAuthenticate(challengeData) {
+  if (!window.PublicKeyCredential) { alert('WebAuthn not supported'); return; }
+  var opts = {
+    publicKey: {
+      challenge: Uint8Array.from(atob(challengeData.challenge.replace(/-/g,'+').replace(/_/g,'/')), function(c){return c.charCodeAt(0)}),
+      rpId: challengeData.rpId,
+      timeout: 60000,
+      userVerification: 'preferred'
+    }
+  };
+  navigator.credentials.get(opts).then(function (assertion) {
+    var credId = btoa(String.fromCharCode.apply(null, new Uint8Array(assertion.rawId)));
+    return ap('/auth/authenticate', 'POST', { credentialId: credId });
+  }).then(function (r) {
+    if (r.bearerToken) {
+      try { sessionStorage.setItem('safecloud-bearer', r.bearerToken); } catch (e) {}
+      _updateAuthUI(true);
+    }
+  }).catch(function (e) { console.error('WebAuthn auth failed:', e); });
+}
+
+/* ── Data loading ────────────────────────────────── */
+function _loadStatus() {
+  ap('/api/status').then(function (r) {
+    if (r.session) _updateAuthUI(!!r.session.authenticated);
+    var el = document.getElementById('lastSyncTime');
+    if (el && r.session && r.session.lastActivity) {
+      el.textContent = new Date(r.session.lastActivity).toLocaleString();
+    }
+  }).catch(function () {});
+}
+
+function _loadFolders() {
+  ap('/api/folders').then(function (r) {
+    var list = document.getElementById('folderList');
+    if (!list || !r.folders || !r.folders.length) return;
+    var html = '';
+    var typeColors = { sync: 'sync', publish: 'publish', mirror: 'mirror', backup: 'backup' };
+    r.folders.forEach(function (f) {
+      var bc = typeColors[f.type] || 'sync';
+      html += '<div class="folder-row">'
+        + '<span class="folder-icon">📂</span>'
+        + '<div class="folder-info">'
+        + '<div class="folder-path">' + _esc(f.path) + '</div>'
+        + '<div class="folder-meta">'
+        + '<span class="badge badge-' + bc + '">' + _esc(f.type || 'sync') + '</span>'
+        + '<span>' + _esc(f.status || '') + '</span>'
+        + (f.size ? '<span>' + _fmtSize(f.size) + '</span>' : '')
+        + '</div></div></div>';
+    });
+    list.innerHTML = html;
+    document.getElementById('statFiles').textContent = r.folders.length;
+  }).catch(function () {});
+}
+
+function _loadArchives() {
+  ap('/api/archives').then(function (r) {
+    var list = document.getElementById('archiveList');
+    if (!list || !r.archives || !r.archives.length) return;
+    var html = '';
+    r.archives.forEach(function (a) {
+      html += '<div class="archive-row">'
+        + '<span class="archive-icon">🔒</span>'
+        + '<div class="archive-info">'
+        + '<div class="archive-name">' + _esc(a.name || 'Untitled') + '</div>'
+        + '<div class="archive-path">' + _esc(a.path) + '</div>'
+        + '<div class="archive-stats">'
+        + (a.size ? '<span>' + _fmtSize(a.size) + '</span>' : '')
+        + (a.chunkCount ? '<span>' + a.chunkCount + ' chunks</span>' : '')
+        + (a.dedupRatio ? '<span>' + (a.dedupRatio * 100).toFixed(0) + '% dedup</span>' : '')
+        + '</div></div>'
+        + '<div class="archive-actions">'
+        + '<button class="btn btn-ghost btn-sm" onclick="openArchive(\'' + _esc(a.path) + '\')">' + Q_Text('archive.action.open') + '</button>'
+        + '<button class="btn btn-ghost btn-sm" onclick="verifyArchive(\'' + _esc(a.path) + '\')">' + Q_Text('archive.action.verify') + '</button>'
+        + '</div></div>';
+    });
+    list.innerHTML = html;
+    document.getElementById('statArchives').textContent = r.archives.length;
+  }).catch(function () {});
+}
+
+function _loadDevices() {
+  ap('/api/devices').then(function (r) {
+    var list = document.getElementById('deviceList');
+    if (!list || !r.devices || !r.devices.length) return;
+    var html = '';
+    r.devices.forEach(function (d, idx) {
+      var isThis = idx === 0;
+      var statusDot = d.status === 'connected' ? 'var(--success)' : 'var(--text-muted)';
+      html += '<div class="device-row' + (isThis ? ' this-device' : '') + '">'
+        + '<span class="device-icon">' + (d.os === 'macOS' ? '💻' : d.os === 'Windows' ? '🖥️' : d.os === 'Linux' ? '🐧' : '📱') + '</span>'
+        + '<div class="device-info">'
+        + '<div class="device-name">' + _esc(d.name) + (isThis ? ' (this device)' : '') + '</div>'
+        + '<div class="device-meta">'
+        + '<span style="display:inline-flex;align-items:center;gap:4px"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:' + statusDot + '"></span>' + _esc(d.status || 'unknown') + '</span>'
+        + (d.os ? ' · ' + _esc(d.os) : '')
+        + (d.sharedFolders ? ' · ' + d.sharedFolders + ' folders' : '')
+        + '</div></div>'
+        + '<div style="display:flex;gap:4px">'
+        + '<button class="btn btn-ghost btn-sm" onclick="renameDevice(\'' + _esc(d.id || '') + '\')">' + Q_Text('device.action.rename') + '</button>'
+        + '</div></div>';
+    });
+    list.innerHTML = html;
+    document.getElementById('statDevices').textContent = r.devices.length;
+  }).catch(function () {});
+}
+
+function _loadVolumes() {
+  ap('/api/volumes').then(function (r) {
+    var el = document.getElementById('volumeStatus');
+    if (!el || !r.volumes) return;
+    var html = '';
+    r.volumes.forEach(function (v) {
+      var cls = v.attached ? 'detected' : 'detached';
+      var icon = v.attached ? '🟢' : '🟡';
+      var text = v.attached
+        ? Q_Text('archive.volume.detected', { name: v.name })
+        : Q_Text('archive.volume.detached', { name: v.name });
+      html += '<div class="vol-ind ' + cls + '" style="margin-bottom:10px">'
+        + icon + ' ' + _esc(text) + '</div>';
+    });
+    el.innerHTML = html;
+  }).catch(function () {});
+}
+
+/* ── Actions ─────────────────────────────────────── */
+window.syncNow = function () {
+  ap('/api/sync', 'POST').catch(function () {});
+};
+window.addFolder = function () {
+  var path = prompt(Q_Text('sync.action.addFolder') || 'Add folder path:');
+  if (path) ap('/api/folders/add', 'POST', { path: path }).then(_loadFolders);
+};
+window.openFileBrowser = function () {
+  window.location.href = '/console/file-browser.html' + (window.location.search || '');
+};
+window.createArchive = function () {
+  var name = document.getElementById('newArchiveName').value;
+  var archPath = document.getElementById('newArchivePath').value;
+  var pw = document.getElementById('newArchivePassword').value;
+  if (!name || !archPath) return;
+  ap('/api/archive/create', 'POST', { name: name, path: archPath, password: pw || undefined })
+    .then(function () {
+      document.getElementById('newArchiveName').value = '';
+      document.getElementById('newArchivePath').value = '';
+      document.getElementById('newArchivePassword').value = '';
+      _loadArchives();
+    });
+};
+window.openArchive = function (p) { ap('/api/archive/open', 'POST', { path: p }); };
+window.verifyArchive = function (p) { ap('/api/archive/verify', 'POST', { path: p }); };
+window.renameDevice = function (id) {
+  var name = prompt(Q_Text('device.action.rename') || 'New device name:');
+  if (name) ap('/api/devices/rename', 'POST', { id: id, name: name }).then(_loadDevices);
+};
+window.setSchedule = function (val) {
+  ap('/api/settings/schedule', 'POST', { schedule: val });
+};
+window.resetOwner = function () {
+  if (confirm('Reset ownership? You will need CLI access to reclaim.')) {
+    ap('/auth/reset-owner', 'POST').then(function () { location.reload(); });
+  }
+};
+
+/* ── Helpers ──────────────────────────────────────── */
+function _esc(s) {
+  if (!s) return '';
+  var d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function _fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
+  return (bytes / 1073741824).toFixed(2) + ' GB';
+}
+
+/* ── Network panel ─────────────────────────────────── */
+var _netMode = 'private';
+
+function _loadNetworkInfo() {
+  ap('/api/network/info').then(function (info) {
+    if (!info) return;
+
+    // License
+    if (info.license) {
+      var lic = info.license;
+      var el = document.getElementById;
+      document.getElementById('licenseStatus').textContent = 'Licensed';
+      document.getElementById('licenseType').textContent = (lic.stm ? lic.stm.licenseType : 'unknown') + ' license';
+      document.getElementById('licenseBadge').style.display = '';
+      document.getElementById('licenseBadge').textContent = info.licenseValid ? 'Valid' : 'Invalid';
+      document.getElementById('licenseBadge').style.background = info.licenseValid ? 'var(--success-soft)' : 'var(--danger-soft)';
+      document.getElementById('licenseBadge').style.color = info.licenseValid ? 'var(--success)' : 'var(--danger)';
+      document.getElementById('licenseDetails').style.display = '';
+      document.getElementById('licIssuer').textContent = (lic.iss || '').substring(0, 16) + '…';
+      document.getElementById('licJetId').textContent = (lic.sub || '').substring(0, 16) + '…';
+      document.getElementById('licNbf').textContent = lic.nbf ? new Date(lic.nbf * 1000).toLocaleDateString() : '—';
+      document.getElementById('licExp').textContent = lic.exp ? new Date(lic.exp * 1000).toLocaleDateString() : '—';
+      document.getElementById('licMaxDrops').textContent = (lic.stm && lic.stm.maxDrops) ? lic.stm.maxDrops : 'Unlimited';
+      document.getElementById('licMaxStorage').textContent = (lic.stm && lic.stm.maxStorageGB) ? lic.stm.maxStorageGB + ' GB' : 'Unlimited';
+      document.getElementById('licNetwork').textContent = (lic.stm && lic.stm.networkId) || '—';
+      document.getElementById('licFeatures').textContent = (lic.stm && lic.stm.features) || 'None';
+      document.getElementById('btnRegister').style.display = 'none';
+      document.getElementById('btnRefreshLic').style.display = '';
+      document.getElementById('licenseIcon').textContent = '✅';
+    }
+
+    // Network mode
+    _netMode = info.mode || 'private';
+    document.getElementById('modePublic').style.opacity = _netMode === 'public' ? '1' : '.5';
+    document.getElementById('modeHybrid').style.opacity = _netMode === 'hybrid' ? '1' : '.5';
+    document.getElementById('modePrivate').style.opacity = _netMode === 'private' ? '1' : '.5';
+
+    // Drops
+    if (info.drops) {
+      document.getElementById('netBrowserDrops').textContent = info.drops.browserDrops || 0;
+      document.getElementById('netServerDrops').textContent = info.drops.serverDrops || 0;
+      document.getElementById('netCapacity').textContent = _fmtSize((info.drops.totalCapacityMB || 0) * 1048576);
+      document.getElementById('netChunks').textContent = info.drops.chunksStored || 0;
+
+      if (info.drops.list && info.drops.list.length) {
+        var html = '<div class="feed">';
+        for (var d = 0; d < info.drops.list.length; d++) {
+          var dr = info.drops.list[d];
+          var color = dr.type === 'browser' ? 'var(--accent)' : 'var(--success)';
+          var ago = Math.floor((Date.now() - dr.lastSeen) / 1000);
+          var agoStr = ago < 60 ? 'just now' : Math.floor(ago / 60) + 'm ago';
+          html += '<div class="feed-item">';
+          html += '<span class="feed-dot" style="background:' + color + '"></span>';
+          html += _esc(dr.dropId.substring(0, 12)) + '… ';
+          html += '<span style="color:var(--text-muted)">(' + dr.type + ', ' + _fmtSize(dr.capacityMB * 1048576) + ', ' + agoStr + ')</span>';
+          html += '</div>';
+        }
+        html += '</div>';
+        document.getElementById('dropList').innerHTML = html;
+      }
+    }
+
+    // Swarm
+    if (info.swarm && info.swarm.length) {
+      var shtml = '<div class="feed">';
+      for (var s = 0; s < info.swarm.length; s++) {
+        shtml += '<div class="feed-item">';
+        shtml += '<span class="feed-dot" style="background:var(--success)"></span>';
+        shtml += _esc(info.swarm[s].url || info.swarm[s].jetId);
+        if (info.swarm[s].region) shtml += ' <span style="color:var(--text-muted)">(' + _esc(info.swarm[s].region) + ')</span>';
+        shtml += '</div>';
+      }
+      shtml += '</div>';
+      document.getElementById('swarmList').innerHTML = shtml;
+    }
+
+    // Embed base URL
+    if (info.embedBase) {
+      document.getElementById('embedBaseUrl').textContent = info.embedBase + '/player/';
+    }
+  }).catch(function () {});
+}
+
+window.setNetMode = function (mode) {
+  ap('/api/network/mode', 'POST', { mode: mode }).then(function () {
+    _loadNetworkInfo();
+  });
+};
+window.registerLicense = function () {
+  window.open('https://safecloud.network/register', '_blank');
+};
+window.refreshLicense = function () {
+  ap('/api/network/license/refresh', 'POST').then(function () {
+    _loadNetworkInfo();
+  });
+};
+
+/* ── Init ─────────────────────────────────────────── */
+_loadStatus();
+_loadFolders();
+_loadArchives();
+_loadDevices();
+_loadVolumes();
+_loadNetworkInfo();
+
+// Refresh every 30s
+setInterval(function () { _loadStatus(); _loadFolders(); _loadNetworkInfo(); }, 30000);
+
+})();
+</script>

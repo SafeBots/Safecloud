@@ -103,6 +103,7 @@ Q.exports(function (Q, _) {
                         return {
                             link:         linkPath,
                             secret:       Q.Data.toBase64(encDel.secret),
+                            publicKey:    encDel.publicKey ? Q.Data.toBase64(encDel.publicKey) : undefined,
                             statement:    accessDel.statement,
                             proof:        _proofForTransport(accessDel.proof),
                             // Convenience fields for consumers
@@ -159,6 +160,7 @@ Q.exports(function (Q, _) {
                 indexGrant: {
                     link:      linkPath,
                     secret:    Q.Data.toBase64(encDel.secret),
+                    publicKey: encDel.publicKey ? Q.Data.toBase64(encDel.publicKey) : undefined,
                     statement: accessDel.statement,
                     proof:     _proofForTransport(accessDel.proof)
                 },
@@ -303,6 +305,7 @@ Q.exports(function (Q, _) {
                     return {
                         timePath:  timePath,
                         secret:    Q.Data.toBase64(del.secret),
+                        publicKey: del.publicKey ? Q.Data.toBase64(del.publicKey) : undefined,
                         statement: del.statement,
                         proof:     proof,
                         readLevel: readLevel

@@ -139,6 +139,16 @@ var SCHEMA = [
         'consumed        REAL NOT NULL DEFAULT 0,' +
         'PRIMARY KEY (delegation_id, period_key, quantity)' +
     ')',
+
+    // ── git_repos (Safecloud 3.95) ──────────────────────────────────────
+    // Encrypted refs for git repos hosted on this Jet.
+    // The refs_json contains encrypted branch/tag pointers and packfile CIDs.
+    'CREATE TABLE IF NOT EXISTS git_repos (' +
+        'repo_name   TEXT PRIMARY KEY,' +
+        'refs_json   TEXT NOT NULL,' +            // encrypted refs + packCid list
+        'created_at  INTEGER NOT NULL,' +
+        'updated_at  INTEGER NOT NULL' +
+    ')',
 ];
 
 // ─── Default config ───────────────────────────────────────────────────────────

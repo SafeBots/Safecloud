@@ -1,0 +1,292 @@
+/* ── Safecloud syncDashboard ───────────────────────────────────────── */
+
+.Safecloud-syncDashboard {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--sc-text, #e2e8f0);
+    background: var(--sc-bg, #0f1117);
+    padding: 16px;
+    min-height: 400px;
+}
+
+.Safecloud-syncDashboard-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.Safecloud-syncDashboard-header h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--sc-heading, #f8fafc);
+}
+
+.Safecloud-syncDashboard-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.Safecloud-syncDashboard-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 14px;
+    background: var(--sc-surface, #1e2030);
+    color: var(--sc-text, #e2e8f0);
+    border: 1px solid var(--sc-border, #2d3348);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.Safecloud-syncDashboard-btn:hover {
+    background: var(--sc-accent, #6366f1);
+    border-color: var(--sc-accent, #6366f1);
+    color: #fff;
+}
+
+/* ── Columns ──────────────────────────────────────────────────────── */
+
+.Safecloud-syncDashboard-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+}
+
+@media (max-width: 768px) {
+    .Safecloud-syncDashboard-columns {
+        grid-template-columns: 1fr;
+    }
+}
+
+.Safecloud-syncDashboard-col h3 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--sc-muted, #94a3b8);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 10px 0;
+}
+
+/* ── Folder cards ─────────────────────────────────────────────────── */
+
+.Sc-folder-card {
+    background: var(--sc-surface, #1e2030);
+    border: 1px solid var(--sc-border, #2d3348);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    transition: border-color 0.15s;
+}
+
+.Sc-folder-card:hover {
+    border-color: var(--sc-accent, #6366f1);
+}
+
+.Sc-folder-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+    flex-wrap: wrap;
+}
+
+.Sc-folder-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--sc-heading, #f8fafc);
+}
+
+.Sc-folder-path {
+    font-size: 0.75rem;
+    color: var(--sc-muted, #94a3b8);
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    margin-bottom: 6px;
+    word-break: break-all;
+}
+
+.Sc-folder-meta {
+    display: flex;
+    gap: 12px;
+    font-size: 0.75rem;
+    color: var(--sc-muted, #94a3b8);
+    margin-bottom: 6px;
+}
+
+.Sc-folder-shared {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+}
+
+.Sc-shared-label {
+    font-size: 0.72rem;
+    color: var(--sc-muted, #94a3b8);
+}
+
+.Sc-folder-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.Sc-folder-btn {
+    padding: 3px 10px;
+    font-size: 0.72rem;
+    background: transparent;
+    color: var(--sc-muted, #94a3b8);
+    border: 1px solid var(--sc-border, #2d3348);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.Sc-folder-btn:hover {
+    color: var(--sc-text, #e2e8f0);
+    border-color: var(--sc-text, #e2e8f0);
+}
+
+.Sc-folder-btn.Sc-remove:hover {
+    color: #ef4444;
+    border-color: #ef4444;
+}
+
+/* ── Device cards ─────────────────────────────────────────────────── */
+
+.Sc-device-card {
+    background: var(--sc-surface, #1e2030);
+    border: 1px solid var(--sc-border, #2d3348);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+}
+
+.Sc-device-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.Sc-device-icon {
+    font-size: 1.1rem;
+}
+
+.Sc-device-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--sc-heading, #f8fafc);
+}
+
+.Sc-device-rates {
+    display: flex;
+    gap: 12px;
+    font-size: 0.75rem;
+    color: var(--sc-muted, #94a3b8);
+}
+
+.Sc-device-lastseen {
+    font-size: 0.75rem;
+    color: var(--sc-muted, #94a3b8);
+}
+
+.Sc-device-folders {
+    margin-top: 6px;
+    font-size: 0.75rem;
+}
+
+/* ── Badges ───────────────────────────────────────────────────────── */
+
+.Sc-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    font-size: 0.68rem;
+    border-radius: 10px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.Sc-type-badge {
+    background: rgba(99, 102, 241, 0.15);
+    color: var(--sc-accent, #6366f1);
+    border: 1px solid rgba(99, 102, 241, 0.3);
+}
+
+.Sc-status-ok {
+    background: rgba(34, 197, 94, 0.12);
+    color: #22c55e;
+}
+
+.Sc-status-syncing {
+    background: rgba(59, 130, 246, 0.12);
+    color: #3b82f6;
+    animation: sc-pulse 1.5s infinite;
+}
+
+.Sc-status-paused {
+    background: rgba(148, 163, 184, 0.12);
+    color: #94a3b8;
+}
+
+.Sc-status-error {
+    background: rgba(239, 68, 68, 0.12);
+    color: #ef4444;
+}
+
+.Sc-status-conflict {
+    background: rgba(234, 179, 8, 0.12);
+    color: #eab308;
+}
+
+.Sc-connected {
+    background: rgba(34, 197, 94, 0.12);
+    color: #22c55e;
+}
+
+.Sc-disconnected {
+    background: rgba(148, 163, 184, 0.12);
+    color: #94a3b8;
+}
+
+/* ── Avatars ──────────────────────────────────────────────────────── */
+
+.Sc-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--sc-accent, #6366f1);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 600;
+}
+
+/* ── Empty states ─────────────────────────────────────────────────── */
+
+.Sc-empty {
+    color: var(--sc-muted, #94a3b8);
+    text-align: center;
+    padding: 32px 16px;
+    font-size: 0.85rem;
+}
+
+.Sc-folder-ref {
+    background: rgba(99, 102, 241, 0.1);
+    color: var(--sc-accent, #6366f1);
+}
+
+@keyframes sc-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
