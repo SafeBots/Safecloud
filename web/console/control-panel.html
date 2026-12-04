@@ -1,7 +1,11 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Safecloud Console</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
-<meta name="claude:viewport-fit-sides" content="cover">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root {
@@ -229,6 +233,64 @@ body{
 .status-main{font-weight:600;font-size:.9rem}
 .status-sub{font-size:.75rem;color:var(--text-muted)}
 
+/* ── Folder rows (overview + sync) ─────────────────── */
+.folder-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--surface-border)}
+.folder-row:last-child{border-bottom:none}
+.folder-icon{font-size:1.3rem;flex-shrink:0}
+.folder-info{flex:1;min-width:0}
+.folder-path{font-weight:500;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folder-meta{display:flex;gap:8px;align-items:center;font-size:.78rem;color:var(--text-muted);flex-wrap:wrap;margin-top:2px}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.badge-backup{background:var(--accent-soft);color:var(--accent)}
+.badge-sync{background:var(--success-soft);color:var(--success)}
+.badge-collaborate{background:rgba(167,139,250,.15);color:var(--accent);color:#a78bfa}
+.folder-status{display:flex;align-items:center;gap:4px;font-size:.78rem;color:var(--text-muted);flex-shrink:0}
+.folder-status .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.folder-status .dot.ok{background:var(--success)}
+.folder-status .dot.syncing{background:var(--warning);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.folder-expand{cursor:pointer}
+.folder-expand:hover .folder-path{color:var(--accent)}
+.folder-detail{padding:12px 0 4px 36px;font-size:.82rem;display:none}
+.folder-detail.open{display:block}
+.folder-detail .fd-row{display:flex;gap:16px;margin-bottom:8px;flex-wrap:wrap}
+.folder-detail .fd-label{color:var(--text-muted);min-width:80px}
+.folder-detail .fd-val{flex:1}
+.mode-pills{display:flex;gap:4px}
+.mode-pill{padding:3px 10px;border-radius:12px;border:1px solid var(--surface-border);font-size:.75rem;cursor:pointer;background:transparent;color:var(--text-muted)}
+.mode-pill.active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.collab-members{margin-top:8px;padding:8px 12px;background:var(--surface);border-radius:var(--radius-sm)}
+.collab-members .member{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.82rem}
+.collab-members .member .dot{width:6px;height:6px}
+
+/* ── Contacts ──────────────────────────────────────── */
+.contact-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--surface-border)}
+.contact-row:last-child{border-bottom:none}
+.contact-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:600;flex-shrink:0}
+.contact-info{flex:1;min-width:0}
+.contact-name{font-weight:500;font-size:.88rem}
+.contact-email{font-size:.78rem;color:var(--text-muted)}
+.contact-folders{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.contact-folders .chip{font-size:.68rem;padding:1px 6px;border-radius:8px;background:var(--accent-soft);color:var(--accent)}
+.contact-status{font-size:.78rem;display:flex;align-items:center;gap:4px;flex-shrink:0}
+.status-accepted{color:var(--success)}
+.status-pending{color:var(--warning)}
+
+/* ── History / commit graph ───────────────────────── */
+.commit-row{display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--surface-border);cursor:pointer}
+.commit-row:last-child{border-bottom:none}
+.commit-row:hover{background:var(--surface-hover,rgba(255,255,255,.04))}
+.commit-dot{width:12px;height:12px;border-radius:50%;border:2px solid var(--accent);background:var(--surface);flex-shrink:0;margin-top:3px;position:relative}
+.commit-dot::after{content:'';position:absolute;left:3px;top:12px;width:2px;height:calc(100% + 4px);background:var(--surface-border)}
+.commit-row:last-child .commit-dot::after{display:none}
+.commit-info{flex:1;min-width:0}
+.commit-msg{font-size:.85rem;font-weight:500}
+.commit-meta{font-size:.75rem;color:var(--text-muted);display:flex;gap:12px;margin-top:2px}
+.commit-files{font-size:.75rem;color:var(--text-dim);margin-top:2px}
+.diff-add{color:var(--success);background:rgba(16,185,129,.08);padding:0 4px}
+.diff-del{color:var(--danger);background:rgba(239,68,68,.08);padding:0 4px;text-decoration:line-through}
+.diff-ctx{color:var(--text-muted);padding:0 4px}
+
 /* ── Create archive form ─────────────────────────────── */
 .create-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .create-form .field{margin-bottom:0}
@@ -249,6 +311,8 @@ body{
   .device-row.this-device{margin:-10px -12px;padding:10px 12px}
 }
 </style>
+</head>
+<body>
 
 <!-- ═══════════════════════════════════════════════════════ HEADER -->
 <header class="hdr">
@@ -272,6 +336,8 @@ body{
   <button class="tab" data-tab="sync"><span data-q-text="console.nav.sync">Sync</span></button>
   <button class="tab" data-tab="archives"><span data-q-text="console.nav.archives">Archives</span></button>
   <button class="tab" data-tab="devices"><span data-q-text="console.nav.devices">Devices</span></button>
+  <button class="tab" data-tab="contacts"><span>Contacts</span></button>
+  <button class="tab" data-tab="history"><span>History</span></button>
   <button class="tab" data-tab="network"><span data-q-text="console.nav.network">Network</span></button>
   <button class="tab" data-tab="settings"><span data-q-text="console.nav.settings">Settings</span></button>
 </nav>
@@ -282,44 +348,53 @@ body{
   <div class="status-banner" id="statusBanner">
     <span class="status-icon">✅</span>
     <div class="status-text">
-      <div class="status-main" data-q-text="sync.status.upToDate">Up to date</div>
+      <div class="status-main" id="syncStatusMain">Everything backed up</div>
       <div class="status-sub" id="lastSyncTime"></div>
     </div>
-    <button class="btn btn-ghost btn-sm" onclick="syncNow()">
-      <span data-q-text="sync.action.syncNow">Sync now</span>
-    </button>
+    <button class="btn btn-ghost btn-sm" onclick="syncNow()">Sync now</button>
   </div>
 
   <div class="grid">
     <div class="card">
-      <div class="card-label" data-q-text="console.stats.filesSynced">Files synced</div>
-      <div class="card-value" id="statFiles">—</div>
-      <div class="card-sub" id="statFilesNote"></div>
-    </div>
-    <div class="card">
-      <div class="card-label" data-q-text="console.stats.storageUsed">Storage used</div>
+      <div class="card-label">Protected</div>
       <div class="card-value" id="statStorage">—</div>
-      <div class="card-sub" id="statStorageNote"></div>
+      <div class="card-sub" id="statStorageNote">encrypted on Drops</div>
     </div>
     <div class="card">
-      <div class="card-label" data-q-text="console.stats.activeDevices">Active devices</div>
+      <div class="card-label">Files</div>
+      <div class="card-value" id="statFiles">—</div>
+      <div class="card-sub" id="statFilesNote">across all folders</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Devices</div>
       <div class="card-value" id="statDevices">—</div>
-      <div class="card-sub" id="statDevicesNote"></div>
+      <div class="card-sub" id="statDevicesNote">linked</div>
     </div>
     <div class="card">
-      <div class="card-label" data-q-text="console.stats.archives">Archives</div>
+      <div class="card-label">Archives</div>
       <div class="card-value" id="statArchives">—</div>
-      <div class="card-sub" id="statArchivesNote"></div>
+      <div class="card-sub" id="statArchivesNote">local backups</div>
     </div>
   </div>
 
+  <!-- Folder summary on overview -->
   <div class="sec-hdr">
-    <div class="sec-title" data-q-text="console.activity.title">Recent activity</div>
+    <div class="sec-title">Folders</div>
+    <button class="btn btn-primary btn-sm" onclick="addFolder()">+ Add folder</button>
+  </div>
+  <div class="card" id="overviewFolders">
+    <div id="overviewFolderList" style="display:flex;flex-direction:column;gap:2px">
+      <div style="text-align:center;padding:20px;color:var(--text-muted)">No folders configured</div>
+    </div>
+  </div>
+
+  <div class="sec-hdr" style="margin-top:16px">
+    <div class="sec-title">Recent activity</div>
   </div>
   <div class="card">
     <div class="feed" id="activityFeed">
       <div class="feed-item"><span class="feed-dot" style="background:var(--text-muted)"></span>
-        <span style="color:var(--text-muted)" data-q-text="console.activity.empty">No recent activity</span>
+        <span style="color:var(--text-muted)">No recent activity</span>
       </div>
     </div>
   </div>
@@ -343,41 +418,59 @@ body{
 <!-- ═══════════════════════════════════════════════ SYNC PANEL -->
 <div class="panel" id="p-sync">
   <div class="sec-hdr">
-    <div class="sec-title" data-q-text="console.sync.foldersTitle">Synced Folders</div>
-    <button class="btn btn-primary btn-sm" onclick="addFolder()">
-      <span data-q-text="sync.action.addFolder">Add folder</span>
-    </button>
+    <div class="sec-title">Folders</div>
+    <button class="btn btn-primary btn-sm" onclick="addFolder()">+ Add folder</button>
   </div>
   <div class="card" id="folderList">
-    <div style="text-align:center;padding:20px;color:var(--text-muted)" data-q-text="console.sync.noFolders">No folders configured yet</div>
+    <!-- Populated by _loadFolders or first-run prompt -->
+    <div id="firstRunPrompt" style="text-align:center;padding:28px 20px">
+      <div style="font-size:2.4rem;margin-bottom:12px">🛡️</div>
+      <div style="font-weight:600;font-size:1.05rem;margin-bottom:6px">Choose what to back up</div>
+      <div style="color:var(--text-muted);font-size:.85rem;margin-bottom:18px;max-width:400px;margin-left:auto;margin-right:auto">
+        Select folders to protect with encrypted backup. You can change modes later — sync across devices, or open folders for collaboration.
+      </div>
+      <div style="text-align:left;max-width:360px;margin:0 auto 18px;display:flex;flex-direction:column;gap:8px" id="quickFolders">
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--accent-soft);border-radius:var(--radius-sm);cursor:pointer">
+          <input type="checkbox" checked> <span>📄 Documents</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--accent-soft);border-radius:var(--radius-sm);cursor:pointer">
+          <input type="checkbox" checked> <span>🖥️ Desktop</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--accent-soft);border-radius:var(--radius-sm);cursor:pointer">
+          <input type="checkbox"> <span>📸 Photos</span>
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--accent-soft);border-radius:var(--radius-sm);cursor:pointer">
+          <input type="checkbox"> <span>💻 Projects</span>
+        </label>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="setupQuickBackup()">Back up selected</button>
+        <button class="btn btn-ghost" onclick="addFolder()">Choose other folder</button>
+      </div>
+    </div>
+    <div id="folderEntries" style="display:none"></div>
   </div>
 
   <div class="sec-hdr" style="margin-top:20px">
-    <div class="sec-title" data-q-text="sync.bandwidth.upload">Bandwidth</div>
+    <div class="sec-title">Transfer</div>
   </div>
   <div class="card">
     <div style="display:flex;gap:24px;flex-wrap:wrap">
       <div>
-        <div class="card-label">↑ <span data-q-text="sync.bandwidth.upload">Upload</span></div>
+        <div class="card-label">↑ Upload</div>
         <div class="card-value" id="bwUp">—</div>
       </div>
       <div>
-        <div class="card-label">↓ <span data-q-text="sync.bandwidth.download">Download</span></div>
+        <div class="card-label">↓ Download</div>
         <div class="card-value" id="bwDown">—</div>
       </div>
-    </div>
-  </div>
-
-  <div class="sec-hdr" style="margin-top:20px">
-    <div class="sec-title" data-q-text="console.sync.scheduleTitle">Schedule</div>
-  </div>
-  <div class="card">
-    <div class="field">
-      <select id="scheduleSelect" onchange="setSchedule(this.value)">
-        <option value="always" data-q-text="sync.schedule.always">Always</option>
-        <option value="custom" data-q-text="sync.schedule.custom">Custom schedule</option>
-        <option value="metered" data-q-text="sync.schedule.metered">Pause on metered connections</option>
-      </select>
+      <div style="margin-left:auto;display:flex;align-items:center">
+        <select id="scheduleSelect" onchange="setSchedule(this.value)" style="font-size:.82rem">
+          <option value="always">Always on</option>
+          <option value="metered">Pause on metered</option>
+          <option value="custom">Custom schedule</option>
+        </select>
+      </div>
     </div>
   </div>
 </div>
@@ -421,10 +514,111 @@ body{
 <!-- ═══════════════════════════════════════════════ DEVICES PANEL -->
 <div class="panel" id="p-devices">
   <div class="sec-hdr">
-    <div class="sec-title" data-q-text="console.devices.title">Linked Devices</div>
+    <div class="sec-title">Linked Devices</div>
+    <button class="btn btn-primary btn-sm" onclick="showLinkDevice()">+ Link a device</button>
   </div>
   <div class="card" id="deviceList">
-    <div style="text-align:center;padding:20px;color:var(--text-muted)" data-q-text="console.devices.noDevices">No devices linked</div>
+    <div style="text-align:center;padding:20px;color:var(--text-muted)">No devices linked</div>
+  </div>
+
+  <!-- Link device modal -->
+  <div class="card" id="linkDevicePanel" style="display:none;margin-top:16px">
+    <div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+      <div style="flex:1;min-width:200px">
+        <div style="font-weight:600;margin-bottom:8px">Link a new device</div>
+        <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:12px">Install Safecloud on your other device and enter this pairing code, or scan the QR code.</div>
+        <div style="font-family:monospace;font-size:1.3rem;font-weight:700;letter-spacing:.15em;padding:12px 16px;background:var(--accent-soft);border-radius:var(--radius-sm);text-align:center;margin-bottom:12px;user-select:all" id="pairingCode">SC-7F3A-9K2D</div>
+        <div style="font-size:.78rem;color:var(--text-muted)">This code expires in 10 minutes. Both devices must be on the same Jet, or enter each other's Jet URL.</div>
+      </div>
+      <div style="flex:0 0 auto;text-align:center">
+        <div style="width:140px;height:140px;background:var(--surface);border:1px solid var(--surface-border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:.82rem;color:var(--text-muted)" id="qrPlaceholder">
+          <svg width="120" height="120" viewBox="0 0 120 120"><rect x="10" y="10" width="30" height="30" fill="currentColor" rx="2"/><rect x="50" y="10" width="10" height="10" fill="currentColor"/><rect x="70" y="10" width="10" height="10" fill="currentColor"/><rect x="80" y="10" width="30" height="30" fill="currentColor" rx="2"/><rect x="15" y="15" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" rx="1"/><rect x="85" y="15" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" rx="1"/><rect x="10" y="50" width="10" height="10" fill="currentColor"/><rect x="30" y="50" width="10" height="10" fill="currentColor"/><rect x="50" y="50" width="10" height="10" fill="currentColor"/><rect x="70" y="50" width="10" height="10" fill="currentColor"/><rect x="100" y="50" width="10" height="10" fill="currentColor"/><rect x="10" y="70" width="10" height="10" fill="currentColor"/><rect x="40" y="70" width="10" height="10" fill="currentColor"/><rect x="60" y="70" width="10" height="10" fill="currentColor"/><rect x="80" y="70" width="10" height="10" fill="currentColor"/><rect x="10" y="80" width="30" height="30" fill="currentColor" rx="2"/><rect x="15" y="85" width="20" height="20" fill="none" stroke="currentColor" stroke-width="3" rx="1"/><rect x="50" y="80" width="10" height="10" fill="currentColor"/><rect x="70" y="90" width="10" height="10" fill="currentColor"/><rect x="90" y="80" width="10" height="10" fill="currentColor"/><rect x="100" y="100" width="10" height="10" fill="currentColor"/></svg>
+        </div>
+        <div style="font-size:.72rem;color:var(--text-dim);margin-top:4px">Scan from other device</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ CONTACTS PANEL -->
+<div class="panel" id="p-contacts">
+  <div class="sec-hdr">
+    <div class="sec-title">Contacts</div>
+    <button class="btn btn-primary btn-sm" onclick="inviteContact()">+ Invite</button>
+  </div>
+
+  <!-- Invite methods -->
+  <div class="card" id="invitePanel" style="display:none;margin-bottom:16px">
+    <div style="font-weight:600;margin-bottom:8px">Invite someone</div>
+    <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:12px">Send an invite via any channel. They'll get a link to install Safecloud and connect with you.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn btn-sm" onclick="inviteVia('email')" style="display:flex;align-items:center;gap:4px">📧 Email</button>
+      <button class="btn btn-sm" onclick="inviteVia('sms')" style="display:flex;align-items:center;gap:4px">💬 SMS</button>
+      <button class="btn btn-sm" onclick="inviteVia('link')" style="display:flex;align-items:center;gap:4px">🔗 Copy link</button>
+      <button class="btn btn-sm" onclick="inviteVia('qr')" style="display:flex;align-items:center;gap:4px">📱 QR code</button>
+    </div>
+    <div class="field" id="inviteEmailField">
+      <label>Email or phone</label>
+      <div style="display:flex;gap:8px">
+        <input type="text" id="inviteAddr" placeholder="friend@example.com" style="flex:1">
+        <button class="btn btn-primary btn-sm" onclick="sendInvite()">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contact list -->
+  <div class="card" id="contactList">
+    <div style="text-align:center;padding:20px;color:var(--text-muted)">Loading contacts...</div>
+  </div>
+
+  <!-- Contribution graph -->
+  <div class="sec-hdr" style="margin-top:20px">
+    <div class="sec-title">Activity</div>
+  </div>
+  <div class="card" id="contactGraph">
+    <div style="display:flex;gap:2px;flex-wrap:wrap;padding:4px 0" id="contribGrid"></div>
+    <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-dim);margin-top:6px">
+      <span>26 weeks ago</span><span>Now</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.75rem;color:var(--text-muted)">
+      <span>Less</span>
+      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--surface)"></span>
+      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(94,234,212,.2)"></span>
+      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(94,234,212,.4)"></span>
+      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(94,234,212,.7)"></span>
+      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--teal,#5eead4)"></span>
+      <span>More</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ HISTORY PANEL -->
+<div class="panel" id="p-history">
+  <div class="sec-hdr">
+    <div class="sec-title">Version History</div>
+    <div style="display:flex;gap:8px">
+      <select id="historyFolder" onchange="loadHistory(this.value)" style="font-size:.82rem">
+        <option value="">All folders</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Commit graph (git-like) -->
+  <div class="card" id="historyTimeline">
+    <div style="text-align:center;padding:20px;color:var(--text-muted)">Loading history...</div>
+  </div>
+
+  <!-- Diff viewer -->
+  <div class="card" id="diffViewer" style="display:none;margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-weight:600" id="diffTitle">Changes</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeDiff()">&times;</button>
+    </div>
+    <div id="diffContent" style="font-family:monospace;font-size:.78rem;line-height:1.6;max-height:400px;overflow-y:auto"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-primary btn-sm" onclick="restoreVersion()">Restore this version</button>
+      <button class="btn btn-ghost btn-sm" onclick="downloadVersion()">Download</button>
+    </div>
   </div>
 </div>
 
@@ -654,6 +848,50 @@ body{
   </div>
 </div>
 
+<!-- ═══════════════════════════════════════════════ RESTORE MODAL -->
+<div id="restoreModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;display:none;align-items:center;justify-content:center">
+  <div style="background:var(--bg-mid,#fff);border:1px solid var(--surface-border);border-radius:var(--radius);padding:24px;max-width:520px;width:90%;max-height:80vh;overflow-y:auto">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div style="font-family:var(--font-display);font-weight:600;font-size:1.05rem" id="restoreTitle">Restore folder</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeRestore()" style="font-size:1.2rem">&times;</button>
+    </div>
+    <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:16px">Choose a point in time to restore from. Files will be decrypted and written back to the original folder.</div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:.82rem;font-weight:500">Restore to</label>
+      <input type="datetime-local" id="restoreDate" style="width:100%;padding:8px 10px;border:1px solid var(--surface-border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:.85rem;margin-top:4px">
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:.82rem;font-weight:500">What to restore</label>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer">
+          <input type="radio" name="restoreScope" value="all" checked> Entire folder
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer">
+          <input type="radio" name="restoreScope" value="pick"> Choose specific files
+        </label>
+      </div>
+    </div>
+    <div id="restoreFileList" style="display:none;margin-bottom:16px;max-height:200px;overflow-y:auto;border:1px solid var(--surface-border);border-radius:var(--radius-sm);padding:8px">
+      <div style="font-size:.82rem;color:var(--text-muted)">Select a date first to see available files.</div>
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:.82rem;font-weight:500">Destination</label>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer">
+          <input type="radio" name="restoreDest" value="original" checked> Original location
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:.85rem;cursor:pointer">
+          <input type="radio" name="restoreDest" value="new"> New folder (keeps current files untouched)
+        </label>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeRestore()">Cancel</button>
+      <button class="btn btn-primary" onclick="executeRestore()">Restore</button>
+    </div>
+  </div>
+</div>
+
 <!-- ═══════════════════════════════════════════════════════ JS -->
 <script>
 (function () {
@@ -834,31 +1072,134 @@ function _loadStatus() {
     if (el && r.session && r.session.lastActivity) {
       el.textContent = new Date(r.session.lastActivity).toLocaleString();
     }
+    // Activity feed
+    if (r.activity && r.activity.length) {
+      var feed = document.getElementById('activityFeed');
+      if (feed) {
+        var html = '';
+        r.activity.forEach(function (a) {
+          var color = a.type === 'sync' ? 'var(--success)' : a.type === 'collab' ? 'var(--accent)' : 'var(--warning)';
+          html += '<div class="feed-item"><span class="feed-dot" style="background:' + color + '"></span>'
+            + '<span>' + _esc(a.text) + '</span>'
+            + '<span style="color:var(--text-dim);margin-left:auto;font-size:.75rem;white-space:nowrap">' + _timeAgo(a.time) + '</span>'
+            + '</div>';
+        });
+        feed.innerHTML = html;
+      }
+    }
   }).catch(function () {});
 }
 
 function _loadFolders() {
   ap('/api/folders').then(function (r) {
-    var list = document.getElementById('folderList');
-    if (!list || !r.folders || !r.folders.length) return;
+    if (!r.folders || !r.folders.length) return;
+
+    // Hide first-run prompt, show folder entries
+    var prompt = document.getElementById('firstRunPrompt');
+    var entries = document.getElementById('folderEntries');
+    if (prompt) prompt.style.display = 'none';
+    if (entries) entries.style.display = '';
+
+    var totalFiles = 0;
+    var totalSize = 0;
+
+    // Build folder rows for Sync tab
     var html = '';
-    var typeColors = { sync: 'sync', publish: 'publish', mirror: 'mirror', backup: 'backup' };
-    r.folders.forEach(function (f) {
-      var bc = typeColors[f.type] || 'sync';
-      html += '<div class="folder-row">'
-        + '<span class="folder-icon">📂</span>'
+    r.folders.forEach(function (f, idx) {
+      totalFiles += (f.fileCount || 0);
+      totalSize += (f.size || 0);
+      var mode = f.type || 'backup';
+      var statusDot = f.syncing ? 'syncing' : 'ok';
+      var statusText = f.syncing ? '↕ syncing' : (f.lastSync ? '✓ ' + _timeAgo(f.lastSync) : '✓ up to date');
+      var arrow = mode === 'backup' ? '↑' : '↕';
+
+      html += '<div class="folder-row folder-expand" onclick="toggleFolder(' + idx + ')">'
+        + '<span class="folder-icon">📁</span>'
         + '<div class="folder-info">'
-        + '<div class="folder-path">' + _esc(f.path) + '</div>'
+        + '<div class="folder-path">' + _esc(f.label || f.path.split('/').pop()) + '</div>'
         + '<div class="folder-meta">'
-        + '<span class="badge badge-' + bc + '">' + _esc(f.type || 'sync') + '</span>'
-        + '<span>' + _esc(f.status || '') + '</span>'
+        + '<span class="badge badge-' + mode + '">' + mode + '</span>'
         + (f.size ? '<span>' + _fmtSize(f.size) + '</span>' : '')
-        + '</div></div></div>';
+        + (f.members ? '<span>👥 ' + f.members + '</span>' : '')
+        + '</div></div>'
+        + '<div class="folder-status"><span class="dot ' + statusDot + '"></span>' + statusText + '</div>'
+        + '</div>';
+
+      // Expanded detail panel
+      html += '<div class="folder-detail" id="fd-' + idx + '">'
+        + '<div class="fd-row"><span class="fd-label">Path</span><span class="fd-val" style="font-family:monospace;font-size:.78rem">' + _esc(f.path) + '</span></div>'
+        + '<div class="fd-row"><span class="fd-label">Mode</span><span class="fd-val">'
+        + '<div class="mode-pills">'
+        + '<span class="mode-pill' + (mode==='backup'?' active':'') + '" onclick="event.stopPropagation();setFolderMode(' + idx + ',\'backup\')">Backup</span>'
+        + '<span class="mode-pill' + (mode==='sync'?' active':'') + '" onclick="event.stopPropagation();setFolderMode(' + idx + ',\'sync\')">Sync</span>'
+        + '<span class="mode-pill' + (mode==='collaborate'?' active':'') + '" onclick="event.stopPropagation();setFolderMode(' + idx + ',\'collaborate\')">Collaborate</span>'
+        + '</div></span></div>'
+        + '<div class="fd-row"><span class="fd-label">Versions</span><span class="fd-val">' + _esc(f.versioning || 'Staggered (hourly → daily → weekly)') + '</span></div>'
+        + '<div class="fd-row"><span class="fd-label">Storage</span><span class="fd-val">' + (f.size ? _fmtSize(f.size) + ' encrypted across ' + (f.dropCount || 3) + ' Drops' : '—') + '</span></div>'
+        + '<div class="fd-row"><span class="fd-label">Ignore</span><span class="fd-val" style="font-family:monospace;font-size:.78rem">' + _esc(f.ignore || '.DS_Store, *.tmp, node_modules/') + '</span></div>';
+
+      // Collaborate: show members
+      if (mode === 'collaborate' && f.collaborators) {
+        html += '<div class="collab-members"><div style="font-weight:600;margin-bottom:4px;font-size:.8rem">Members</div>';
+        f.collaborators.forEach(function (c) {
+          var cdot = c.online ? 'ok' : '';
+          html += '<div class="member"><span class="dot ' + cdot + '" style="border-radius:50%;width:6px;height:6px;display:inline-block;background:' + (c.online ? 'var(--success)' : 'var(--text-muted)') + '"></span>'
+            + _esc(c.name) + ' <span style="color:var(--text-muted)">(' + _esc(c.access) + ')</span></div>';
+        });
+        html += '<button class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="event.stopPropagation()">+ Invite</button></div>';
+      }
+
+      html += '<div style="display:flex;gap:6px;margin-top:8px">'
+        + '<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openRestore(\'' + _esc(f.path) + '\',\'' + _esc(f.label || '') + '\')">Restore</button>'
+        + '<button class="btn btn-ghost btn-sm" onclick="event.stopPropagation()">Pause</button>'
+        + '<button class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="event.stopPropagation()">Remove</button>'
+        + '</div></div>';
     });
-    list.innerHTML = html;
-    document.getElementById('statFiles').textContent = r.folders.length;
+    if (entries) entries.innerHTML = html;
+
+    // Overview folder summary
+    var ovList = document.getElementById('overviewFolderList');
+    if (ovList) {
+      var ovHtml = '';
+      r.folders.forEach(function (f) {
+        var mode = f.type || 'backup';
+        var statusText = f.syncing ? '↕ syncing' : (f.lastSync ? _timeAgo(f.lastSync) : 'up to date');
+        ovHtml += '<div class="folder-row" style="padding:8px 0">'
+          + '<span class="folder-icon" style="font-size:1.1rem">📁</span>'
+          + '<div class="folder-info">'
+          + '<div class="folder-path" style="font-size:.85rem">' + _esc(f.label || f.path.split('/').pop()) + '</div>'
+          + '</div>'
+          + '<span class="badge badge-' + mode + '">' + mode + '</span>'
+          + '<div class="folder-status" style="min-width:80px;justify-content:flex-end"><span class="dot ok"></span>' + statusText + '</div>'
+          + '</div>';
+      });
+      ovList.innerHTML = ovHtml;
+    }
+
+    // Update stats
+    document.getElementById('statFiles').textContent = totalFiles.toLocaleString();
+    document.getElementById('statStorage').textContent = _fmtSize(totalSize);
   }).catch(function () {});
 }
+
+window.toggleFolder = function (idx) {
+  var el = document.getElementById('fd-' + idx);
+  if (el) el.classList.toggle('open');
+};
+window.setFolderMode = function (idx, mode) {
+  ap('/api/folders/mode', 'POST', { index: idx, mode: mode }).then(_loadFolders);
+};
+window.setupQuickBackup = function () {
+  var checks = document.querySelectorAll('#quickFolders input[type=checkbox]');
+  var names = ['Documents', 'Desktop', 'Photos', 'Projects'];
+  var selected = [];
+  for (var i = 0; i < checks.length; i++) {
+    if (checks[i].checked) selected.push(names[i]);
+  }
+  if (selected.length) {
+    ap('/api/folders/quick-setup', 'POST', { folders: selected }).then(_loadFolders);
+  }
+};
 
 function _loadArchives() {
   ap('/api/archives').then(function (r) {
@@ -956,10 +1297,43 @@ window.createArchive = function () {
 };
 window.openArchive = function (p) { ap('/api/archive/open', 'POST', { path: p }); };
 window.verifyArchive = function (p) { ap('/api/archive/verify', 'POST', { path: p }); };
+window.showLinkDevice = function () {
+  var panel = document.getElementById('linkDevicePanel');
+  if (panel) panel.style.display = panel.style.display === 'none' ? '' : 'none';
+};
 window.renameDevice = function (id) {
   var name = prompt(Q_Text('device.action.rename') || 'New device name:');
   if (name) ap('/api/devices/rename', 'POST', { id: id, name: name }).then(_loadDevices);
 };
+window.openRestore = function (folderPath, folderLabel) {
+  var modal = document.getElementById('restoreModal');
+  if (modal) {
+    modal.style.display = 'flex';
+    document.getElementById('restoreTitle').textContent = 'Restore: ' + (folderLabel || folderPath);
+    // Set date to now
+    var now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    document.getElementById('restoreDate').value = now.toISOString().slice(0, 16);
+  }
+};
+window.closeRestore = function () {
+  var modal = document.getElementById('restoreModal');
+  if (modal) modal.style.display = 'none';
+};
+window.executeRestore = function () {
+  var date = document.getElementById('restoreDate').value;
+  var scope = document.querySelector('input[name="restoreScope"]:checked').value;
+  var dest = document.querySelector('input[name="restoreDest"]:checked').value;
+  ap('/api/folders/restore', 'POST', { date: date, scope: scope, destination: dest })
+    .then(function () { closeRestore(); });
+};
+// Show file picker when "Choose specific files" selected
+document.addEventListener('change', function (e) {
+  if (e.target.name === 'restoreScope') {
+    var list = document.getElementById('restoreFileList');
+    if (list) list.style.display = e.target.value === 'pick' ? '' : 'none';
+  }
+});
 window.setSchedule = function (val) {
   ap('/api/settings/schedule', 'POST', { schedule: val });
 };
@@ -982,6 +1356,148 @@ function _fmtSize(bytes) {
   if (bytes < 1073741824) return (bytes / 1048576).toFixed(1) + ' MB';
   return (bytes / 1073741824).toFixed(2) + ' GB';
 }
+function _timeAgo(ts) {
+  var sec = Math.floor((Date.now() - ts) / 1000);
+  if (sec < 60) return sec + 's ago';
+  if (sec < 3600) return Math.floor(sec / 60) + 'min ago';
+  if (sec < 86400) return Math.floor(sec / 3600) + 'h ago';
+  return Math.floor(sec / 86400) + 'd ago';
+}
+
+/* ── Contacts panel ─────────────────────────────────── */
+function _loadContacts() {
+  ap('/api/contacts').then(function (r) {
+    if (!r.contacts) return;
+    var list = document.getElementById('contactList');
+    if (!list) return;
+    if (!r.contacts.length) {
+      list.innerHTML = '<div style="text-align:center;padding:28px 20px"><div style="font-size:2rem;margin-bottom:8px">👥</div><div style="font-weight:600;margin-bottom:4px">No contacts yet</div><div style="color:var(--text-muted);font-size:.85rem">Invite someone to share encrypted folders with them.</div></div>';
+      return;
+    }
+    var html = '';
+    var colors = ['#5eead4','#60a5fa','#a78bfa','#f472b6','#fbbf24','#4ade80'];
+    r.contacts.forEach(function (c, i) {
+      var initials = (c.name || c.email || '?').split(/\s/).map(function(w){return w[0]}).join('').substring(0,2).toUpperCase();
+      var bg = colors[i % colors.length];
+      var statusCls = c.accepted ? 'status-accepted' : 'status-pending';
+      var statusTxt = c.accepted ? '✅ Connected' : '⏳ Pending';
+      html += '<div class="contact-row">';
+      html += '<div class="contact-avatar" style="background:' + bg + '22;color:' + bg + '">' + initials + '</div>';
+      html += '<div class="contact-info">';
+      html += '<div class="contact-name">' + _esc(c.name || c.email) + '</div>';
+      if (c.name && c.email) html += '<div class="contact-email">' + _esc(c.email) + '</div>';
+      if (c.folders && c.folders.length) {
+        html += '<div class="contact-folders">';
+        c.folders.forEach(function (f) { html += '<span class="chip">' + _esc(f) + '</span>'; });
+        html += '</div>';
+      }
+      html += '</div>';
+      html += '<div class="contact-status ' + statusCls + '">' + statusTxt + '</div>';
+      html += '</div>';
+    });
+    list.innerHTML = html;
+
+    // Build contribution grid (GitHub-style)
+    var grid = document.getElementById('contribGrid');
+    if (grid && r.contributions) {
+      var ghtml = '';
+      var maxVal = Math.max.apply(null, r.contributions) || 1;
+      r.contributions.forEach(function (val) {
+        var intensity = val / maxVal;
+        var color = intensity === 0 ? 'var(--surface)' :
+          intensity < 0.25 ? 'rgba(94,234,212,.2)' :
+          intensity < 0.5 ? 'rgba(94,234,212,.4)' :
+          intensity < 0.75 ? 'rgba(94,234,212,.7)' : 'var(--teal,#5eead4)';
+        ghtml += '<div style="width:10px;height:10px;border-radius:2px;background:' + color + '" title="' + val + ' events"></div>';
+      });
+      grid.innerHTML = ghtml;
+    }
+  }).catch(function () {});
+}
+
+window.inviteContact = function () {
+  var panel = document.getElementById('invitePanel');
+  if (panel) panel.style.display = panel.style.display === 'none' ? '' : 'none';
+};
+window.inviteVia = function (method) {
+  if (method === 'link') {
+    navigator.clipboard.writeText('https://safecloud.network/invite/SC-' + Math.random().toString(36).substring(2,8).toUpperCase());
+  }
+};
+window.sendInvite = function () {
+  var addr = document.getElementById('inviteAddr').value;
+  if (addr) ap('/api/contacts/invite', 'POST', { address: addr }).then(_loadContacts);
+};
+
+/* ── History panel ──────────────────────────────────── */
+function _loadHistory(folder) {
+  var url = '/api/history' + (folder ? '?folder=' + encodeURIComponent(folder) : '');
+  ap(url).then(function (r) {
+    if (!r.commits) return;
+    var timeline = document.getElementById('historyTimeline');
+    if (!timeline) return;
+
+    // Populate folder selector
+    var sel = document.getElementById('historyFolder');
+    if (sel && r.folders) {
+      var opts = '<option value="">All folders</option>';
+      r.folders.forEach(function (f) {
+        opts += '<option value="' + _esc(f) + '"' + (f === folder ? ' selected' : '') + '>' + _esc(f) + '</option>';
+      });
+      sel.innerHTML = opts;
+    }
+
+    if (!r.commits.length) {
+      timeline.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">No history yet. Changes will appear here after your first backup.</div>';
+      return;
+    }
+    var html = '';
+    r.commits.forEach(function (c, idx) {
+      html += '<div class="commit-row" onclick="showDiff(' + idx + ')">';
+      html += '<div class="commit-dot"></div>';
+      html += '<div class="commit-info">';
+      html += '<div class="commit-msg">' + _esc(c.message) + '</div>';
+      html += '<div class="commit-meta">';
+      html += '<span>' + _esc(c.folder || '') + '</span>';
+      html += '<span>' + _timeAgo(c.time) + '</span>';
+      html += '<span>' + _fmtSize(c.size || 0) + '</span>';
+      html += '</div>';
+      if (c.files) {
+        html += '<div class="commit-files">';
+        html += '<span style="color:var(--success)">+' + (c.files.added || 0) + '</span> ';
+        html += '<span style="color:var(--warning)">±' + (c.files.modified || 0) + '</span> ';
+        html += '<span style="color:var(--danger)">−' + (c.files.deleted || 0) + '</span>';
+        html += '</div>';
+      }
+      html += '</div></div>';
+    });
+    timeline.innerHTML = html;
+  }).catch(function () {});
+}
+
+window.loadHistory = function (folder) { _loadHistory(folder); };
+window.showDiff = function (idx) {
+  var viewer = document.getElementById('diffViewer');
+  if (viewer) {
+    viewer.style.display = '';
+    // Mock diff content
+    var diffEl = document.getElementById('diffContent');
+    if (diffEl) {
+      diffEl.innerHTML = '<div class="diff-ctx">  unchanged line</div>'
+        + '<div class="diff-del">− old content removed</div>'
+        + '<div class="diff-add">+ new content added</div>'
+        + '<div class="diff-ctx">  unchanged line</div>';
+    }
+  }
+};
+window.closeDiff = function () {
+  var viewer = document.getElementById('diffViewer');
+  if (viewer) viewer.style.display = 'none';
+};
+window.restoreVersion = function () {
+  ap('/api/history/restore', 'POST', {}).then(function () { closeDiff(); });
+};
+window.downloadVersion = function () {};
 
 /* ── Network panel ─────────────────────────────────── */
 var _netMode = 'private';
@@ -1086,6 +1602,8 @@ _loadFolders();
 _loadArchives();
 _loadDevices();
 _loadVolumes();
+_loadContacts();
+_loadHistory();
 _loadNetworkInfo();
 
 // Refresh every 30s
@@ -1093,3 +1611,5 @@ setInterval(function () { _loadStatus(); _loadFolders(); _loadNetworkInfo(); }, 
 
 })();
 </script>
+</body>
+</html>

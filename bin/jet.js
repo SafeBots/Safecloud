@@ -611,6 +611,39 @@ rawServer.listen(listenPort, listenHost, function () {
     }
 });
 
+// ─── Editor sandbox: separate-origin HTTP server ────────────────────────────
+// Serves the Editors plugin's static assets (bridge.html, vendor/, JS libs)
+// on a different port so the sandboxed iframe gets a real separate origin.
+// Without this, the default is opaque-origin (sandbox without allow-same-origin).
+// OnlyOffice needs the separate origin for its internal XHR to work.
+var editorPort = QConfig.get(['Editors', 'sandbox', 'port'], null);
+if (editorPort) {
+    var editorApp = express();
+    // Serve the Editors web/ directory at root so bridge.html can find
+    // its scripts at /js/onlyoffice-integration.js, /vendor/..., etc.
+    var editorsWebDir = path.join(__dirname, '..', 'web');
+    // Also serve Editors plugin assets if the plugin directory exists
+    var editorsPluginDir = path.join(__dirname, '..', 'plugins', 'Editors', 'web');
+    var fs3 = require('fs');
+    if (fs3.existsSync(editorsPluginDir)) {
+        editorApp.use(express.static(editorsPluginDir, { maxAge: '1h' }));
+    }
+    editorApp.use(express.static(editorsWebDir, { maxAge: '1h' }));
+    var editorServer = http.createServer(editorApp);
+    editorServer.listen(editorPort, listenHost, function () {
+        var eAddr = editorServer.address();
+        console.log('[Safecloud] Editor sandbox origin on ' + eAddr.address + ':' + eAddr.port);
+        // Store the actual port back in config
+        QConfig.set(['Editors', 'sandbox', 'port'], eAddr.port);
+        QConfig.set(['Editors', 'sandbox', 'origin'],
+            'http://localhost:' + eAddr.port);
+    });
+    editorServer.on('error', function (e) {
+        console.warn('[Safecloud] Editor sandbox server failed:', e.message,
+            '— editors will use opaque-origin sandbox');
+    });
+}
+
 rawServer.on('error', function (e) {
     console.error('[Safecloud] Server error:', e.message);
     process.exit(1);

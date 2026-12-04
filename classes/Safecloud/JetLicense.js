@@ -46,7 +46,7 @@ var crypto = require('crypto');
 // The pin-authority-keys.sh script replaces these with real Ed25519 public keys.
 // Multiple keys support key rotation and threshold signing.
 // Verification accepts a license signed by ANY of these keys.
-var DEFAULT_AUTHORITY_KEYS = ['3ba983b35f55ea480cb14275131fb96b10e7aaac65c1d649fb3cd38dced17d77', 'da2d44479e1c8493217d158e9439f3508403ce4d48a0fa9291c565dcd398ee57', 'cc1f6a261d3761335c14149a27f317c263851d82186ac13fb56088974da90ec5'];
+var DEFAULT_AUTHORITY_KEYS = []; // populated by scripts/pin-authority-keys.sh
 var DEFAULT_AUTHORITY_KEY = DEFAULT_AUTHORITY_KEYS[0] || null;
 
 var LICENSE_TYPE = 'SafecloudJetLicense';

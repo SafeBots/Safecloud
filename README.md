@@ -2912,7 +2912,7 @@ All Jet HTTP/TLS settings live under the `Safecloud.jets.listen` config key:
 npm run test:everything
 ```
 
-Runs all unit, integration, and on-chain tests (no browser needed). **2,509 tests, 0 failures** across all modules.
+Runs all unit, integration, and on-chain tests (no browser needed). **2,638 tests, 0 failures** across all modules.
 
 **Core Safecloud (~425 tests)**
 - Cryptographic key derivation, signing, and verification across Node, browser-algorithm reproductions, and real Solidity contracts
@@ -3301,3 +3301,65 @@ safecloud image list
 safecloud image history myapp
 ```
 
+## 33. ACID Transactions & Row-Level Locking (Safecloud 4.6)
+
+The MySQL-protocol database server (`classes/Safecloud/DB/MySQLServer.js`) now provides real ACID transaction support and row-level locking. Any MySQL client — PHP (PDO, mysqli), Python, Ruby, WordPress, any ORM — gets correct transactional behavior without code changes.
+
+### 33.1 Transactions
+
+BEGIN, COMMIT, ROLLBACK, and SAVEPOINT pass through to the Engine's WAL-based transaction system. Each TCP connection gets independent transaction state via per-connection savepoints. Auto-rollback on disconnect prevents leaked uncommitted state. Implicit commit on a second BEGIN matches MySQL behavior.
+
+### 33.2 Savepoints
+
+Nested savepoints with correct partial rollback. Rolling back to an outer savepoint discards all inner savepoints and their mutations. The Engine maintains an undo-log snapshot stack and truncates the WAL buffer to the savepoint's position on rollback.
+
+### 33.3 Row-level locking
+
+`LockManager.js` provides synchronous lock-or-fail row-level locking at primary-key granularity. `SELECT ... FOR UPDATE` acquires exclusive (X) locks on matched rows. `SELECT ... FOR SHARE` and `LOCK IN SHARE MODE` acquire shared (S) locks. INSERT, UPDATE, and DELETE implicitly acquire X locks on target rows. S+S is compatible (concurrent readers allowed); all other combinations return MySQL error 1205. Locks release on COMMIT, ROLLBACK, or disconnect. Savepoint-aware: rolling back to a savepoint releases locks acquired after it.
+
+```php
+// Connection 1: lock row for update
+$c1->exec("BEGIN");
+$c1->query("SELECT * FROM accounts WHERE id = 42 FOR UPDATE");
+
+// Connection 2: blocked
+$c2->exec("BEGIN");
+$c2->exec("UPDATE accounts SET balance = 0 WHERE id = 42");
+// → PDOException: error 1205
+
+// Connection 1 commits, lock releases
+$c1->exec("COMMIT");
+// Connection 2 can now proceed
+```
+
+### 33.4 MySQL dialect translation
+
+`MySQLToSQLite.js` extracts `FOR UPDATE`, `FOR SHARE`, and `LOCK IN SHARE MODE` as lock-mode metadata rather than stripping them. The lock mode propagates through the query handler to the Engine, which acquires the appropriate locks on matched rows before returning results.
+
+## 34. Priority Contracts (Safecloud 4.6)
+
+`classes/Safecloud/PriorityContract.js`
+
+Storage capacity reservation system for Jets. Orgs bid for guaranteed storage capacity using a pseudonymous identity that the Jet cannot link to the org's public key or domain.
+
+### 34.1 Priority ID
+
+Orgs derive `priorityId = SHA-256(orgSecret ∥ "storage-priority" ∥ networkId)`. This is a one-way hash — the Jet sees a consistent pseudonym across the org's Drops but cannot reverse it. Different networks produce different IDs for the same org. Drops present a priority proof (`{ priorityId, signature }`) at registration; the Jet verifies it and tags the drop record for the Router.
+
+### 34.2 Sealed-bid auctions
+
+Orgs submit sealed bids: `hash = SHA-256(priorityId ∥ amount ∥ nonce)` with requested capacity and duration (7, 30, or 90 days). After the auction window, orgs reveal the preimage. The Jet accepts bids up to its available capacity, highest first. Winners get active contracts; losers are rejected.
+
+For self-hosted mode or manual grants, `PriorityContract.grant()` creates a contract directly without an auction.
+
+### 34.3 Capacity reservation model
+
+Reservations are guarantees, not partitions. All data — priority and non-priority — shares the same physical storage on every Drop. Non-priority data can temporarily occupy reserved space. When a prioritized org stores data and a Drop is full, the Jet evicts non-priority data to make room. The reservation guarantees the org's data can grow up to `capacityGB` across the Jet's Drops.
+
+Eviction order (most evictable first): non-priority data (global pool) → expired contracts → lowest-bid active contracts → highest-bid active contracts.
+
+The Jet tracks per-priorityId usage, remaining reservation bytes, and unreserved capacity available to the global pool. When Drops go offline and total capacity drops, the unreserved pool shrinks first; reservations hold.
+
+### 34.4 Drops are none the wiser
+
+Drops store encrypted chunks keyed by CID. They do not see which org the data belongs to, whether it has priority, or what the eviction order is. The Jet makes all priority decisions and tells the Drop what to store or delete. The priorityId appears only on the Jet (in PriorityContract and DropRegistrar); the Drop's own code never sees it.

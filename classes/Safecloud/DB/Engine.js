@@ -24,6 +24,7 @@ var ColumnarStore = require('./ColumnarStore');
 var WAL           = require('./WAL');
 var Catalog       = require('./Catalog');
 var KC            = require('./KeyCodec');
+var LockManager   = require('./LockManager');
 
 // ─── Legacy TableStore migration ──────────────────────────────────────────────
 
@@ -760,6 +761,10 @@ function Engine(dbPath, catalog) {
     this._txId     = null;
     this._txBuffer = null;  // [{op, table, key, row}] — WAL entries buffered during tx
     this._txUndo   = null;  // {storeKey: {key: prevRow}} — undo log for rollback
+    this._savepoints = [];  // [{name, undoSnapshot, bufferLen}] — savepoint stack
+    this._lockMgr    = new LockManager();  // row-level lock manager
+    this._connId     = null;               // current connection context (set by caller)
+    this._lockMode   = null;               // 'X' (FOR UPDATE) | 'S' (FOR SHARE) | null
 
     // Open WAL and replay any committed transactions not yet flushed to column files.
     this._wal = new WAL(path.join(dbPath, 'wal.ndjson'));
@@ -857,6 +862,8 @@ Engine.prototype.commitTx = function () {
     this._txUndo   = null;
     this._inTx     = false;
     this._txId     = null;
+    // Release all row locks for the current connection
+    if (this._connId !== null) this._lockMgr.releaseAll(this._connId);
     // Flush column files, then compact the WAL (safe now that files are durable).
     this.flush();
     if (txId !== null) this._wal.checkpoint(txId);
@@ -866,10 +873,13 @@ Engine.prototype.rollbackTx = function () {
     var undo   = this._txUndo;
     var stores = this._stores;
     // Set _inTx = false BEFORE restoring so the store calls don't re-record.
-    this._txBuffer = null;
-    this._txUndo   = null;
-    this._inTx     = false;
-    this._txId     = null;
+    this._txBuffer    = null;
+    this._txUndo      = null;
+    this._inTx        = false;
+    this._txId        = null;
+    this._savepoints  = [];
+    // Release all row locks for the current connection
+    if (this._connId !== null) this._lockMgr.releaseAll(this._connId);
     if (undo) {
         Object.keys(undo).forEach(function (storeKey) {
             var store = stores[storeKey];
@@ -885,6 +895,124 @@ Engine.prototype.rollbackTx = function () {
             });
         });
     }
+};
+
+// ─── Savepoints ──────────────────────────────────────────────────────────────
+
+/**
+ * Create a savepoint: snapshot the current undo-log depth and WAL buffer length
+ * so we can partially roll back to this point without losing the entire transaction.
+ */
+Engine.prototype.savepoint = function (name) {
+    if (!this._inTx) {
+        // Auto-begin if not in a transaction (MySQL behavior)
+        this.beginTx();
+    }
+    // Deep-copy the undo log keys so rollback knows what to restore
+    var undoSnapshot = Object.create(null);
+    if (this._txUndo) {
+        var txUndo = this._txUndo;
+        Object.keys(txUndo).forEach(function (storeKey) {
+            undoSnapshot[storeKey] = Object.create(null);
+            var entries = txUndo[storeKey];
+            Object.keys(entries).forEach(function (key) {
+                undoSnapshot[storeKey][key] = entries[key];
+            });
+        });
+    }
+    this._savepoints.push({
+        name:         name,
+        undoSnapshot: undoSnapshot,
+        bufferLen:    this._txBuffer ? this._txBuffer.length : 0,
+        lockSnapshot: this._connId !== null ? this._lockMgr.getConnLocks(this._connId) : new Set()
+    });
+};
+
+/**
+ * Release a savepoint: discard the snapshot but keep all mutations.
+ * Equivalent to "merge savepoint into parent transaction."
+ */
+Engine.prototype.releaseSavepoint = function (name) {
+    var idx = this._findSavepoint(name);
+    if (idx < 0) throw new Error('SAVEPOINT ' + name + ' does not exist');
+    // Remove this savepoint (and any nested ones above it)
+    this._savepoints.splice(idx, 1);
+};
+
+/**
+ * Rollback to a savepoint: undo all mutations made after the savepoint was created,
+ * but keep the transaction and the savepoint itself alive (MySQL behavior).
+ */
+Engine.prototype.rollbackToSavepoint = function (name) {
+    var idx = this._findSavepoint(name);
+    if (idx < 0) throw new Error('SAVEPOINT ' + name + ' does not exist');
+    var sp     = this._savepoints[idx];
+    var stores = this._stores;
+
+    // Discard any savepoints created after this one
+    this._savepoints.length = idx + 1;
+
+    // Truncate WAL buffer to the savepoint's length
+    if (this._txBuffer) {
+        this._txBuffer.length = sp.bufferLen;
+    }
+
+    // Restore data: for every undo-log entry added after the savepoint, restore the
+    // value from the savepoint's snapshot (or delete if it wasn't in the snapshot).
+    var currentUndo = this._txUndo || Object.create(null);
+    var snapUndo    = sp.undoSnapshot;
+
+    // Temporarily disable undo recording while we restore
+    var wasInTx = this._inTx;
+    this._inTx  = false;
+
+    Object.keys(currentUndo).forEach(function (storeKey) {
+        var store = stores[storeKey];
+        if (!store) return;
+        var current = currentUndo[storeKey];
+        var snap    = snapUndo[storeKey] || Object.create(null);
+
+        Object.keys(current).forEach(function (key) {
+            if (key in snap) return; // was already in snapshot — leave it
+            // This key was added after the savepoint — restore the original value
+            var prev = current[key];
+            if (prev === null) {
+                store.delete(key);
+            } else {
+                store.set(key, prev);
+            }
+        });
+    });
+
+    this._inTx = wasInTx;
+
+    // Reset undo log to the snapshot state
+    this._txUndo = Object.create(null);
+    Object.keys(snapUndo).forEach(function (storeKey) {
+        this._txUndo[storeKey] = Object.create(null);
+        var entries = snapUndo[storeKey];
+        Object.keys(entries).forEach(function (key) {
+            this._txUndo[storeKey][key] = entries[key];
+        }.bind(this));
+    }.bind(this));
+
+    // Release row locks acquired after this savepoint
+    if (this._connId !== null && sp.lockSnapshot) {
+        var currentLocks = this._lockMgr.getConnLocks(this._connId);
+        var snapLocks    = sp.lockSnapshot;
+        var toRelease    = new Set();
+        currentLocks.forEach(function (k) {
+            if (!snapLocks.has(k)) toRelease.add(k);
+        });
+        this._lockMgr.releaseKeys(this._connId, toRelease);
+    }
+};
+
+Engine.prototype._findSavepoint = function (name) {
+    for (var i = this._savepoints.length - 1; i >= 0; i--) {
+        if (this._savepoints[i].name === name) return i;
+    }
+    return -1;
 };
 
 // ─── Transaction helpers ──────────────────────────────────────────────────────
@@ -956,6 +1084,22 @@ Engine.prototype.execute = function (sql, params) {
         this.rollbackTx();
         return { rows: [], changes: 0, lastInsertRowid: null };
     }
+
+    // Savepoint control
+    var spMatch;
+    if ((spMatch = up.match(/^SAVEPOINT\s+(\w+)$/))) {
+        this.savepoint(spMatch[1]);
+        return { rows: [], changes: 0, lastInsertRowid: null };
+    }
+    if ((spMatch = up.match(/^RELEASE\s+SAVEPOINT\s+(\w+)$/))) {
+        this.releaseSavepoint(spMatch[1]);
+        return { rows: [], changes: 0, lastInsertRowid: null };
+    }
+    if ((spMatch = up.match(/^ROLLBACK\s+TO\s+(?:SAVEPOINT\s+)?(\w+)$/))) {
+        this.rollbackToSavepoint(spMatch[1]);
+        return { rows: [], changes: 0, lastInsertRowid: null };
+    }
+
     if (up.startsWith('PRAGMA') || up.startsWith('VACUUM') || up.startsWith('ANALYZE')) {
         return { rows: [], changes: 0, lastInsertRowid: null };
     }
@@ -998,7 +1142,7 @@ Engine.prototype.execute = function (sql, params) {
     var type = (ast.type || '').toLowerCase();
     if (type === 'create')   return this._create(ast, params);
     if (type === 'drop')     return this._drop(ast, params);
-    if (type === 'select')   return { rows: this._select(ast, params), changes: 0, lastInsertRowid: null };
+    if (type === 'select')   return { rows: this._select(ast, params, this._lockMode), changes: 0, lastInsertRowid: null };
     if (type === 'insert')   return this._insert(ast, params);
     if (type === 'update')   return this._update(ast, params);
     if (type === 'delete')   return this._delete(ast, params);
@@ -1322,6 +1466,11 @@ Engine.prototype._insert = function (ast, params) {
             throw e;
         }
 
+        // Acquire exclusive lock on the new row
+        if (self._connId !== null) {
+            self._lockMgr.acquire(self._connId, tableName + ':' + pk, 'X');
+        }
+
         self._txRecord(tableName, pk);
         store.set(pk, row);
         self._txAppend('set', tableName, pk, row);
@@ -1427,8 +1576,9 @@ Engine.prototype._checkUnique = function (tableName, tbl, store, newRow, newPk, 
 
 // ─── SELECT ───────────────────────────────────────────────────────────────────
 
-Engine.prototype._select = function (ast, params) {
-    var pi = { i: 0 };
+Engine.prototype._select = function (ast, params, lockMode) {
+    var pi   = { i: 0 };
+    var self = this;
 
     // FROM + JOINs
     var rows = this._fromClause(ast.from, params, pi);
@@ -1437,6 +1587,16 @@ Engine.prototype._select = function (ast, params) {
     if (ast.where) {
         var _whereStart = pi.i;
         rows = rows.filter(function (r) { pi.i = _whereStart; return evalExpr(ast.where, r, params, pi); });
+    }
+
+    // Row-level locking: acquire locks on matched rows after WHERE, before projection
+    if (lockMode && self._connId !== null) {
+        var lm = (lockMode === 'X' || lockMode === 'FOR UPDATE') ? 'X' : 'S';
+        rows.forEach(function (r) {
+            if (r.__table__ && r.__pk__) {
+                self._lockMgr.acquire(self._connId, r.__table__ + ':' + r.__pk__, lm);
+            }
+        });
     }
 
     // GROUP BY / aggregates
@@ -1499,6 +1659,9 @@ Engine.prototype._select = function (ast, params) {
         rows = rows.slice(offset, isFinite(limit) ? offset + limit : undefined);
     }
 
+    // Strip internal lock-tracking fields from output
+    rows.forEach(function (r) { delete r.__pk__; delete r.__table__; });
+
     return rows;
 };
 
@@ -1527,7 +1690,13 @@ Engine.prototype._fromClause = function (fromArr, params, pi) {
         var tbl = self._catalog.getTable(tableName);
         if (!tbl) throw new Error('Table not found: ' + tableName);
         var store    = self._store(tableName);
-        var tableRows = store.all().map(function (e) { return prefixRow(e.value, alias); });
+        var tableRows = store.all().map(function (e) {
+            var r = prefixRow(e.value, alias);
+            // Tag with source table and PK for row-level locking
+            r.__pk__    = e.key;
+            r.__table__ = tableName;
+            return r;
+        });
 
         if (!rows) {
             rows = tableRows;
@@ -1803,6 +1972,14 @@ Engine.prototype._update = function (ast, params) {
         : store.all().slice();
 
     var changes = 0;
+
+    // Acquire exclusive row locks on all candidate rows before modifying any
+    if (self._connId !== null) {
+        candidates.forEach(function (entry) {
+            self._lockMgr.acquire(self._connId, tableName + ':' + entry.key, 'X');
+        });
+    }
+
     candidates.forEach(function (entry) {
         var old = entry.value;
         var row = Object.assign(Object.create(null), old);
@@ -1859,6 +2036,13 @@ Engine.prototype._delete = function (ast, params) {
     var candidates = ast.where
         ? store.all().filter(function (e) { pi.i = _delWhereStart; return evalExpr(ast.where, e.value, params, pi); })
         : store.all().slice();
+
+    // Acquire exclusive row locks before deleting
+    if (self._connId !== null) {
+        candidates.forEach(function (entry) {
+            self._lockMgr.acquire(self._connId, tableName + ':' + entry.key, 'X');
+        });
+    }
 
     candidates.forEach(function (entry) {
         indexes.forEach(function (idx) {

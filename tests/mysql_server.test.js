@@ -77,7 +77,47 @@ function readResultSet(packets) {
     return { cols: cols, rows: rows };
 }
 
-// Connect, complete handshake (no-password), run a COM_QUERY, return packets
+var crypto = require('crypto');
+var TEST_PASSWORD = 'Test#Passw0rd!99';
+
+/**
+ * Compute mysql_native_password auth response:
+ *   SHA1(password) XOR SHA1(scramble || SHA1(SHA1(password)))
+ */
+function computeAuthResponse(password, scramble) {
+    var sha1Pass = crypto.createHash('sha1').update(password).digest();
+    var sha1sha1 = crypto.createHash('sha1').update(sha1Pass).digest();
+    var sha1mix  = crypto.createHash('sha1').update(Buffer.concat([scramble, sha1sha1])).digest();
+    var resp     = Buffer.allocUnsafe(20);
+    for (var i = 0; i < 20; i++) resp[i] = sha1Pass[i] ^ sha1mix[i];
+    return resp;
+}
+
+/**
+ * Extract the 20-byte scramble from a MySQL handshake packet payload.
+ * Layout: proto(1) + version(null-term) + connId(4) + scramble1(8) + filler(1)
+ *         + caps_lo(2) + charset(1) + status(2) + caps_hi(2) + auth_len(1) + reserved(10)
+ *         + scramble2(12) + filler(1)
+ */
+function extractScramble(payload) {
+    // Skip protocol version (1 byte)
+    var off = 1;
+    // Skip null-terminated version string
+    while (off < payload.length && payload[off] !== 0) off++;
+    off++; // skip null
+    // Skip connection id (4 bytes)
+    off += 4;
+    // scramble part 1 (8 bytes)
+    var scramble1 = payload.slice(off, off + 8);
+    off += 8;
+    // filler (1) + caps_lo(2) + charset(1) + status(2) + caps_hi(2) + auth_len(1) + reserved(10)
+    off += 1 + 2 + 1 + 2 + 2 + 1 + 10;
+    // scramble part 2 (12 bytes, then 1 byte null)
+    var scramble2 = payload.slice(off, off + 12);
+    return Buffer.concat([scramble1, scramble2]);
+}
+
+// Connect, complete handshake with SHA1 auth, run a COM_QUERY, return packets
 function query(port, sql, cb) {
     var sock = net.connect(port, '127.0.0.1');
     var buf = Buffer.alloc(0);
@@ -102,20 +142,22 @@ function query(port, sql, cb) {
         while ((pkt = readPacket(buf, off))) {
             off = pkt.next;
             if (state === 'handshake') {
-                // Send auth response (empty password)
-                var authResp = Buffer.from([
-                    0x00, 0x00, 0x00, 0x00,  // caps placeholder (4 bytes)
-                    0x00, 0x00, 0x00, 0x01,  // max packet (4 bytes)
-                    0x21,                    // charset
-                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                    0, 0, 0,                 // reserved 23 bytes
-                    0x72, 0x6f, 0x6f, 0x74, 0x00, // 'root\0'
-                    0x00                     // auth response length = 0
-                ]);
-                // Set capability flags properly
+                // Extract scramble from server handshake
+                var scramble = extractScramble(pkt.payload);
+                var authToken = computeAuthResponse(TEST_PASSWORD, scramble);
+
+                // Build HandshakeResponse41
+                var username = Buffer.from('root\0');
                 var caps = 0x00000001 | 0x00000004 | 0x00000008 | 0x00000200 | 0x00008000 | 0x00080000;
-                authResp.writeUInt32LE(caps, 0);
+                var capsBuf = Buffer.alloc(4);
+                capsBuf.writeUInt32LE(caps, 0);
+                var maxPkt = Buffer.from([0x00, 0x00, 0x00, 0x01]);
+                var charset = Buffer.from([0x21]);
+                var reserved = Buffer.alloc(23, 0);
+                var authLen = Buffer.from([authToken.length]);
+                var pluginName = Buffer.from('mysql_native_password\0');
+
+                var authResp = Buffer.concat([capsBuf, maxPkt, charset, reserved, username, authLen, authToken, pluginName]);
                 var hdr = Buffer.alloc(4);
                 hdr[0] = authResp.length & 0xff;
                 hdr[1] = (authResp.length >> 8) & 0xff;

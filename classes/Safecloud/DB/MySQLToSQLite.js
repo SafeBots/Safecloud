@@ -305,7 +305,19 @@ function translateDML(sql) {
     // 14. LIMIT m, n  →  LIMIT n OFFSET m  (MySQL allows both syntaxes)
     sql = sql.replace(/\bLIMIT\s+(\d+)\s*,\s*(\d+)\b/gi, 'LIMIT $2 OFFSET $1');
 
-    return sql.trim();
+    // 15. Extract FOR UPDATE / FOR SHARE / LOCK IN SHARE MODE as metadata
+    //     The Engine uses these for row-level locking.
+    var lockMode = null;
+    if (/\s+FOR\s+UPDATE\b/i.test(sql)) {
+        lockMode = 'X';
+        sql = sql.replace(/\s+FOR\s+UPDATE\b/gi, '');
+    } else if (/\s+FOR\s+SHARE\b/i.test(sql) || /\s+LOCK\s+IN\s+SHARE\s+MODE\b/i.test(sql)) {
+        lockMode = 'S';
+        sql = sql.replace(/\s+FOR\s+SHARE\b/gi, '');
+        sql = sql.replace(/\s+LOCK\s+IN\s+SHARE\s+MODE\b/gi, '');
+    }
+
+    return { sql: sql.trim(), lockMode: lockMode };
 }
 
 /** Rough comma-split that respects single-quoted strings. */
@@ -341,6 +353,7 @@ function splitArgs(str) {
  */
 function translate(sql) {
     var warnings = [];
+    var lockMode = null;
     var upper = sql.replace(/\/\*[\s\S]*?\*\//g, '').trim().toUpperCase();
 
     if (/^CREATE\s+(TEMPORARY\s+)?TABLE\b/i.test(upper)) {
@@ -350,11 +363,13 @@ function translate(sql) {
     } else if (/^ALTER\s+TABLE\b/i.test(upper)) {
         sql = translateAlterTable(sql);
     } else if (/^(SELECT|INSERT|UPDATE|DELETE|REPLACE|WITH)\b/i.test(upper)) {
-        sql = translateDML(sql);
+        var dmlResult = translateDML(sql);
+        sql = dmlResult.sql;
+        lockMode = dmlResult.lockMode;
     }
     // DDL we don't recognise (DROP TABLE, etc.) and other statements pass through unchanged.
 
-    return { sql: sql, warnings: warnings };
+    return { sql: sql, warnings: warnings, lockMode: lockMode || null };
 }
 
 // ─── UDF registration ─────────────────────────────────────────────────────────

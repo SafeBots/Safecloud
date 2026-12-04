@@ -9,7 +9,9 @@ var MySQLToSQLite = require('../classes/Safecloud/DB/MySQLToSQLite');
 
 var translate          = MySQLToSQLite.translate;
 var translateCreateTable = MySQLToSQLite.translateCreateTable;
-var translateDML       = MySQLToSQLite.translateDML;
+var _translateDMLRaw   = MySQLToSQLite.translateDML;
+// translateDML now returns { sql, lockMode }; tests expect the SQL string
+var translateDML       = function (sql) { return _translateDMLRaw(sql).sql; };
 var registerUDFs       = MySQLToSQLite.registerUDFs;
 
 // ── helpers ───────────────────────────────────────────────────────────────────

@@ -170,6 +170,11 @@ var AuthorPanel;
 try { AuthorPanel = require('./AuthorPanel'); }
 catch (e) { AuthorPanel = null; }
 
+// ── Welcome panel (Safecloud 4.6) ─────────────────────────────────────
+var WelcomePanel;
+try { WelcomePanel = require('./WelcomePanel'); }
+catch (e) { WelcomePanel = null; }
+
 // ── OCP Delegation (Safecloud 4.1) ──────────────────────────────────────
 var Delegation;
 try { Delegation = require('./Delegation'); }
@@ -1995,6 +2000,17 @@ Safecloud_Jets.listen = function (options) {
             Delegation.registerRoutes(app, _delegation);
             Q.log('Q.Safecloud.Jets: OCP delegation enforcement enabled', 'Safecloud');
         }
+    }
+
+    // ── 4.6: welcome panel / onboarding hub ──────────────────────────────
+    if (WelcomePanel) {
+        var editorPort = Q.Config.get(['Editors', 'sandbox', 'port'], null);
+        WelcomePanel.registerRoutes(app, {
+            port:            Q.Config.get(['Q', 'node', 'port'], 8080),
+            editorPort:      editorPort,
+            rightsManager:   _rightsManager
+        });
+        Q.log('Q.Safecloud.Jets: welcome hub at / and /Safecloud/', 'Safecloud');
     }
 
     // ── 9. MySQL protocol server for the DB engine (Safecloud 3.7) ───────────

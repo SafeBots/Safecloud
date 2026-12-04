@@ -417,5 +417,223 @@
             "conflictDetected": "Conflict: {{path}} was modified on two devices",
             "manifestCorrupt": "Manifest failed integrity check"
         }
+    },
+    "console": {
+        "nav": {
+            "overview": "Overview",
+            "files": "Files",
+            "sync": "Sync",
+            "archives": "Archives",
+            "devices": "Devices",
+            "network": "Network",
+            "settings": "Settings"
+        },
+        "files": {
+            "title": "File Browser",
+            "description": "Browse, preview, and manage your encrypted files",
+            "sub": "Grid and list views with search, sort, version history, and diff",
+            "openButton": "Open File Browser"
+        },
+        "archives": {
+            "title": "Archives",
+            "noArchives": "No archives discovered",
+            "createTitle": "Create New Archive",
+            "nameLabel": "Archive name",
+            "pathLabel": "Path",
+            "passwordLabel": "Password (optional)"
+        },
+        "devices": {
+            "title": "Linked Devices",
+            "noDevices": "No devices linked"
+        },
+        "network": {
+            "licenseTitle": "License",
+            "modeTitle": "Network Mode",
+            "modePublic": "Public",
+            "modeHybrid": "Hybrid",
+            "modePrivate": "Private",
+            "swarmTitle": "Connected Jets",
+            "noSwarm": "Not connected to swarm",
+            "dropsTitle": "Registered Drops",
+            "browserDrops": "Browser Drops",
+            "serverDrops": "Server Drops",
+            "totalCapacity": "Total Capacity",
+            "chunksStored": "Chunks Stored",
+            "noDrops": "No Drops registered",
+            "bootstrapTitle": "Bootstrap Jets",
+            "embedTitle": "Embed Player",
+            "register": "Register for license",
+            "refresh": "Refresh"
+        },
+        "settings": {
+            "remoteTitle": "Remote Access",
+            "resetOwner": "Reset ownership",
+            "webauthnCred": "WebAuthn credential"
+        },
+        "activity": {
+            "title": "Recent activity",
+            "empty": "No recent activity"
+        }
+    },
+    "settings": {
+        "general": {
+            "title": "General",
+            "deviceName": "Device name",
+            "autoStart": "Start on login"
+        },
+        "bandwidth": {
+            "title": "Bandwidth",
+            "uploadLimit": "Upload limit (KB/s)",
+            "downloadLimit": "Download limit (KB/s)"
+        },
+        "versioning": {
+            "title": "Versioning",
+            "none": "None",
+            "simple": "Simple (keep last N)",
+            "staggered": "Staggered (hourly/daily/weekly)",
+            "continuous": "Continuous (keep all)"
+        },
+        "encryption": {
+            "title": "Encryption",
+            "keyFingerprint": "Key fingerprint",
+            "buildHash": "Build hash"
+        },
+        "advanced": {
+            "title": "Advanced",
+            "rescanInterval": "Rescan interval (seconds)",
+            "chunkSize": "Average chunk size"
+        }
+    },
+    "sync": {
+        "status": {
+            "upToDate": "Up to date",
+            "syncing": "Syncing...",
+            "disconnected": "Disconnected"
+        },
+        "action": {
+            "syncNow": "Sync now",
+            "addFolder": "Add folder"
+        },
+        "schedule": {
+            "always": "Always",
+            "custom": "Custom schedule",
+            "metered": "Pause on metered connections"
+        },
+        "bandwidth": {
+            "upload": "Upload",
+            "download": "Download"
+        }
+    },
+    "archive": {
+        "action": {
+            "create": "Create archive",
+            "open": "Open",
+            "verify": "Verify"
+        },
+        "volume": {
+            "detected": "{{name}} connected",
+            "detached": "{{name}} not connected"
+        }
+    },
+    "device": {
+        "action": {
+            "rename": "Rename"
+        }
+    },
+    "keys": {
+        "auth": {
+            "lock": "Lock",
+            "unlock": "Unlock"
+        },
+        "device": {
+            "autoLock": "Auto-lock",
+            "autoLockMinutes": "Lock after N minutes of inactivity"
+        }
+    },
+    "demo": {
+        "CopyButton": "Copy",
+        "Copied": "Copied!"
+    },
+    "author": {
+        "title": "Safecloud Author",
+        "subtitle": "Publish & manage content",
+        "stats": {
+            "published": "Published",
+            "items": "items",
+            "views": "Total views",
+            "storage": "Storage",
+            "encrypted": "encrypted",
+            "earned": "Earned",
+            "safebux": "Safebux"
+        },
+        "publish": {
+            "titleLabel": "Title",
+            "descLabel": "Description",
+            "tagsLabel": "Tags",
+            "visLabel": "Visibility",
+            "splitLabel": "Revenue split",
+            "formats": "Supported formats",
+            "dropFiles": "Drop files here or click to upload",
+            "publishBtn": "Publish",
+            "published": "Published!"
+        },
+        "content": {
+            "title": "Published Content",
+            "empty": "No content yet. Publish something to get started."
+        },
+        "embeds": {
+            "title": "Embed Authorization",
+            "sitesTitle": "Authorized Sites"
+        },
+        "earnings": {
+            "balance": "Available balance",
+            "splitTitle": "Revenue split",
+            "historyTitle": "Payment history",
+            "withdrawAddr": "Withdraw to address",
+            "withdrawBtn": "Withdraw"
+        },
+        "activity": {
+            "title": "Recent activity",
+            "empty": "No activity yet. Publish something to get started."
+        }
+    },
+    "dropDashboard": {
+        "identity": {
+            "title": "Identity",
+            "explain": "Your Drop node's cryptographic identity, derived from your WebAuthn passkey. The EVM address receives Safebux claim payouts."
+        },
+        "claim": {
+            "title": "Claim Safebux",
+            "explain": "Claiming sends your accumulated Safebux to your EVM address via OpenClaiming. The claim runs in this tab using your passkey-derived signing key."
+        },
+        "volumes": {
+            "title": "Volumes & Archives",
+            "explain": "Volumes are storage devices attached to this machine. Safecloud scans them for .safecloud archives.",
+            "scanning": "Scanning for volumes...",
+            "noVolumes": "No volumes detected"
+        },
+        "activity": {
+            "explain": "Recent operations on this Drop node"
+        },
+        "settings": {
+            "dropConfig": "Drop Configuration",
+            "dropConfigExplain": "Controls how much disk space and bandwidth this Drop node uses.",
+            "storageLimit": "Storage limit (GB)",
+            "retention": "Chunk retention",
+            "retentionForever": "Keep forever",
+            "retention90d": "Keep 90 days",
+            "retention30d": "Keep 30 days",
+            "autoStart": "Auto-start on boot",
+            "jetConnection": "Jet Connection",
+            "jetUrl": "Jet URL",
+            "jetExplain": "Connect to a Jet server to join the Safecloud storage network. The Jet coordinates chunk storage, challenges, and Safebux payouts."
+        },
+        "stats": {
+            "storedExplain": "Encrypted data chunks stored on this Drop node",
+            "servedExplain": "Chunks delivered to authorized requesters",
+            "earnedExplain": "Safebux accumulated, not yet claimed on-chain",
+            "claimedLabel": "Claimed",
+            "claimedExplain": "Lifetime on-chain claims via OpenClaiming"
+        }
     }
 }

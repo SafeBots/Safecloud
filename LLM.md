@@ -6,6 +6,23 @@ Decentralized encrypted storage, compute, and communication network. Browser cli
 
 **Companion docs** — this primer covers the API surface for code generation. For deeper treatment: [Architecture.md](Architecture.md) (unified triangle, three-tier WASM, tree API, chat model, deployment, comparisons), [README.md](README.md) (storage primitives, key hierarchy, OCP, micropayments), [Ecosystem.md](Ecosystem.md) (how all layers unify), [EpochProtocol.md](EpochProtocol.md) (bidirectional hash-chain implementation reference), [Apps.md](Apps.md) (WASM execution model, tree API, triggers, rooms with WebRTC+onion routing, deployment), [Flagging.md](Flagging.md) (content moderation, reputation, threshold escrow), [Attacks.md](Attacks.md) (threat model, 150+ attack entries), [AdaptiveStreamer.md](AdaptiveStreamer.md) (adaptive drop selection, serving policy, micropayment ramping).
 
+## Two modes
+
+**Qbix plugin:** Full-featured. Requires the Users and Streams plugins. Install into `plugins/Safecloud`, register in `config/app.json`, run `npm run jet`. Collaboration, access control, and real-time sync via Streams.
+
+**Standalone binary:** `node bin/jet.js` or the SEA binary. No Qbix, PHP, or npm required. Has its own Q shim (`Q.Data`, `Q.Crypto`, `Q.Crypto.OpenClaim`), Express + socket.io server, WebAuthn auth. Streams and Users are optional — the binary degrades gracefully without them.
+
+## Key directories
+
+- `classes/Safecloud/` — server-side Node.js modules (Jets.js, Router.js, Drops.js, DB/, Keys/, etc.)
+- `web/js/` — client-side JS (Safecloud.js, Client.js, tools/, methods/)
+- `web/console/` — standalone HTML panels (control-panel, author-panel, drop-panel, file-browser)
+- `bin/` — entry points (jet.js, safecloud.js CLI, git-remote-safecloud)
+- `desktop/` — launcher.js (localhost mode), remote.js (cloud mode), auth.js (server-side auth state)
+- `tests/` — test suites (2,638 tests total)
+- `docs/` — companion documentation (ACCESS.md, PayPerMinute.md, install.md, etc.)
+- `config/plugin.json` — default configuration
+
 ## 1. Node Types
 ```
 Cloud   — browser client: encrypts, decrypts, manifests, HLS streaming, client-side WASM scanning
@@ -35,6 +52,34 @@ Router  — Jet-to-Jet: Hyperswarm discovery, weighted Drop selection, relay
 │  Cryptographic delegation, micropayments        │
 └─────────────────────────────────────────────────┘
 ```
+
+## Core classes
+
+| Class | Purpose |
+|---|---|
+| `Jets.js` | Jet server: HTTP routes, socket.io, Drop registry, chunk routing, payment settlement |
+| `Router.js` | Drop selection for PUT/GET: load balancing, priority weighting, erasure coding |
+| `Client.js` (web) | Browser client: store, fetch, grant, reshare, stream |
+| `DB/Engine.js` | SQLite-backed SQL engine with WAL, undo-log, ACID transactions, savepoints |
+| `DB/MySQLServer.js` | MySQL wire protocol server on top of Engine.js |
+| `DB/MySQLToSQLite.js` | MySQL→SQLite dialect translator |
+| `DB/LockManager.js` | Row-level locking (shared/exclusive, lock-or-fail) |
+| `RightsManagement.js` | SQLite-backed root key persistence, publisher registry, grant chains, rate limiting |
+| `AuthorPanel.js` | Author control panel: keypair management, publisher certs, delegations |
+| `ControlPanel.js` | Admin control panel: roots, publishers, grant chains, rate limits, stats |
+| `WelcomePanel.js` | Welcome hub at `/Safecloud/`: status, onboarding wizard, panel links |
+| `Delegation.js` | OCP delegation enforcement: origin-based access, rate limits, geo restrictions |
+| `PriorityContract.js` | Pseudonymous storage priority: sealed-bid auctions, capacity reservations |
+| `JetLicense.js` | Network membership licensing (attested/registered/enterprise) |
+| `EpochBeacon.js` | RANDAO commit/reveal for Sybil-resistant DHT positions |
+| `GroupEpoch.js` | Bidirectional hash chains: forward secrecy + post-compromise security, O(1) add/remove |
+| `HashChain.js` | Bidirectional key derivation from patent |
+| `CIDStore.js` | Content-addressed store with capability tokens |
+| `DocTree.js` | CID-addressed folder trees (IPLD Merkle DAGs) |
+| `PeerTransport.js` | Q.PeerMesh integration for chunk relay + Yjs sync |
+| `CryptoAgility.js` | Scheme dispatch: Ed25519, ECDH-P256, ML-DSA-65, ML-KEM-768, SPHINCS+ |
+| `StorageMarket.js` | Drop price posting, spot-check slashing, restore-request slashing |
+| `ContainerRegistry.js` | OCI Distribution Spec v2 backed by CIDStore + CDC + encryption |
 
 ## 3. Client API (Browser-Side)
 ```javascript
@@ -149,6 +194,16 @@ rootKey (32 bytes, random or derived from videoKey+version)
 ```
 This covers per-file storage keys. Identity keys live in keychains (§12). Chat keys use the epoch protocol (§11).
 
+**Auth key hierarchy (standalone mode):**
+```
+PRF root key (WebAuthn Secure Enclave)
+  └─ HKDF("safecloud", userId)
+       └─ rootKey (per content, random 32 bytes)
+            ├─ HKDF(rootKey, "enc") → content encryption key
+            ├─ HKDF(rootKey, "manifest") → manifest signing key
+            └─ HKDF(rootKey, "grant/" + granteeId) → delegated key
+```
+
 ## 8. SafecloudApps — WASM Execution on Jets
 ```javascript
 // App manifest (stored at content address)
@@ -221,7 +276,9 @@ See [Apps.md](Apps.md) for triggers, outbound endpoints, and room handlers.
 // All room management (create, invite, remove, epoch transition) is client-side
 // Client writes encrypted state updates via submit-state
 // Other members sync state tree to learn about changes
+```
 
+```
 // Failover: tree_hydrate(rootCid) on any Jet, continue from last checkpoint
 // Notifications: Safebox push gateway (holds VAPID keys, enforces rate limits)
 
@@ -397,27 +454,37 @@ Q.Safecloud.Drops.verifyChallengeResponse(requestedCid, chunk);     // → Boole
 Q.Safecloud.Drops.shouldSlash(drop, failureLog);                    // → Boolean
 ```
 
-## 17. Common Mistakes
-| Wrong | Right |
-|-------|-------|
-| Storing rootKey on the server | rootKey stays client-side; server sees only manifest (no secrets) |
-| Sending plaintext to Jets | Client encrypts before upload; Jets/Drops see only ciphertext |
-| Skipping Merkle verification on fetch | Always verify — `Client.fetch` does this automatically |
-| Hardcoding Jet URL | Use `Q.Safecloud.Jets.connect()` which handles reconnection |
-| Ignoring bindingProof | Prevents key-substitution attacks; always include in manifest |
-| Using `put` without payment tokens | Jets verify ERC-20 balance; include `payments` option |
-| Not calling `Drops.announce()` after puts | Jets need inventory updates for routing; announce after batch puts |
-| Serving sw.js without Service-Worker-Allowed header | HLS interception requires `Service-Worker-Allowed: /` header |
-| Assuming Drops persist forever | Drops are browser tabs; data can disappear; redundancy via multiple Drops |
-| Escrowing chain seeds instead of K_msg | Only escrow per-message key K_msg; HKDF one-way prevents seed leakage |
-| Skipping proof-of-escrow for media | `send-media` handler requires valid escrow ciphertext; text messages pass without |
-| Ignoring keychain fork signals | A fork means key theft or equivocation; invalidate from fork point forward |
-| Assuming single-threshold recovery | Recovery requires BOTH friend attestations AND cold keys simultaneously |
-| Paying Drops before verifying chunks | Always Merkle-verify, then sign settlement; intent token is unsigned |
-| Sharing one watermark across all Drops | Each Drop gets its own watermark channel (line 1+) so slow Drops are not subsidized |
-| Requesting chunks from a paused Drop | Check `_paused[dropId]` — a Drop that sent `Safecloud/drop/pause` must not receive requests |
+## Database engine (SafeDB)
 
-## 18. Adaptive Drop Selection (Striped Downloads)
+MySQL dialect at the API surface → `MySQLToSQLite.js` translates → real SQLite (`better-sqlite3`) underneath. Any MySQL client (PHP PDO, Python, Ruby, ORMs) connects over TCP and gets correct behavior.
+
+**Transactions:** BEGIN/COMMIT/ROLLBACK/SAVEPOINT pass through to Engine.js. Per-connection savepoints give each TCP connection independent transaction state. Auto-rollback on disconnect.
+
+**Row-level locking:** `SELECT ... FOR UPDATE` → exclusive lock. `SELECT ... FOR SHARE` → shared lock. INSERT/UPDATE/DELETE implicitly acquire exclusive locks. Lock-or-fail (no waiting, throws MySQL error 1205). Locks release on COMMIT/ROLLBACK/disconnect.
+
+## Cryptographic primitives
+
+- `Q.Data.derive(seed, label)` — HKDF key derivation
+- `Q.Data.encrypt(key, plaintext)` / `Q.Data.decrypt(key, iv, ciphertext)` — AES-256-GCM
+- `Q.Crypto.sign(options)` / `Q.Crypto.verify(options)` — Ed25519
+- `Q.Crypto.delegate(options)` / `Q.Crypto.verifyDelegated(options)` — delegation chains
+- `Q.Crypto.OpenClaim.sign(claim, secret)` / `.verify(claim)` — OCP claims
+- `Q.Crypto.OpenClaim.EVM.sign()` / `.verify()` — EIP-712 payment claims
+
+## Content flow
+
+1. Client encrypts file → chunks (default 256KB)
+2. Each chunk: AES-256-GCM with per-chunk key derived via HKDF(rootKey, chunkIndex)
+3. CID = SHA-256 of ciphertext
+4. Client → Jet (socket.io PUT) → Jet routes to Drops
+5. Manifest = { rootCid, chunkCids[], sizes[], mimeType, revenue }
+6. Playback: service worker intercepts fetch → socket.io GET → decrypt → deliver to `<video>`
+
+## Embed player
+
+`web/embed.html` — dependency-free iframe player. URL: `?rootCid=bafy...#rootKey=base64...`. Passphrase-protected via split-entropy. postMessage API for parent page control (play/pause/seek/volume).
+
+## 17. Adaptive Drop Selection (Striped Downloads)
 
 Large files are downloaded from multiple Drops in parallel. The client probes candidates by requesting the first chunk from all of them simultaneously, times each response, and classifies them into tiers: **Fast** (≥ 50% of best throughput), **Marginal** (≥ 10%), **Slow** (removed). Subsequent chunks go to Fast-tier Drops weighted by throughput. EMA tracking (`alpha = 0.3`, asymmetric failure decay) continuously re-ranks, catching mid-download degradation.
 
@@ -437,7 +504,7 @@ streamer.shouldThrottle(dropId);           // true if unpaid > maxUnpaid
 
 **Micropayment ramping** — payment is split: unsigned intent on request, signed settlement after Merkle-verified receipt. Per-drop watermark channels (line 0 = Jet infra, line 1+ = per Drop). Max unpaid window: 1 (probe) → 3 (ramp-up) → 8 (steady) → 16 (trusted). See [AdaptiveStreamer.md](AdaptiveStreamer.md) for full algorithm.
 
-## 19. Data Structures (SDK)
+## 18. Data Structures (SDK)
 
 Five high-level structures built on the `tree_*` host API (§8). They run client-side (Tier 2) or inside SafecloudApps (Tier 1). No new Jet primitives — they compose `tree_create`, `tree_put`, `tree_get`, `tree_range`, `tree_delete`, `tree_append`, `tree_root`, `tree_checkpoint`, `tree_hydrate`, and `tree_diff`.
 
@@ -531,7 +598,7 @@ NameResolver.fromCheckpoint(store, rootCid);
 
 See [DataStructures.md](DataStructures.md) for full documentation, cross-structure workflows, and interoperability mapping.
 
-## 20. Attestation Verifier (Safecloud 3.0 — Safebox TEE Trust)
+## 19. Attestation Verifier (Safecloud 3.0 — Safebox TEE Trust)
 
 The `classes/Safecloud/Attestation/` module verifies that a Safebox chaperone is running an approved scanner WASM inside a real TEE. All imports are Node.js built-ins + this repo — no external deps.
 
@@ -590,9 +657,58 @@ const { pass, reason } = policy.evaluate(result);
 - `cose` — parseCOSESign1 (returns `{ protectedHeaders, protectedBytes, payload, signature, sigStructure }`), verifyCOSESign1
 - `certchain` — verifyChain(leaf, cabundle, trustedRootDER)
 
-**Common mistakes:**
-- `jwt.verifyJWT(token, jwks)` — wrong; pass a single JWK, not `{ keys: [...] }`; providers call `_selectJWK(jwks, kid)` first
-- `TDX.verify` with `TD_REPORT_SIZE = 584` — wrong; the TD report is 648 bytes (0x288); `report_data` is at +0x248 (offset 584) inside it, before `sig_data_size` at +0x288
-- Passing a `Date.now()` millisecond timestamp as CBOR — the encoder now supports 64-bit integers (CBOR additional info 27); only a problem if you use an older build
-
 **Unit tests:** `tests/attestation_verifier.test.js` — 71 tests, all green. Uses pre-baked fixture files in `tests/fixtures/{provider}/` (signed with generated test keys). Run with `node --test tests/attestation_verifier.test.js`.
+
+## Configuration
+
+All config lives in `local/app.json` (overrides `config/plugin.json` defaults). Key paths:
+
+- `Safecloud.jet.privateKey` — Jet signing key (auto-generated on first start)
+- `Safecloud.safebux.address` — ERC-20 token contract address
+- `Safecloud.admin.token` — admin panel auth token
+- `Safecloud.db.mysql.port` — MySQL protocol port (null = disabled)
+- `Editors.sandbox.origin` — editor sandbox origin (null = opaque)
+- `Editors.sandbox.port` — editor sandbox separate-origin port
+
+## Auth model
+
+**Localhost mode** (`desktop/launcher.js`): Random page token in `<meta>` tag, all API calls require `X-Safecloud-Token` header. Auth state lives server-side in Node.js process memory. Identity root key from OS Keychain, Safecloud Keychain passphrase, or Shamir K-of-N QR shares. No cookies, no localStorage for secrets.
+
+**Remote mode** (`desktop/remote.js`): WebAuthn for authentication, bearer tokens in `sessionStorage`, sessions tracked server-side. First-access ownership model.
+
+## Testing
+
+```bash
+npm test          # all 2,638 tests
+npm run test:db   # SafeDB engine + MySQL protocol
+npm run test:pc   # priority contracts
+npm run e2e       # Playwright end-to-end
+```
+
+## Common mistakes
+
+| Wrong | Right |
+|-------|-------|
+| Storing rootKey on the server | rootKey stays client-side; server sees only manifest (no secrets) |
+| Sending plaintext to Jets | Client encrypts before upload; Jets/Drops see only ciphertext |
+| Skipping Merkle verification on fetch | Always verify — `Client.fetch` does this automatically |
+| Hardcoding Jet URL | Use `Q.Safecloud.Jets.connect()` which handles reconnection |
+| Ignoring bindingProof | Prevents key-substitution attacks; always include in manifest |
+| Using `put` without payment tokens | Jets verify ERC-20 balance; include `payments` option |
+| Not calling `Drops.announce()` after puts | Jets need inventory updates for routing; announce after batch puts |
+| Serving sw.js without Service-Worker-Allowed header | HLS interception requires `Service-Worker-Allowed: /` header |
+| Assuming Drops persist forever | Drops are browser tabs; data can disappear; redundancy via multiple Drops |
+| Escrowing chain seeds instead of K_msg | Only escrow per-message key K_msg; HKDF one-way prevents seed leakage |
+| Skipping proof-of-escrow for media | `send-media` handler requires valid escrow ciphertext; text messages pass without |
+| Ignoring keychain fork signals | A fork means key theft or equivocation; invalidate from fork point forward |
+| Assuming single-threshold recovery | Recovery requires BOTH friend attestations AND cold keys simultaneously |
+| Paying Drops before verifying chunks | Always Merkle-verify, then sign settlement; intent token is unsigned |
+| Sharing one watermark across all Drops | Each Drop gets its own watermark channel (line 1+) so slow Drops are not subsidized |
+| Requesting chunks from a paused Drop | Check `_paused[dropId]` — a Drop that sent `Safecloud/drop/pause` must not receive requests |
+| Using `localStorage` or `IndexedDB` for keys | All secrets stay server-side. No cookies, no localStorage for secrets. |
+| Calling `Q.require('Streams')` without try/catch | Streams is optional in standalone mode |
+| Using raw MySQLToSQLite result as SQL string | Translator returns `{ sql, warnings, lockMode }`, not a bare string |
+| Using `translateDML()` result as SQL string | Returns `{ sql, lockMode }`. Always extract `.sql` before using |
+| Forgetting `_connId` / `_lockMode` in Engine.js | Must be set before query execution and restored in `finally` |
+| Boolean options defaulting to true | Default to falsy (null or false). Flip the name instead |
+| `jwt.verifyJWT(token, jwks)` | Pass a single JWK, not `{ keys: [...] }`; providers call `_selectJWK(jwks, kid)` first |

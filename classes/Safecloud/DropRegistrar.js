@@ -88,8 +88,20 @@ DropRegistrar.registerBrowser = function (options) {
         capacityMB:   options.capacityMB || 0,
         registeredAt: Date.now(),
         lastSeen:     Date.now(),
-        jetId:        DropRegistrar._jetId
+        jetId:        DropRegistrar._jetId,
+        _priorityId:  null
     };
+
+    // Check for priority proof
+    if (options.priorityProof) {
+        try {
+            var PC = require('./PriorityContract');
+            var contract = PC.verifyProof(options.priorityProof, dropId);
+            if (contract) {
+                record._priorityId = options.priorityProof.priorityId;
+            }
+        } catch (e) { /* PriorityContract not loaded */ }
+    }
 
     DropRegistrar._browserDrops.set(options.socketId, record);
     DropRegistrar._drops.set(dropId, record);
@@ -132,8 +144,20 @@ DropRegistrar.registerServer = function (options) {
         metadata:     options.metadata || {},
         registeredAt: Date.now(),
         lastSeen:     Date.now(),
-        jetId:        DropRegistrar._jetId
+        jetId:        DropRegistrar._jetId,
+        _priorityId:  null
     };
+
+    // Check for priority proof
+    if (options.priorityProof) {
+        try {
+            var PC = require('./PriorityContract');
+            var contract = PC.verifyProof(options.priorityProof, options.dropId);
+            if (contract) {
+                record._priorityId = options.priorityProof.priorityId;
+            }
+        } catch (e) { /* PriorityContract not loaded */ }
+    }
 
     // Issue a registration token
     var token = _issueToken(record);

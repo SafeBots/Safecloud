@@ -194,6 +194,34 @@ Completes the protocol layer with 12 new standalone modules.
 
 ---
 
+## 4.6 — ACID Transactions, Row-Level Locking & Priority Contracts
+
+Adds real ACID transaction support to the MySQL-protocol database server, row-level locking with shared and exclusive modes, and a priority contract system for storage capacity reservations.
+
+**ACID Transactions (Engine.js, MySQLServer.js):** BEGIN, COMMIT, ROLLBACK, and SAVEPOINT now pass through to the Engine instead of being silently accepted as no-ops. Each MySQL TCP connection gets its own savepoint scope (`_conn_N`), so concurrent connections have independent transaction state. Auto-rollback on disconnect cleans up uncommitted transactions. Implicit commit on a second BEGIN matches MySQL behavior. LOCK TABLES maps to a savepoint-based transaction; UNLOCK TABLES releases it.
+
+**Savepoints (Engine.js):** Full savepoint stack with undo-log snapshots. `savepoint(name)`, `releaseSavepoint(name)`, `rollbackToSavepoint(name)` correctly handle nested savepoints — rolling back an outer savepoint also discards inner savepoints and their mutations. WAL buffer is truncated to the savepoint's position on rollback. SQL-level `SAVEPOINT`, `RELEASE SAVEPOINT`, and `ROLLBACK TO SAVEPOINT` are parsed and dispatched in `execute()`.
+
+**Row-Level Locking (LockManager.js, Engine.js, MySQLServer.js):** Synchronous lock-or-fail row-level locking at primary-key granularity. Two lock modes: shared (S) for `SELECT ... FOR SHARE` / `LOCK IN SHARE MODE`, exclusive (X) for `SELECT ... FOR UPDATE` and implicit write locks on INSERT, UPDATE, DELETE. S+S is compatible (concurrent readers), all other combinations conflict and throw MySQL error 1205 (Lock wait timeout). S-to-X upgrade when the connection is the sole shared holder. Locks are tracked per connection and released on COMMIT, ROLLBACK, or disconnect. Savepoint-aware: rolling back to a savepoint releases locks acquired after it.
+
+**MySQLToSQLite.js:** `FOR UPDATE`, `FOR SHARE`, and `LOCK IN SHARE MODE` are parsed out as metadata (`{ sql, lockMode }`) instead of silently stripped. The lock mode propagates through `translate()` to the query handler, which sets it on the Engine before execution.
+
+**PriorityContract.js:** Storage capacity reservation system for Safecloud Jets. Orgs derive a pseudonymous `priorityId = SHA-256(orgSecret ∥ "storage-priority" ∥ networkId)` that is unlinkable to their public identity. Sealed-bid auctions (commit/reveal) or direct grants create priority contracts that reserve capacity from the Jet's aggregate drop pool. Reservations are guarantees, not partitions — non-priority data can temporarily use reserved space but gets evicted first when the reservation holder needs room. Eviction order: unprioritized (global pool) → expired contracts → lowest-bid active contracts → highest-bid active contracts. Capacity accounting tracks usage per priorityId, remaining reservation bytes, and unreserved capacity available to the global pool. Drops present a priority proof (`{ priorityId, signature }`) at registration; the Jet verifies it and tags the drop record for the Router.
+
+**Router.js integration:** Drops with active priority contracts receive a weighted routing boost proportional to their bid amount. `selectForPut` checks whether a prioritized org's reservation ceiling has been reached before routing.
+
+**DropRegistrar.js integration:** Both `registerBrowser` and `registerServer` accept an optional `priorityProof` parameter. When present and verified against an active contract, the drop record is tagged with `_priorityId` for the Router.
+
+**Test suite:** 76 PriorityContract + 11 row-locking + 12 savepoint + 19 PHP ACID + 11 PHP locking = 129 new tests, 0 failures.
+
+**Total test count:** 2,638 tests across all Safecloud modules (2,509 from 4.5 + 129 new).
+
+**Welcome Panel (WelcomePanel.js):** Root route `/` redirects to `/Safecloud/`, which serves an onboarding hub page. Blue-sky-to-space gradient background with the ⛅ branding. Shows Jet status (online, drops connected, storage used, uptime), links to all panels (admin, author, file browser, drop, player), and a Getting Started wizard that tracks setup progress (admin token, drop connection, first content upload). JSON status API at `/Safecloud/api/status`.
+
+**Editor Sandbox (Editors plugin v1.1.0):** All editor engines (OnlyOffice, Univer, Fabric.js, CodeMirror) now run inside sandboxed iframes with postMessage-only communication. Untrusted editor code never touches the host page's DOM, cookies, or JS context. Two sandbox modes: opaque origin (default, `sandbox="allow-scripts"` without `allow-same-origin`) and separate origin (configured via `Editors.sandbox.origin` or `Editors.sandbox.port`). `bin/jet.js` starts a second HTTP listener when `Editors.sandbox.port` is configured, serving editor assets from a different origin. New files: `web/sandbox/bridge.html` (sandboxed iframe page), `web/js/sandbox/host.js` (`Q.Editors.Sandbox` class). Sandbox options follow the `Q.extend(serverConfig, instanceOptions)` pattern. Auto-grow resize monitoring via ResizeObserver + setInterval fallback. Clipboard works via `allow="clipboard-read; clipboard-write"` on the iframe. `onlyoffice-integration.js` and other editor libraries removed from host-side script loading (now loaded only inside the bridge).
+
+---
+
 ## 4.5 — Licensed Network, Epoch Proofs & Key Governance
 
 Adds network membership licensing, bootstrap discovery, Drop registration tokens, a RANDAO epoch beacon for Sybil-resistant peering, and gradual key addition with supermajority governance.

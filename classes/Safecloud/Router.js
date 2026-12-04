@@ -406,6 +406,22 @@ Safecloud_Router._weightDrop = function (drop) {
     var available  = Math.max(0, storageGB - usedGB);
 
     var w = stake * reliability * Math.sqrt(available);
+
+    // Priority boost: drops with an active priority contract get higher weight.
+    // This ensures prioritized data is routed to drops that paid for priority,
+    // making their storage more reliable.
+    if (drop._priorityId) {
+        try {
+            var PC = require('./PriorityContract');
+            var contract = PC.verifyProof({ priorityId: drop._priorityId });
+            if (contract) {
+                // Boost proportional to bid: base 2x multiplier + log of bid amount
+                var boost = 2 + Math.log2(1 + (contract.amountWei || 0));
+                w *= boost;
+            }
+        } catch (e) { /* PriorityContract not loaded — no boost */ }
+    }
+
     return Number.isFinite(w) && w > 0 ? w : 0;
 };
 
@@ -709,6 +725,23 @@ Safecloud_Router.selectForPut = function (cids, options) {
             return Bloom.test(d.bloomFilter, cid);
         });
     });
+
+    // Priority capacity check: if this PUT is for a prioritized org, verify
+    // their reservation ceiling hasn't been reached. The data goes onto any
+    // drop with physical room — the reservation just caps how much the org
+    // can store total.
+    var priorityId = options.priorityId || null;
+    if (priorityId) {
+        try {
+            var PC = require('./PriorityContract');
+            var estBytes = (options.chunkSizeBytes || 262144) * cids.length;
+            if (!PC.hasRoom(priorityId, estBytes)) {
+                // Reservation ceiling reached — reject the PUT.
+                // The org must delete data or expand their contract.
+                return Promise.resolve([]);
+            }
+        } catch (e) { /* PriorityContract not loaded */ }
+    }
 
     var selected = Safecloud_Router._weightedRandomSelect(filtered, rf);
     return Promise.resolve(selected);

@@ -15,11 +15,34 @@
  */
 
 var net      = require('net');
+var crypto   = require('crypto');
 var path     = require('path');
 var os       = require('os');
 var fs       = require('fs');
 var Database    = require('../classes/Safecloud/DB/Database');
 var MySQLServer = require('../classes/Safecloud/DB/MySQLServer');
+
+var TEST_PASSWORD = 'Test#Passw0rd!99';
+
+function computeAuthResponse(password, scramble) {
+    var sha1Pass = crypto.createHash('sha1').update(password).digest();
+    var sha1sha1 = crypto.createHash('sha1').update(sha1Pass).digest();
+    var sha1mix  = crypto.createHash('sha1').update(Buffer.concat([scramble, sha1sha1])).digest();
+    var resp     = Buffer.allocUnsafe(20);
+    for (var i = 0; i < 20; i++) resp[i] = sha1Pass[i] ^ sha1mix[i];
+    return resp;
+}
+function extractScramble(payload) {
+    var off = 1;
+    while (off < payload.length && payload[off] !== 0) off++;
+    off++;
+    off += 4;
+    var scramble1 = payload.slice(off, off + 8);
+    off += 8;
+    off += 1 + 2 + 1 + 2 + 2 + 1 + 10;
+    var scramble2 = payload.slice(off, off + 12);
+    return Buffer.concat([scramble1, scramble2]);
+}
 
 // ── Minimal MySQL wire client (identical to mysql_server.test.js) ─────────────
 
@@ -90,13 +113,18 @@ function query(port, sql, cb) {
         while ((pkt = readPacket(buf, off))) {
             off = pkt.next;
             if (state === 'handshake') {
-                var authResp = Buffer.from([
-                    0x00,0x00,0x00,0x00, 0x00,0x00,0x00,0x01, 0x21,
-                    0,0,0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,0,0, 0,0,0,
-                    0x72,0x6f,0x6f,0x74,0x00, 0x00
-                ]);
+                var scramble = extractScramble(pkt.payload);
+                var authToken = computeAuthResponse(TEST_PASSWORD, scramble);
+                var username = Buffer.from('root\0');
                 var caps = 0x00000001|0x00000004|0x00000008|0x00000200|0x00008000|0x00080000;
-                authResp.writeUInt32LE(caps, 0);
+                var capsBuf = Buffer.alloc(4);
+                capsBuf.writeUInt32LE(caps, 0);
+                var maxPkt = Buffer.from([0x00,0x00,0x00,0x01]);
+                var charset = Buffer.from([0x21]);
+                var reserved = Buffer.alloc(23, 0);
+                var authLen = Buffer.from([authToken.length]);
+                var pluginName = Buffer.from('mysql_native_password\0');
+                var authResp = Buffer.concat([capsBuf, maxPkt, charset, reserved, username, authLen, authToken, pluginName]);
                 var hdr = Buffer.alloc(4);
                 hdr[0] = authResp.length & 0xff;
                 hdr[1] = (authResp.length >> 8) & 0xff;
