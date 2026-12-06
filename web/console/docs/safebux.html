@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safebux &amp; Earning — Safecloud Docs</title>
+<meta name="description" content="How Drops earn Safebux by storing and serving encrypted chunks, and how to claim them on-chain via OpenClaiming.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux" class="active">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Safebux &amp; earning</h1>
+  <p class="subtitle">Run a Drop, store chunks for the network, and earn Safebux tokens you can claim on-chain.</p>
+
+  <h2>What Safebux are</h2>
+  <p>Safebux (SBUX) are tokens earned by running a <a href="/Safecloud/docs/drops.html">Drop</a> — a storage node on the Safecloud network. When your Drop stores encrypted chunks for other users and proves it still has them, it accumulates Safebux. These tokens can be claimed on-chain via the OpenClaiming protocol.</p>
+
+  <p>Safebux are the incentive layer. They compensate Drop operators for the disk space and bandwidth they contribute. Without Drops, there's nowhere for encrypted chunks to live. Safebux make running a Drop worth the cost of storage.</p>
+
+  <h2>How earning works</h2>
+  <div class="card">
+    <ol>
+      <li><strong>Store chunks.</strong> Your Drop accepts encrypted chunks from Jets (the local Safecloud servers on users' devices). It writes them to disk and indexes them by CID.</li>
+      <li><strong>Pass challenges.</strong> The Jet periodically sends storage challenges — requests to prove your Drop still holds specific chunks. The Drop responds with a Merkle proof. Challenges that pass accumulate Safebux.</li>
+      <li><strong>Serve chunks.</strong> When a user needs a chunk (for restore, sync, or playback), the Drop serves it. Serving also earns Safebux, weighted by the chunk size.</li>
+    </ol>
+  </div>
+
+  <h2>The Drop Dashboard</h2>
+  <p>The Drop Dashboard (accessible from the Welcome page or at <code>/Safecloud/player/console/drop-panel.html</code>) shows four counters:</p>
+
+  <table>
+    <tr><th>Counter</th><th>What it tracks</th></tr>
+    <tr><td><strong>Stored</strong></td><td>Total encrypted chunks currently held on this Drop, with total byte size.</td></tr>
+    <tr><td><strong>Served</strong></td><td>Chunks delivered to authorized requesters since the Drop started.</td></tr>
+    <tr><td><strong>Claimable</strong></td><td>Safebux accumulated locally but not yet claimed on-chain. This number grows as you pass challenges and serve chunks.</td></tr>
+    <tr><td><strong>Claimed</strong></td><td>Lifetime total of Safebux claimed on-chain via OpenClaiming.</td></tr>
+  </table>
+
+  <h2>Claiming on-chain</h2>
+  <p>When your Claimable balance reaches 100 SBUX, the "Claim Safebux" button becomes active. Claiming sends your accumulated Safebux to your EVM address.</p>
+
+  <h3>How it works</h3>
+  <div class="card">
+    <ol>
+      <li>Click <strong>Claim Safebux</strong> in the Drop Dashboard.</li>
+      <li>The browser constructs a claim using the <a href="https://openclaiming.org">OpenClaiming protocol</a> — a cryptographically signed authorization.</li>
+      <li>The claim is signed with your passkey-derived signing key. No wallet extension or seed phrase is needed — the signing happens via WebAuthn.</li>
+      <li>The signed claim is submitted on-chain, transferring SBUX to your EVM address.</li>
+    </ol>
+  </div>
+
+  <div class="callout">
+    <strong>No wallet required.</strong> Your EVM address is derived from the same WebAuthn passkey you use to authenticate with Safecloud. The Drop Dashboard shows it in the Identity section. Claiming runs entirely in the browser.
+  </div>
+
+  <h2>Micropayment ramping</h2>
+  <p>Chunk delivery payments use a trust-based ramping system to protect both the requester and the Drop from abuse.</p>
+
+  <table>
+    <tr><th>Stage</th><th>Max unpaid chunks</th><th>Description</th></tr>
+    <tr><td>Probe</td><td>1</td><td>First interaction. The requester sends an unsigned payment intent, the Drop serves one chunk. If the chunk verifies (Merkle proof), trust begins.</td></tr>
+    <tr><td>Ramp-up</td><td>3</td><td>A few successful exchanges. The window widens.</td></tr>
+    <tr><td>Steady</td><td>8</td><td>Normal operation. Multiple chunks in flight before settlement.</td></tr>
+    <tr><td>Trusted</td><td>16</td><td>Established relationship. High throughput, infrequent settlement.</td></tr>
+  </table>
+
+  <p>Each stage uses per-drop watermark channels: line 0 is the Jet infrastructure fee, line 1+ is per-Drop payment. Settlement happens after Merkle-verified receipt — the Drop can prove it served the right data, the requester can prove it paid.</p>
+
+  <h2>EVM address</h2>
+  <p>Your Drop's EVM address is shown in the Identity section of the Drop Dashboard. It's derived from your WebAuthn passkey — the same passkey you use to log in to Safecloud remotely. You don't create or manage this address separately. It exists as long as your passkey does.</p>
+
+  <p>The address receives Safebux claims and can interact with the SBUX token contract on supported EVM chains.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/embedding.html">
+      <div class="label">Previous</div>
+      <div class="title">← Embedding</div>
+    </a>
+    <a href="/Safecloud/docs/git-integration.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Git Integration →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Getting Started — Safecloud Docs</title>
+<meta name="description" content="Install Safecloud and make your first encrypted backup in under five minutes.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html" class="active">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started" class="active">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Getting started</h1>
+  <p class="subtitle">Install Safecloud and make your first encrypted backup in under five minutes.</p>
+
+  <h2>Install</h2>
+
+  <h3>macOS</h3>
+  <pre><code>brew install safebots/tap/safecloud
+safecloud-jet start</code></pre>
+  <p>Or download the <code>.dmg</code> from <a href="https://safebots.ai/download">safebots.ai/download</a> and drag Safecloud to Applications.</p>
+
+  <h3>Windows</h3>
+  <p>Download the installer from <a href="https://safebots.ai/download">safebots.ai/download</a>. Run the <code>.msi</code> and follow the prompts. Safecloud starts automatically on login.</p>
+
+  <h3>Linux</h3>
+  <pre><code>curl -fsSL https://safebots.ai/install.sh | sh
+safecloud-jet start</code></pre>
+  <p>Or install from npm:</p>
+  <pre><code>npm install -g safecloud
+safecloud-jet start</code></pre>
+
+  <h3>Docker</h3>
+  <pre><code>docker run -d --name safecloud \
+  -v ~/Documents:/data/Documents \
+  -p 8443:8443 \
+  safebots/safecloud</code></pre>
+
+  <div class="callout">
+    <strong>System requirements.</strong> Any machine with Node.js 18+ and 512 MB of RAM. Safecloud uses about 50 MB at idle; more during large initial backups.
+  </div>
+
+  <h2 id="first-backup">Your first backup</h2>
+
+  <p>Once Safecloud is running, open <code>http://localhost:your-port/Safecloud/</code> in a browser. You'll see the Welcome page with a "Protect your files" banner.</p>
+
+  <h3>1. Set an admin token</h3>
+  <p>The admin token prevents anyone on your network from accessing the control panel. Set one with:</p>
+  <pre><code>safecloud-jet admin-token set &lt;your-token&gt;</code></pre>
+  <p>Or set it in <code>~/.safecloud/config.json</code>:</p>
+  <pre><code>{ "adminToken": "your-secret-token" }</code></pre>
+
+  <h3>2. Add a folder</h3>
+  <p>Click <strong>Control Panel</strong> → <strong>Sync</strong> tab → <strong>+ Add folder</strong>. Pick a folder on your computer. Safecloud will ask which mode to use:</p>
+
+  <table>
+    <tr><th>Mode</th><th>What it does</th><th>Use it for</th></tr>
+    <tr><td><span class="badge badge-backup">Backup</span></td><td>One-way copy to encrypted storage</td><td>Photos, documents, anything you want protected</td></tr>
+    <tr><td><span class="badge badge-sync">Sync</span></td><td>Two-way sync across your devices</td><td>Projects you work on from multiple computers</td></tr>
+    <tr><td><span class="badge badge-collab">Collaborate</span></td><td>Shared with other people</td><td>Team design folders, shared documents</td></tr>
+  </table>
+
+  <p>Start with <span class="badge badge-backup">Backup</span> for your first folder. You can change it later.</p>
+
+  <h3>3. Connect a Drop</h3>
+  <p>Your encrypted chunks need somewhere to live. Options:</p>
+  <ul>
+    <li><strong>Browser Drop</strong> — open the Drop Panel in another browser tab. It uses your browser's storage. Good for testing.</li>
+    <li><strong>Server Drop</strong> — run <code>safecloud-drop start</code> on a server, NAS, or Raspberry Pi. More durable.</li>
+    <li><strong>USB archive</strong> — plug in an external drive and create a <code>.safecloud</code> archive for offline backup.</li>
+  </ul>
+
+  <h3>4. Wait for the first scan</h3>
+  <p>Safecloud scans the folder, chunks and encrypts each file, and pushes chunks to your Drops. The initial backup takes a few minutes for a typical Documents folder (a few GB). After that, only changed chunks are uploaded — usually a matter of seconds.</p>
+
+  <div class="callout">
+    <strong>That's it.</strong> Your files are now encrypted and backed up. The Overview tab shows "Everything backed up" with a green checkmark when the initial sync completes.
+  </div>
+
+  <h2>What to do next</h2>
+  <ul>
+    <li><a href="/Safecloud/docs/backup.html">Set up full-system backup</a> — protect your entire computer like Time Machine</li>
+    <li><a href="/Safecloud/docs/devices.html">Link another device</a> — sync folders across your laptop, desktop, and phone</li>
+    <li><a href="/Safecloud/docs/collaborate.html">Share a folder</a> — invite someone to collaborate with end-to-end encryption</li>
+    <li><a href="/Safecloud/docs/security.html">Understand the encryption</a> — how your keys and data are protected</li>
+  </ul>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/index.html">
+      <div class="label">Previous</div>
+      <div class="title">← Overview</div>
+    </a>
+    <a href="/Safecloud/docs/backup.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Backup →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

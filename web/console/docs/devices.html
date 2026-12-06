@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Devices — Safecloud Docs</title>
+<meta name="description" content="Link devices to your Safecloud identity and keep folders in sync across all of them.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html" class="active">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices" class="active">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Devices</h1>
+  <p class="subtitle">Link multiple devices to your Safecloud identity so they share the same encrypted folders.</p>
+
+  <h2>The device list</h2>
+  <p>Open <strong>Control Panel → Devices</strong> tab. Each entry shows:</p>
+  <table>
+    <tr><th>Field</th><th>Meaning</th></tr>
+    <tr><td><strong>Name</strong></td><td>A label you can rename at any time. The first device is marked "(this device)."</td></tr>
+    <tr><td><strong>OS</strong></td><td>macOS, Windows, Linux, or iOS.</td></tr>
+    <tr><td><strong>Status</strong></td><td><strong>connected</strong> (online and syncing) or <strong>offline</strong> (not currently reachable).</td></tr>
+    <tr><td><strong>Shared folders</strong></td><td>How many folders this device is syncing.</td></tr>
+  </table>
+
+  <h2>Pairing a new device</h2>
+  <p>Click <strong>+ Link a device</strong>. Safecloud shows two options:</p>
+  <div class="card">
+    <h3>QR code</h3>
+    <p>Open Safecloud on the new device, go to Settings → Link, and scan the QR code with the camera. The devices exchange encryption keys directly.</p>
+    <h3>Pairing code</h3>
+    <p>A code like <code>SC-7F3A-9K2D</code> appears on screen. Type it into the new device's setup screen. Both devices must be on the same Jet, or each must know the other's Jet URL.</p>
+  </div>
+  <div class="callout warn">
+    Pairing codes expire after <strong>10 minutes</strong>. If it expires, click "Link a device" again to generate a new one.
+  </div>
+
+  <h2>Renaming a device</h2>
+  <p>Click the <strong>Rename</strong> button next to any device. The name is cosmetic — it helps you tell devices apart in the list and in activity logs. It does not affect sync behavior.</p>
+
+  <h2>"This device"</h2>
+  <p>The first entry in the list is always the device you're currently viewing the control panel from. It's labeled "(this device)" so you can confirm which machine you're managing. If you open the control panel from your phone, your phone becomes "this device."</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/collaborate.html"><div class="label">Previous</div><div class="title">← Collaborate</div></a>
+    <a href="/Safecloud/docs/contacts.html" class="next"><div class="label">Next</div><div class="title">Contacts →</div></a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

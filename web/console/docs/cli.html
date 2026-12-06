@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLI Reference — Safecloud Docs</title>
+<meta name="description" content="Command-line reference for safecloud-jet and safecloud-agent.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html" class="active">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli" class="active">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>CLI reference</h1>
+  <p class="subtitle">Command-line tools for managing Safecloud.</p>
+
+  <h2>safecloud-jet</h2>
+  <p>The local server. Manages encryption, serves the web control panel, coordinates Drops.</p>
+
+  <table>
+    <tr><th>Command</th><th>Description</th></tr>
+    <tr><td><code>safecloud-jet start</code></td><td>Start the Jet server. Opens the web UI port.</td></tr>
+    <tr><td><code>safecloud-jet stop</code></td><td>Stop the running Jet.</td></tr>
+    <tr><td><code>safecloud-jet admin-token set &lt;token&gt;</code></td><td>Set the admin token to protect the control panel.</td></tr>
+    <tr><td><code>safecloud-jet admin-token clear</code></td><td>Remove the admin token (open access on localhost).</td></tr>
+  </table>
+
+  <h2>safecloud-agent</h2>
+  <p>The backup and sync agent. Runs as a separate process from the Jet. Watches folders and pushes encrypted chunks.</p>
+
+  <table>
+    <tr><th>Command</th><th>Description</th></tr>
+    <tr><td><code>start</code></td><td>Start the backup agent with the default mode (selected folders).</td></tr>
+    <tr><td><code>start --mode profile</code></td><td>Back up user profile directories (Desktop, Documents, Downloads, Pictures, Music, Movies/Videos).</td></tr>
+    <tr><td><code>start --mode full</code></td><td>Full system backup. Requires elevated permissions (see <a href="/Safecloud/docs/permissions.html">Permissions</a>).</td></tr>
+    <tr><td><code>stop</code></td><td>Stop the running agent.</td></tr>
+    <tr><td><code>status</code></td><td>Show current sync status, platform, elevation level, and inaccessible paths.</td></tr>
+    <tr><td><code>sync [folder]</code></td><td>Trigger an immediate sync of all folders, or one specific folder.</td></tr>
+    <tr><td><code>add &lt;path&gt;</code></td><td>Add a folder to the sync list.</td></tr>
+    <tr><td><code>remove &lt;id&gt;</code></td><td>Remove a synced folder by its ID.</td></tr>
+    <tr><td><code>permissions</code></td><td>Open OS settings to grant backup access (Full Disk Access on macOS, UAC on Windows).</td></tr>
+    <tr><td><code>install</code></td><td>Install as a system service (launchd on macOS, Windows Service, systemd on Linux).</td></tr>
+    <tr><td><code>duress status</code></td><td>Show duress protection status and keychain format version.</td></tr>
+    <tr><td><code>duress setup</code></td><td>Set up a duress passphrase with a decoy identity.</td></tr>
+    <tr><td><code>duress remove</code></td><td>Remove the duress passphrase.</td></tr>
+    <tr><td><code>duress populate</code></td><td>Populate the decoy identity with plausible files.</td></tr>
+    <tr><td><code>pause</code></td><td>Pause all sync activity.</td></tr>
+    <tr><td><code>resume</code></td><td>Resume sync after a pause.</td></tr>
+  </table>
+
+  <h2>safecloud-archive</h2>
+  <p>Create and manage local archive files.</p>
+  <table>
+    <tr><th>Command</th><th>Description</th></tr>
+    <tr><td><code>create &lt;path&gt;</code></td><td>Create a <code>.safecloud</code> archive at the given path.</td></tr>
+    <tr><td><code>list &lt;path&gt;</code></td><td>List contents of a <code>.safecloud</code> archive.</td></tr>
+    <tr><td><code>restore &lt;path&gt; [dest]</code></td><td>Restore files from an archive.</td></tr>
+  </table>
+
+  <h2>Configuration</h2>
+  <p>All config lives in <code>~/.safecloud/</code>:</p>
+  <table>
+    <tr><th>File</th><th>Purpose</th></tr>
+    <tr><td><code>config.json</code></td><td>Main configuration: folders, bandwidth limits, sync settings.</td></tr>
+    <tr><td><code>keychain.enc</code></td><td>Encrypted identity root key (v1 or v2 format).</td></tr>
+    <tr><td><code>device-cache.enc</code></td><td>Cached identity key so you don't re-enter your passphrase every sync.</td></tr>
+    <tr><td><code>agent.pid</code></td><td>PID file for the running agent process.</td></tr>
+    <tr><td><code>index.db</code></td><td>Local file index database.</td></tr>
+  </table>
+
+  <h2>Environment variables</h2>
+  <table>
+    <tr><th>Variable</th><th>Default</th><th>Description</th></tr>
+    <tr><td><code>SAFECLOUD_PORT</code></td><td>8443</td><td>Jet server port.</td></tr>
+    <tr><td><code>SAFECLOUD_CONFIG</code></td><td><code>~/.safecloud/config.json</code></td><td>Path to config file.</td></tr>
+    <tr><td><code>SAFECLOUD_DATA</code></td><td><code>~/.safecloud/</code></td><td>Data directory for keychain, cache, and index.</td></tr>
+    <tr><td><code>SAFECLOUD_LOG_LEVEL</code></td><td>info</td><td>Logging verbosity: debug, info, warn, error.</td></tr>
+  </table>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/network.html"><div class="label">Previous</div><div class="title">← Network</div></a>
+    <div></div>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

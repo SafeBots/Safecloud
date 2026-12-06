@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Network — Safecloud Docs</title>
+<meta name="description" content="Network modes, licensing, and Drop topology in Safecloud.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network" class="active">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Network</h1>
+  <p class="subtitle">How your Jet connects to Drops and the broader Safecloud network.</p>
+
+  <h2>Network modes</h2>
+  <p>Your Jet operates in one of three modes. Choose based on who you want storing your chunks:</p>
+
+  <table>
+    <tr><th>Mode</th><th>Drops used</th><th>Use it when</th></tr>
+    <tr><td><strong>Private</strong></td><td>Only Drops you explicitly connect</td><td>You run your own Drops (home NAS, a server, browser tabs on your devices). No external storage.</td></tr>
+    <tr><td><strong>Hybrid</strong></td><td>Your Drops + trusted network peers</td><td>You want redundancy beyond your own hardware but want to control who participates.</td></tr>
+    <tr><td><strong>Public</strong></td><td>Any Drop on the Safecloud network</td><td>Maximum redundancy and availability. Drops are untrusted — they only see encrypted bytes.</td></tr>
+  </table>
+
+  <div class="callout">
+    <strong>All modes are end-to-end encrypted.</strong> Even in Public mode, Drops cannot read your data. The mode determines where chunks are physically stored, not who can access their contents.
+  </div>
+
+  <h2>License</h2>
+  <p>A Jet license is a signed token that grants access to network features: maximum number of Drops, storage caps, and optional premium features. Unlicensed Jets work in Private mode with Drops you connect yourself. Register at <a href="https://safecloud.network/register">safecloud.network/register</a>.</p>
+  <p>License details shown in the Network tab: issuer, Jet ID, valid-from/valid-to dates, max Drops, max storage, network ID, and enabled features.</p>
+
+  <h2>Drop list</h2>
+  <p>The Network tab shows all Drops connected to your Jet: their Drop ID (truncated), type (Browser or Server), capacity, and last-seen timestamp. The summary counts Browser Drops, Server Drops, total capacity, and total chunks stored across all Drops.</p>
+
+  <h2>Swarm peers</h2>
+  <p>In Hybrid or Public mode, your Jet discovers other Jets on the network and can relay chunks through them. The swarm peer list shows discovered peers. In Private mode, this list is empty.</p>
+
+  <h2>Embed base URL</h2>
+  <p>The URL other Drops and Jets use to reach your Jet. Defaults to <code>https://localhost:your-port</code>. Set a public URL if you want external Drops to connect to your Jet directly.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/drops.html"><div class="label">Previous</div><div class="title">← Drops</div></a>
+    <a href="/Safecloud/docs/cli.html" class="next"><div class="label">Next</div><div class="title">CLI Reference →</div></a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

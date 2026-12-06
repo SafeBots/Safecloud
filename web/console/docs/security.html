@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How Encryption Works — Safecloud Docs</title>
+<meta name="description" content="How Safecloud encrypts your files, manages keys, and ensures that only you can read your data.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html" class="active">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security" class="active">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>How encryption works</h1>
+  <p class="subtitle">Safecloud uses end-to-end encryption. Your files are encrypted on your device before they leave it. The storage nodes (Drops) hold ciphertext they cannot read. Only your device holds the keys.</p>
+
+  <h2>The two-layer key model</h2>
+  <p>Safecloud's key hierarchy has two layers. Each layer protects a different kind of data, and each requires a separate secret to unlock.</p>
+
+  <div class="card">
+    <h3>Layer 1 — Identity root key</h3>
+    <p>Your identity root key is a 32-byte random value generated when you first set up Safecloud. It unlocks your folder list, device list, settings, and other non-sensitive metadata stored on the Drops.</p>
+    <p>This key is stored in an encrypted file called the <strong>keychain</strong> at <code>~/.safecloud/keychain.enc</code>. The keychain encrypts the identity root key with your master passphrase using <strong>scrypt</strong> key derivation (N=2²⁰, requiring ~256 MB of memory to compute) followed by <strong>AES-256-GCM</strong> authenticated encryption. An attacker who obtains the keychain file still needs your passphrase, and scrypt makes brute-force impractically slow.</p>
+  </div>
+
+  <div class="card">
+    <h3>Layer 2 — Master chunk</h3>
+    <p>Sensitive data (file contents, encryption keys for each folder, sharing credentials) is protected by a second layer. Safecloud derives a <strong>master chunk key</strong> by combining your identity root key with a password using HKDF-SHA256. That key maps deterministically to a CID (content identifier) on the Drops, where the encrypted sensitive manifest lives.</p>
+    <p>Different passwords produce different master chunk keys, different CIDs, and different datasets. This is how <a href="/Safecloud/docs/duress.html">duress protection</a> works — an attacker cannot enumerate which CIDs exist without trying passwords.</p>
+  </div>
+
+  <div class="callout">
+    <strong>Zero-knowledge design.</strong> The Jet (the local server on your machine) handles all encryption and decryption. Drops receive and store encrypted chunks. They never see your plaintext, your keys, or even which files your chunks belong to.
+  </div>
+
+  <h2>Three ways to authenticate</h2>
+  <p>Your identity root key can be recovered from any of three sources. You choose which to use during setup, and you can enable more than one as redundancy.</p>
+
+  <table>
+    <tr><th>Method</th><th>How it works</th><th>Availability</th></tr>
+    <tr>
+      <td><strong>OS Keychain</strong></td>
+      <td>Stored in your operating system's secure storage — Keychain Services on macOS (backed by Secure Enclave on Apple Silicon), Credential Manager on Windows (backed by TPM if present), or libsecret on Linux.</td>
+      <td>Automatic on the device where you set it up. No passphrase needed after first login.</td>
+    </tr>
+    <tr>
+      <td><strong>Safecloud Keychain</strong></td>
+      <td>An encrypted file (<code>keychain.enc</code>) protected by your master passphrase via scrypt + AES-256-GCM. Can be synced across devices.</td>
+      <td>Any device that has the file. Requires the passphrase each time (or until the device cache expires).</td>
+    </tr>
+    <tr>
+      <td><strong>Shamir shares</strong></td>
+      <td>Your identity root key is split into N pieces using Shamir's Secret Sharing. Any K of them reconstruct the key. Each share is encoded as a QR code you can print and store separately.</td>
+      <td>Recovery scenario — if you lose all devices and forget your passphrase. Requires physical possession of K printed shares.</td>
+    </tr>
+  </table>
+
+  <h2>How files are encrypted</h2>
+
+  <h3>Content-defined chunking</h3>
+  <p>Safecloud does not encrypt whole files. Each file is split into variable-size chunks (averaging 64 KB) using content-defined chunking (CDC). The chunk boundaries are determined by the file's content, not by fixed offsets. This means that if you edit one paragraph of a document, only the chunks that overlap that edit change — the rest stay identical.</p>
+  <p>Identical chunks are deduplicated. If two files share the same section of data, only one copy of that chunk is stored. Deduplication happens after encryption because Safecloud uses convergent encryption where appropriate, so identical plaintext produces identical ciphertext for the same user.</p>
+
+  <h3>Per-chunk encryption</h3>
+  <p>Each chunk is encrypted individually with AES-256-GCM. The encryption key is derived from your folder's key material. The 12-byte initialization vector (IV) is randomly generated per chunk. The 16-byte authentication tag ensures that any tampering with the ciphertext is detected on decryption.</p>
+
+  <h2>Device cache</h2>
+  <p>After you authenticate, Safecloud caches your identity root key on the local device so you don't have to re-enter your passphrase every time you sync. The cache is encrypted with a machine-specific key derived from your hostname and username, and it expires after a configurable timeout (default: 24 hours).</p>
+  <p>When the cache expires, Safecloud locks and requires re-authentication. You can adjust the timeout in <strong>Settings → Auto-lock</strong>, or lock manually with the Lock button in the control panel header.</p>
+
+  <h2>SafeBox delegation</h2>
+  <p>When your computer is offline, your files are normally unavailable to other devices. SafeBox delegation solves this by temporarily sharing a scoped key with a SafeBox — a server running inside a trusted execution environment (TEE), such as Intel SGX or ARM TrustZone.</p>
+  <p>The delegation is encrypted using ECDH to the SafeBox's public key (verified through its hardware attestation report), carries an expiry timestamp (default: 24 hours), and can be revoked at any time. The SafeBox can serve your chunks to your other devices while you're away, but the key is confined to the enclave and cannot be extracted by the host operating system.</p>
+
+  <h2>Key fingerprint</h2>
+  <p>Your key fingerprint is the first 8 bytes of the SHA-256 hash of your identity root key, displayed as colon-separated hex (e.g., <code>a3:f7:b2:91:c0:12:de:4f</code>). You can compare fingerprints with another person to verify that you're communicating with the right identity — the same principle as Signal safety numbers.</p>
+  <p>Find your fingerprint in <strong>Settings → Encryption → Key fingerprint</strong>.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/contacts.html">
+      <div class="label">Previous</div>
+      <div class="title">← Contacts</div>
+    </a>
+    <a href="/Safecloud/docs/duress.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Duress protection →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

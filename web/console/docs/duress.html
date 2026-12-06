@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duress Protection — Safecloud Docs</title>
+<meta name="description" content="Set up a duress passphrase that unlocks a decoy identity, so an attacker who coerces your passphrase sees plausible files instead of your real data.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress" class="active">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Duress protection</h1>
+  <p class="subtitle">A second passphrase that unlocks a decoy identity. Under coercion, enter it — the attacker sees a working Safecloud with plausible files and no indication that your real data exists.</p>
+
+  <h2>The problem</h2>
+  <p>Standard encryption protects your data from someone who steals your device. It does not protect you from someone who can force you to reveal your passphrase — a scenario known as a rubber-hose attack. If you are compelled to unlock your computer, the attacker sees everything.</p>
+  <p>Duress protection addresses this. You set up two passphrases: your real one and a duress passphrase. Under coercion, you enter the duress passphrase. Safecloud unlocks normally, showing a complete profile with files, contacts, and history. The attacker has no way to prove that a second passphrase — or a second identity — exists.</p>
+
+  <h2>How it works</h2>
+
+  <h3>The keychain format</h3>
+  <p>Every Safecloud keychain file contains exactly four encrypted slots. Each slot is 60 bytes: a 12-byte initialization vector, a 16-byte AES-GCM authentication tag, and 32 bytes of ciphertext. The four-slot structure is the standard format — having four slots is not evidence of a duress passphrase, because every Safecloud installation has them.</p>
+  <p>When you enter a passphrase, Safecloud derives an encryption key from it using scrypt (the same key derivation used for all keychain operations) and tries to decrypt each of the four slots. AES-GCM tag validation determines which slot, if any, matches. The other three slots either contain a different passphrase's key or are filled with random noise — and encrypted data is indistinguishable from random noise without the correct key.</p>
+
+  <div class="card">
+    <h3>Slot layout</h3>
+    <table>
+      <tr><th>Slot</th><th>Role</th><th>Contents</th></tr>
+      <tr><td>0</td><td>Primary</td><td>Your real identity root key (encrypted with your real passphrase)</td></tr>
+      <tr><td>1</td><td>Duress</td><td>Decoy identity root key (encrypted with your duress passphrase), or random noise if not configured</td></tr>
+      <tr><td>2</td><td>Reserved</td><td>Random noise (reserved for future use)</td></tr>
+      <tr><td>3</td><td>Reserved</td><td>Random noise (reserved for future use)</td></tr>
+    </table>
+    <p style="margin-top:10px;font-size:.85rem;color:var(--text-muted)">All four slots are always the same byte length. An attacker examining the keychain file sees four identical-looking blocks and cannot determine which are real keys and which are noise.</p>
+  </div>
+
+  <h3>Different identities, different data</h3>
+  <p>The real passphrase and the duress passphrase unlock different identity root keys. Each identity root key produces different master chunk keys, which map to different CIDs on the Drops, which point to entirely separate datasets. The duress identity has its own folder list, its own contacts, its own version history. There is no link between the two identities from the Drops' perspective — they look like two unrelated users.</p>
+
+  <h3>Why remote storage matters</h3>
+  <p>Tools like VeraCrypt support hidden volumes on local disks, but they have a weakness: an attacker with physical access to the drive can measure its total size, observe how much space the visible volume uses, and analyze the entropy of the remaining space. If the "free" space has suspiciously high entropy (which encrypted data does), that is evidence of a hidden volume.</p>
+  <p>Safecloud avoids this problem entirely. Your encrypted chunks are stored on remote Drops, not on your local disk. The attacker has your device, but they do not have the Drops. They cannot measure how many chunks exist, compare storage quotas, or run entropy analysis on remote servers they don't control. The only local artifact is the keychain file, and it always has four identical-looking slots regardless of how many are in use.</p>
+
+  <div class="callout">
+    <strong>No duress indicator.</strong> When Safecloud is unlocked with the duress passphrase, there is no visual difference. No icon, no badge, no warning. The control panel looks and behaves identically. The attacker sees a fully functional Safecloud with files syncing, devices connected, and activity logs — just not your real ones.
+  </div>
+
+  <h2>Setting it up</h2>
+
+  <h3>From the web UI</h3>
+  <ol>
+    <li>Open the control panel and go to <strong>Settings</strong>.</li>
+    <li>Scroll to <strong>Duress protection</strong> and click <strong>Set up</strong>.</li>
+    <li>Enter your primary (real) passphrase to verify ownership.</li>
+    <li>Choose a duress passphrase. It must be different from your primary passphrase.</li>
+    <li>Optionally check "Populate decoy with plausible files" to create a realistic-looking Documents folder and a few photos under the decoy identity.</li>
+    <li>Click <strong>Enable duress protection</strong>.</li>
+  </ol>
+
+  <h3>From the command line</h3>
+  <pre><code>safecloud-agent duress setup</code></pre>
+  <p>The CLI will prompt for your primary passphrase, then your duress passphrase with confirmation. After setup, populate the decoy identity:</p>
+  <pre><code>safecloud-agent duress populate</code></pre>
+
+  <h3>Checking status</h3>
+  <pre><code>safecloud-agent duress status</code></pre>
+  <p>This shows the keychain format version and whether a duress slot is configured. It does not reveal the duress passphrase.</p>
+
+  <h2>Populating the decoy identity</h2>
+  <p>An empty Safecloud profile is not convincing. For duress protection to work, the decoy identity needs plausible content — a Documents folder with a few files, some photos, maybe a synced project. The goal is to make it look like a real (if lightly used) Safecloud installation.</p>
+  <p>You can populate the decoy identity two ways:</p>
+  <ul>
+    <li><strong>Automatic</strong> — check the "Populate decoy with plausible files" option during setup. Safecloud creates a small set of generic documents and images.</li>
+    <li><strong>Manual</strong> — unlock Safecloud with your duress passphrase and add folders normally. Use it for a few days to build up realistic activity logs and version history.</li>
+  </ul>
+
+  <div class="callout warn">
+    <strong>Choose your duress passphrase carefully.</strong> It should be a passphrase you can remember under stress and type naturally. It should not resemble your real passphrase — if the attacker sees you hesitate or mistype, that raises suspicion. Practice entering it.
+  </div>
+
+  <h2>Removing duress protection</h2>
+  <p>To remove the duress passphrase, go to <strong>Settings → Duress protection → Remove</strong> and enter your primary passphrase. This replaces slot 1 with random noise, reverting the keychain to its default state. The decoy data on the Drops is not deleted — it simply becomes inaccessible (no key maps to its CIDs).</p>
+  <p>From the CLI:</p>
+  <pre><code>safecloud-agent duress remove</code></pre>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/security.html">
+      <div class="label">Previous</div>
+      <div class="title">← How encryption works</div>
+    </a>
+    <a href="/Safecloud/docs/permissions.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Permissions →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

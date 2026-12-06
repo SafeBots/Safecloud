@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Git Integration — Safecloud Docs</title>
+<meta name="description" content="Clone Safecloud backup history as a git repo, browse diffs, and use standard git tools on your encrypted backup timeline.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration" class="active">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Git integration</h1>
+  <p class="subtitle">Use standard git tools to browse, diff, and cherry-pick from your encrypted backup history.</p>
+
+  <h2>What this gives you</h2>
+  <p>Safecloud records every backup snapshot as a point in time. The <a href="/Safecloud/docs/history.html">History tab</a> in the control panel shows this timeline visually. Git integration exposes the same timeline as a git repository, so you can use any tool that speaks git — <code>git log</code>, <code>git diff</code>, <code>gitk</code>, VS Code's git panel, GitHub Desktop — to navigate your backup history.</p>
+
+  <h2>Cloning a backup timeline</h2>
+  <pre><code>git clone safecloud://Documents</code></pre>
+  <p>This creates a local git repo where each backup snapshot is a commit. The commit message is the same description shown in the History tab (e.g., "report.docx updated", "23 new photos backed up"). The commit timestamp matches the snapshot time.</p>
+
+  <p>The clone is read-only. You can browse it, diff it, and check out old versions, but you can't push changes back — the backup timeline is managed by the Safecloud agent, not by git.</p>
+
+  <h2>The safecloud:// URL scheme</h2>
+  <table>
+    <tr><th>URL</th><th>What it points to</th></tr>
+    <tr><td><code>safecloud://Documents</code></td><td>Your local Documents folder's backup history</td></tr>
+    <tr><td><code>safecloud://Projects</code></td><td>Your local Projects folder's backup history</td></tr>
+    <tr><td><code>safecloud://alice/photos</code></td><td>A shared folder from another user (uses publisherId/streamName)</td></tr>
+  </table>
+
+  <p>Relative URLs (no slash prefix) refer to your own folders. Extended URLs with a username prefix refer to shared content — you need the appropriate access level to clone them.</p>
+
+  <h2>How it works</h2>
+  <div class="card">
+    <p>The <code>git-remote-safecloud</code> helper (installed alongside Safecloud in your PATH) is a <a href="https://git-scm.com/docs/gitremote-helpers">git remote helper</a>. When git encounters a <code>safecloud://</code> URL, it invokes this helper.</p>
+    <p>Internally, <strong>GitView.js</strong> translates Safecloud's backup data structures into git objects:</p>
+    <ul>
+      <li><strong>Snapshots → Commits.</strong> Each backup snapshot becomes a git commit with the snapshot's timestamp and description.</li>
+      <li><strong>File manifests → Trees.</strong> The manifest (list of files and their chunk CIDs) becomes a git tree object.</li>
+      <li><strong>Chunk data → Blobs.</strong> File contents are reassembled from their encrypted chunks, decrypted, and presented as git blob objects.</li>
+    </ul>
+    <p>Decryption happens locally on your machine. The git remote helper connects to your running Jet, which holds the keys. No plaintext leaves your device.</p>
+  </div>
+
+  <h2>Two git remote helpers</h2>
+  <p>Safecloud ships two helpers that both use the <code>safecloud://</code> scheme:</p>
+
+  <table>
+    <tr><th>Helper</th><th>Purpose</th><th>Direction</th></tr>
+    <tr><td><strong>Backup history</strong></td><td>Clone your backup timeline as a git repo</td><td>Read-only (fetch/clone)</td></tr>
+    <tr><td><strong>Encrypted hosting</strong></td><td>Host regular git repos with encryption on Drops</td><td>Read-write (push/pull)</td></tr>
+  </table>
+
+  <p>The backup history helper presents your file backups as a linear commit history. The encrypted hosting helper lets you use Safecloud as a git remote for actual development repos — the repo is stored encrypted on Drops, and push/pull decrypt locally.</p>
+
+  <h2>Use cases</h2>
+  <ul>
+    <li><strong>Diff two points in time.</strong> <code>git diff HEAD~5 HEAD -- budget.xlsx</code> shows what changed in a spreadsheet over the last five snapshots.</li>
+    <li><strong>Find when a file changed.</strong> <code>git log --follow -- report.docx</code> shows every snapshot that touched a specific file.</li>
+    <li><strong>Recover a deleted file.</strong> <code>git show HEAD~10:old-draft.docx > recovered.docx</code> extracts a file that was deleted ten snapshots ago.</li>
+    <li><strong>Browse graphically.</strong> Run <code>gitk --all</code> or open the repo in VS Code to visually navigate the timeline.</li>
+  </ul>
+
+  <div class="callout">
+    <strong>Same data, different interface.</strong> The History tab in the control panel and <code>git clone safecloud://</code> show the same backup history. The control panel is easier for quick browsing; git is more powerful for diffs, searches, and scripted recovery.
+  </div>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/safebux.html">
+      <div class="label">Previous</div>
+      <div class="title">← Safebux</div>
+    </a>
+    <a href="/Safecloud/docs/cli.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">CLI reference →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

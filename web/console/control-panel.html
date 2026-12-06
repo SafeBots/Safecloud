@@ -295,6 +295,10 @@ body{
 .create-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .create-form .field{margin-bottom:0}
 
+/* ── Help links ──────────────────────────────────────── */
+.help-link{font-size:.78rem;color:var(--accent,#3b82f6);opacity:.7;transition:opacity .15s;text-decoration:none;white-space:nowrap}
+.help-link:hover{opacity:1;text-decoration:underline}
+
 /* ── Settings section cards ──────────────────────────── */
 .settings-section{margin-bottom:20px}
 .settings-section .sec-title{font-size:.95rem;margin-bottom:10px}
@@ -340,6 +344,7 @@ body{
   <button class="tab" data-tab="history"><span>History</span></button>
   <button class="tab" data-tab="network"><span data-q-text="console.nav.network">Network</span></button>
   <button class="tab" data-tab="settings"><span data-q-text="console.nav.settings">Settings</span></button>
+  <button class="tab" data-tab="help"><span>Help</span></button>
 </nav>
 
 <!-- ═══════════════════════════════════════════════ OVERVIEW PANEL -->
@@ -390,6 +395,7 @@ body{
 
   <div class="sec-hdr" style="margin-top:16px">
     <div class="sec-title">Recent activity</div>
+    <a href="/Safecloud/docs/index.html" target="_blank" class="help-link">? Help</a>
   </div>
   <div class="card">
     <div class="feed" id="activityFeed">
@@ -404,6 +410,7 @@ body{
 <div class="panel" id="p-files">
   <div class="sec-hdr">
     <div class="sec-title" data-q-text="console.files.title">File Browser</div>
+    <a href="/Safecloud/docs/file-browser.html" target="_blank" class="help-link">? Help</a>
   </div>
   <div class="card" style="text-align:center;padding:40px 20px">
     <div style="font-size:3rem;margin-bottom:12px">📁</div>
@@ -417,8 +424,43 @@ body{
 
 <!-- ═══════════════════════════════════════════════ SYNC PANEL -->
 <div class="panel" id="p-sync">
+
+  <!-- Protection status bar -->
+  <div class="card" id="protectionBar" style="margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:200px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span id="protectIcon">🛡️</span>
+        <span style="font-weight:600;font-size:.9rem" id="protectLabel">Protection: checking...</span>
+      </div>
+      <div style="height:4px;border-radius:2px;background:var(--surface-border);overflow:hidden">
+        <div id="protectBar" style="height:100%;border-radius:2px;background:var(--success);width:0%;transition:width .5s"></div>
+      </div>
+      <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px" id="protectDetail"></div>
+    </div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-sm" id="modeSelected" onclick="setBackupMode('selected')" style="font-size:.78rem">📁 Selected</button>
+      <button class="btn btn-sm" id="modeProfile" onclick="setBackupMode('profile')" style="font-size:.78rem">👤 Profile</button>
+      <button class="btn btn-sm" id="modeFullSystem" onclick="setBackupMode('full')" style="font-size:.78rem">💻 Full System</button>
+    </div>
+  </div>
+
+  <!-- Permission walkthrough (hidden unless needed) -->
+  <div class="card" id="permWalkthrough" style="display:none;margin-bottom:16px;border-color:var(--warning)">
+    <div style="display:flex;align-items:flex-start;gap:12px">
+      <span style="font-size:1.5rem;flex-shrink:0">⚠️</span>
+      <div style="flex:1">
+        <div style="font-weight:600;margin-bottom:4px" id="permTitle">Additional permissions needed</div>
+        <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:8px" id="permDesc"></div>
+        <div id="permSteps" style="font-size:.85rem"></div>
+        <button class="btn btn-primary btn-sm" style="margin-top:8px" id="permOpenBtn" onclick="openPermSettings()">Open Settings</button>
+        <a href="/Safecloud/docs/permissions.html" target="_blank" style="margin-left:12px;font-size:.82rem">Learn more</a>
+      </div>
+    </div>
+  </div>
+
   <div class="sec-hdr">
     <div class="sec-title">Folders</div>
+    <a href="/Safecloud/docs/backup.html" target="_blank" class="help-link">? Help</a>
     <button class="btn btn-primary btn-sm" onclick="addFolder()">+ Add folder</button>
   </div>
   <div class="card" id="folderList">
@@ -479,6 +521,7 @@ body{
 <div class="panel" id="p-archives">
   <div class="sec-hdr">
     <div class="sec-title" data-q-text="console.archives.title">Archives</div>
+    <a href="/Safecloud/docs/archives.html" target="_blank" class="help-link">? Help</a>
   </div>
 
   <div id="volumeStatus"></div>
@@ -515,6 +558,7 @@ body{
 <div class="panel" id="p-devices">
   <div class="sec-hdr">
     <div class="sec-title">Linked Devices</div>
+    <a href="/Safecloud/docs/devices.html" target="_blank" class="help-link">? Help</a>
     <button class="btn btn-primary btn-sm" onclick="showLinkDevice()">+ Link a device</button>
   </div>
   <div class="card" id="deviceList">
@@ -544,6 +588,7 @@ body{
 <div class="panel" id="p-contacts">
   <div class="sec-hdr">
     <div class="sec-title">Contacts</div>
+    <a href="/Safecloud/docs/contacts.html" target="_blank" class="help-link">? Help</a>
     <button class="btn btn-primary btn-sm" onclick="inviteContact()">+ Invite</button>
   </div>
 
@@ -596,6 +641,7 @@ body{
 <div class="panel" id="p-history">
   <div class="sec-hdr">
     <div class="sec-title">Version History</div>
+    <a href="/Safecloud/docs/history.html" target="_blank" class="help-link">? Help</a>
     <div style="display:flex;gap:8px">
       <select id="historyFolder" onchange="loadHistory(this.value)" style="font-size:.82rem">
         <option value="">All folders</option>
@@ -628,6 +674,7 @@ body{
   <!-- License status -->
   <div class="sec-hdr">
     <div class="sec-title" data-q-text="console.network.licenseTitle">License</div>
+    <a href="/Safecloud/docs/network.html" target="_blank" class="help-link">? Help</a>
   </div>
   <div class="card" id="licenseCard">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
@@ -745,6 +792,14 @@ body{
 <!-- ═══════════════════════════════════════════════ SETTINGS PANEL -->
 <div class="panel" id="p-settings">
 
+  <div style="text-align:right;margin-bottom:8px">
+    <a href="/Safecloud/docs/getting-started.html" target="_blank" class="help-link">? Getting started</a>
+    &nbsp;·&nbsp;
+    <a href="/Safecloud/docs/security.html" target="_blank" class="help-link">? Security</a>
+    &nbsp;·&nbsp;
+    <a href="/Safecloud/docs/troubleshooting.html" target="_blank" class="help-link">? Troubleshooting</a>
+  </div>
+
   <div class="settings-section">
     <div class="sec-title" data-q-text="settings.general.title">General</div>
     <div class="card">
@@ -790,7 +845,7 @@ body{
   </div>
 
   <div class="settings-section">
-    <div class="sec-title" data-q-text="settings.encryption.title">Encryption</div>
+    <div class="sec-title" data-q-text="settings.encryption.title">Encryption</div> <a href="/Safecloud/docs/security.html" target="_blank" class="help-link">? Learn more</a>
     <div class="card">
       <div class="field">
         <label data-q-text="settings.encryption.keyFingerprint">Key fingerprint</label>
@@ -799,6 +854,54 @@ body{
       <div class="field">
         <label data-q-text="settings.encryption.buildHash">Build hash</label>
         <input type="text" id="setBuildHash" readonly style="font-family:monospace;font-size:.78rem">
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="sec-title">Duress protection</div>
+    <div class="card">
+      <p style="font-size:.85rem;color:var(--text-muted);margin-bottom:12px">
+        Set a second passphrase that unlocks a decoy identity with plausible files.
+        Under coercion, enter the duress passphrase — the attacker sees a working
+        Safecloud with no indication that another identity exists. Your real data
+        stays on the Drops, inaccessible without the real passphrase.
+        <a href="/Safecloud/docs/duress.html" target="_blank" style="font-size:.82rem">Learn more</a>
+      </p>
+      <div id="duressStatus">
+        <div id="duressNotConfigured">
+          <span style="color:var(--text-muted);font-size:.85rem">Not configured</span>
+          <button class="btn btn-primary btn-sm" style="margin-left:12px" onclick="showDuressSetup()">Set up</button>
+        </div>
+        <div id="duressConfigured" style="display:none">
+          <span style="font-size:.85rem"><span style="color:var(--success)">&#x2713;</span> Duress passphrase active</span>
+          <button class="btn btn-sm" style="margin-left:12px" onclick="showDuressSetup()">Change</button>
+          <button class="btn btn-danger btn-sm" style="margin-left:4px" onclick="removeDuress()">Remove</button>
+        </div>
+      </div>
+      <!-- Setup form (hidden by default) -->
+      <div id="duressSetupForm" style="display:none;margin-top:14px;padding-top:14px;border-top:1px solid var(--surface-border)">
+        <div class="field" style="margin-bottom:10px">
+          <label>Primary passphrase (verify)</label>
+          <input type="password" id="duressRealPass" placeholder="Your current passphrase">
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>Duress passphrase</label>
+          <input type="password" id="duressNewPass" placeholder="Passphrase for decoy identity">
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label>Confirm duress passphrase</label>
+          <input type="password" id="duressConfirmPass" placeholder="Confirm">
+        </div>
+        <div style="margin-bottom:10px">
+          <label style="font-size:.82rem;cursor:pointer">
+            <input type="checkbox" id="duressAutoDecoy" checked>
+            Populate decoy with plausible files (Documents, a few photos)
+          </label>
+        </div>
+        <div id="duressError" style="display:none;color:var(--danger);font-size:.82rem;margin-bottom:8px"></div>
+        <button class="btn btn-primary btn-sm" onclick="saveDuress()">Enable duress protection</button>
+        <button class="btn btn-sm" onclick="hideDuressSetup()">Cancel</button>
       </div>
     </div>
   </div>
@@ -846,6 +949,11 @@ body{
       </div>
     </div>
   </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ HELP PANEL -->
+<div class="panel" id="p-help">
+  <iframe id="helpFrame" src="" style="width:100%;border:none;border-radius:var(--radius);min-height:calc(100vh - 160px)" loading="lazy"></iframe>
 </div>
 
 <!-- ═══════════════════════════════════════════════ RESTORE MODAL -->
@@ -976,6 +1084,13 @@ for (var ti = 0; ti < tabs.length; ti++) {
     var panels = document.querySelectorAll('.panel');
     for (var k = 0; k < panels.length; k++) {
       panels[k].classList.toggle('active', panels[k].id === 'p-' + target);
+    }
+    // Load docs iframe on first Help tab click
+    if (target === 'help') {
+      var hf = document.getElementById('helpFrame');
+      if (hf && !hf.src.includes('docs/')) {
+        hf.src = '/Safecloud/docs/index.html';
+      }
     }
   });
 }
@@ -1364,6 +1479,78 @@ function _timeAgo(ts) {
   return Math.floor(sec / 86400) + 'd ago';
 }
 
+/* ── Protection status + backup mode ─────────────────── */
+function _loadProtection() {
+  ap('/api/agent/status').then(function (r) {
+    if (!r) return;
+    var bar = document.getElementById('protectBar');
+    var label = document.getElementById('protectLabel');
+    var detail = document.getElementById('protectDetail');
+    var icon = document.getElementById('protectIcon');
+
+    var pct = r.protectionPct || 0;
+    if (bar) bar.style.width = pct + '%';
+    if (pct >= 100) {
+      if (label) label.textContent = 'Fully protected';
+      if (icon) icon.textContent = '✅';
+      if (bar) bar.style.background = 'var(--success)';
+    } else if (pct > 0) {
+      if (label) label.textContent = pct + '% protected';
+      if (icon) icon.textContent = '🛡️';
+      if (bar) bar.style.background = 'var(--warning)';
+    } else {
+      if (label) label.textContent = 'Not protected';
+      if (icon) icon.textContent = '⚠️';
+      if (bar) bar.style.background = 'var(--danger)';
+    }
+
+    if (detail) {
+      detail.textContent = (r.protectedFolders || 0) + ' of ' + (r.totalFolders || 0) + ' folders accessible' +
+        (r.inaccessibleCount ? ' • ' + r.inaccessibleCount + ' paths blocked' : '');
+    }
+
+    // Highlight active mode
+    var modes = ['modeSelected', 'modeProfile', 'modeFullSystem'];
+    var activeMode = r.mode || 'selected';
+    modes.forEach(function (id) {
+      var btn = document.getElementById(id);
+      if (btn) btn.style.opacity = id.toLowerCase().indexOf(activeMode) !== -1 ? '1' : '.5';
+    });
+    document.getElementById('modeSelected').style.opacity = activeMode === 'selected' ? '1' : '.5';
+    document.getElementById('modeProfile').style.opacity = activeMode === 'profile' ? '1' : '.5';
+    document.getElementById('modeFullSystem').style.opacity = activeMode === 'full' ? '1' : '.5';
+
+    // Show permission walkthrough if needed
+    if (r.permissionNeeded) {
+      var wt = document.getElementById('permWalkthrough');
+      if (wt) wt.style.display = '';
+      var pd = document.getElementById('permDesc');
+      if (pd) pd.textContent = r.permissionDesc || 'Grant additional access to protect all selected files.';
+      var ps = document.getElementById('permSteps');
+      if (ps && r.permissionSteps) {
+        var shtml = '';
+        r.permissionSteps.forEach(function (step, i) {
+          shtml += '<div style="margin-bottom:4px">' + (i+1) + '. ' + _esc(step) + '</div>';
+        });
+        ps.innerHTML = shtml;
+      }
+    }
+  }).catch(function () {
+    // Agent not running — show default
+    var label = document.getElementById('protectLabel');
+    if (label) label.textContent = 'Agent not running';
+    var detail = document.getElementById('protectDetail');
+    if (detail) detail.textContent = 'Start the backup agent: safecloud-agent start';
+  });
+}
+
+window.setBackupMode = function (mode) {
+  ap('/api/agent/mode', 'POST', { mode: mode }).then(_loadProtection);
+};
+window.openPermSettings = function () {
+  ap('/api/agent/open-settings', 'POST');
+};
+
 /* ── Contacts panel ─────────────────────────────────── */
 function _loadContacts() {
   ap('/api/contacts').then(function (r) {
@@ -1596,15 +1783,92 @@ window.refreshLicense = function () {
   });
 };
 
+/* ── Duress protection ────────────────────────────── */
+function _loadDuressStatus() {
+  ap('/api/duress/status').then(function (r) {
+    if (!r) return;
+    var nc = document.getElementById('duressNotConfigured');
+    var c  = document.getElementById('duressConfigured');
+    if (r.configured) {
+      if (nc) nc.style.display = 'none';
+      if (c)  c.style.display = '';
+    } else {
+      if (nc) nc.style.display = '';
+      if (c)  c.style.display = 'none';
+    }
+  }).catch(function () {});
+}
+window.showDuressSetup = function () {
+  var f = document.getElementById('duressSetupForm');
+  if (f) f.style.display = '';
+};
+window.hideDuressSetup = function () {
+  var f = document.getElementById('duressSetupForm');
+  if (f) f.style.display = 'none';
+  document.getElementById('duressError').style.display = 'none';
+};
+window.saveDuress = function () {
+  var real    = document.getElementById('duressRealPass').value;
+  var duress  = document.getElementById('duressNewPass').value;
+  var confirm = document.getElementById('duressConfirmPass').value;
+  var autoDecoy = document.getElementById('duressAutoDecoy').checked;
+  var errEl = document.getElementById('duressError');
+
+  if (!real || !duress) {
+    errEl.textContent = 'Both passphrases are required.';
+    errEl.style.display = '';
+    return;
+  }
+  if (duress !== confirm) {
+    errEl.textContent = 'Duress passphrases do not match.';
+    errEl.style.display = '';
+    return;
+  }
+  if (real === duress) {
+    errEl.textContent = 'Duress passphrase must differ from the primary passphrase.';
+    errEl.style.display = '';
+    return;
+  }
+  errEl.style.display = 'none';
+  ap('/api/duress/setup', 'POST', {
+    primaryPassphrase: real,
+    duressPassphrase: duress,
+    populateDecoy: autoDecoy
+  }).then(function (r) {
+    if (r && r.error) {
+      errEl.textContent = r.error;
+      errEl.style.display = '';
+      return;
+    }
+    hideDuressSetup();
+    _loadDuressStatus();
+    document.getElementById('duressRealPass').value = '';
+    document.getElementById('duressNewPass').value = '';
+    document.getElementById('duressConfirmPass').value = '';
+  }).catch(function (e) {
+    errEl.textContent = 'Setup failed: ' + (e.message || 'unknown error');
+    errEl.style.display = '';
+  });
+};
+window.removeDuress = function () {
+  var pass = prompt('Enter your primary passphrase to remove duress protection:');
+  if (!pass) return;
+  ap('/api/duress/remove', 'POST', { primaryPassphrase: pass }).then(function () {
+    _loadDuressStatus();
+  });
+};
+
 /* ── Init ─────────────────────────────────────────── */
 _loadStatus();
 _loadFolders();
+_loadProtection();
 _loadArchives();
 _loadDevices();
 _loadVolumes();
 _loadContacts();
 _loadHistory();
 _loadNetworkInfo();
+_loadDuressStatus();
 
 // Refresh every 30s
 setInterval(function () { _loadStatus(); _loadFolders(); _loadNetworkInfo(); }, 30000);

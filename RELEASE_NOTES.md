@@ -1,5 +1,33 @@
 # Safecloud Release Notes
 
+## 4.8 — Duress Protection, Permissions, Documentation Portal
+
+Adds plausible-deniability keychain (v2 format with 4 fixed-size slots), cross-platform permissions detection, and a 30-page built-in documentation portal.
+
+**DuressKeychain.js:** Keychain v2 format stores up to 4 identity root keys in fixed-size encrypted slots. Unused slots are random noise, indistinguishable from encrypted data. The attacker sees 4 slots in every Safecloud keychain because that's the format — they can't tell which are real. Data lives on remote Drops, so there are no local volume sizes to compare (stronger than VeraCrypt hidden volumes). 45 unit tests.
+
+**Permissions.js:** Cross-platform permissions detection. macOS: probes ~/Library/Mail, Messages, Safari for Full Disk Access detection, with deep-link URL to System Settings. Windows: checks SeBackupPrivilege and admin status. Linux: checks capabilities via getpcaps. Protection status bar in Sync tab shows percentage with Selected/Profile/Full System mode selector.
+
+**Agent.js _fullScan() fix:** `fs.existsSync()` returns false for both deleted AND permission-denied files. Fixed by using `fs.accessSync()` with error classification: EACCES → permission_denied, EBUSY → file_locked, EIO/ENXIO/ESTALE → volume_disconnected, ENOENT → deleted. Inaccessible paths tracked in a set; children never treated as deleted.
+
+**safecloud-agent.js:** Added `permissions`, `install`, `--mode`, and `duress` subcommands. Service installation generates launchd plist (macOS), sc create (Windows), or systemd unit with capabilities (Linux).
+
+**Documentation portal:** 30 HTML pages at web/console/docs/, served from the Help tab in the control panel. Covers all features, security, infrastructure, CLI, and troubleshooting. Contextual "? Help" links in every tab.
+
+## 4.7 — Mirror Registry, Digest Pinning & Governance Gates
+
+Extends the container registry (4.4) with pull-through mirroring, digest enforcement, and governance-gated pulls for Safebox Infrastructure integration.
+
+**Mirror mode:** `ContainerRegistry` accepts an `upstream` URL. On a pull miss, it fetches the manifest and layers from the upstream registry (DockerHub, GHCR, or any OCI-compliant registry), encrypts them via the existing CDC + HKDF + AES-256-GCM pipeline, stores them on the Drop mesh, and serves locally going forward. First pull touches the upstream; every subsequent pull comes from encrypted local/mesh storage. DockerHub token auth and CDN redirects handled transparently.
+
+**Digest enforcement:** `requireDigest: true` rejects tag-only pulls with a 400, requiring `@sha256:...` on every pull. Combined with the governance verifier, this ensures a Safebox only runs images that were explicitly approved by digest.
+
+**Governance verifier:** `governanceVerifier(repoName, digest) → bool` callback. Integrates with the Infrastructure repo's M-of-N proposal system. Pulls are refused with 403 unless the org has approved that specific image digest through a governance vote.
+
+**Lazy layer fetch:** Mirrored layers are fetched on demand. The manifest is served immediately (so `docker pull` starts), and each layer blob is fetched from upstream on first `GET`, encrypted, stored, then served. Duplicate fetches are coalesced via per-digest locks.
+
+**Existing features (4.4–4.6) unchanged:** OCI v2 API, CDC deduplication, encrypted layer storage, SharedFolder access control, tag version history, offline pull from cache, P2P distribution, MySQL wire protocol with ACID transactions.
+
 ## 2.0 — Foundation
 
 The initial documentation release. Establishes the core architecture: encrypted chunk storage on Drops, routing through Jets, HLS video streaming via service worker, micropayments via ERC-20 tokens with EIP-712 signatures, identity via hash-chained keychains with dual-threshold recovery.

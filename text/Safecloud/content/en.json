@@ -635,5 +635,28 @@
             "claimedLabel": "Claimed",
             "claimedExplain": "Lifetime on-chain claims via OpenClaiming"
         }
+    },
+    "help": {
+        "title": "Help",
+        "description": "Documentation and guides for using Safecloud."
+    },
+    "duress": {
+        "title": "Duress protection",
+        "description": "Set a second passphrase that unlocks a decoy identity with plausible files. Under coercion, enter the duress passphrase to show a working Safecloud with no sign another identity exists.",
+        "notConfigured": "Not configured",
+        "configured": "Duress passphrase active",
+        "setup": "Set up",
+        "change": "Change",
+        "remove": "Remove",
+        "primaryLabel": "Primary passphrase (verify)",
+        "duressLabel": "Duress passphrase",
+        "confirmLabel": "Confirm duress passphrase",
+        "autoDecoy": "Populate decoy with plausible files (Documents, a few photos)",
+        "enable": "Enable duress protection",
+        "cancel": "Cancel",
+        "errBothRequired": "Both passphrases are required.",
+        "errMismatch": "Duress passphrases do not match.",
+        "errSamePass": "Duress passphrase must differ from the primary passphrase.",
+        "removeConfirm": "Enter your primary passphrase to remove duress protection:"
     }
 }

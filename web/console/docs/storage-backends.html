@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storage Backends — Safecloud Docs</title>
+<meta name="description" content="Where encrypted chunks physically live — Filesystem, S3, WebDAV, Rclone, Filecoin, Arweave, and local archives.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends" class="active">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Storage backends</h1>
+  <p class="subtitle">Where encrypted chunks physically live. Drops are the default, but Safecloud can store chunks on any supported backend.</p>
+
+  <h2>How backends work</h2>
+  <p>When Safecloud encrypts and chunks a file, those chunks need to be stored somewhere durable. A <strong>storage backend</strong> is the layer that handles the actual read/write of chunk data. The Jet talks to backends through a uniform interface — put a chunk by CID, get a chunk by CID, delete a chunk — so all backends behave identically from the user's perspective.</p>
+
+  <p>Chunks are always encrypted before they reach any backend. The backend stores ciphertext and returns ciphertext. It never sees plaintext regardless of which backend you choose.</p>
+
+  <h2>Available backends</h2>
+
+  <div class="card">
+    <h3>Filesystem</h3>
+    <p>Chunks stored as individual files on the local disk, organized in a content-addressed directory tree (first two hex characters of the CID as the directory name). This is the default backend for server Drops and the simplest to set up — it works on any machine with a writable directory.</p>
+    <pre><code>// config.json
+"storage": { "backend": "filesystem", "path": "/data/safecloud-chunks" }</code></pre>
+  </div>
+
+  <div class="card">
+    <h3>S3</h3>
+    <p>Store chunks in Amazon S3 or any S3-compatible object store: MinIO, Backblaze B2, Wasabi, DigitalOcean Spaces, Cloudflare R2. Each chunk is an object keyed by its CID. S3 provides high durability (11 nines for AWS S3) and works well for durable off-site backup when you don't want to manage your own disk.</p>
+    <pre><code>// config.json
+"storage": {
+  "backend": "s3",
+  "bucket": "my-safecloud-chunks",
+  "region": "us-east-1",
+  "accessKeyId": "AKIA...",
+  "secretAccessKey": "..."
+}</code></pre>
+    <div class="callout">
+      <strong>S3-compatible services.</strong> Set the <code>endpoint</code> field to point at a non-AWS S3 endpoint: <code>"endpoint": "https://s3.us-west-002.backblazeb2.com"</code> for Backblaze B2, <code>"endpoint": "http://localhost:9000"</code> for MinIO.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>WebDAV</h3>
+    <p>Store chunks on any server that speaks WebDAV: Nextcloud, ownCloud, Synology NAS, or a plain Apache/Nginx with mod_dav. Useful for NAS devices on a home network that already expose WebDAV.</p>
+    <pre><code>// config.json
+"storage": {
+  "backend": "webdav",
+  "url": "https://nas.local/remote.php/dav/files/user/safecloud/",
+  "username": "user",
+  "password": "..."
+}</code></pre>
+  </div>
+
+  <div class="card">
+    <h3>Rclone</h3>
+    <p>Use <a href="https://rclone.org">rclone</a> as a backend to access 40+ cloud storage providers: Google Drive, Dropbox, OneDrive, Box, pCloud, Mega, and many others. Safecloud calls rclone commands to read and write chunks. You configure the remote in rclone's own config file, then point Safecloud at the remote name.</p>
+    <pre><code>// config.json
+"storage": {
+  "backend": "rclone",
+  "remote": "gdrive:safecloud-chunks"
+}</code></pre>
+    <p>This requires rclone to be installed and configured on the machine running the Drop.</p>
+  </div>
+
+  <div class="card">
+    <h3>Filecoin</h3>
+    <p>Store chunks on the <a href="https://filecoin.io">Filecoin</a> decentralized storage network. Filecoin storage providers offer cryptographic proofs of storage — they must continuously prove they still hold your data or lose their collateral. Good for long-term archival where you want mathematical certainty that the data persists.</p>
+    <pre><code>// config.json
+"storage": {
+  "backend": "filecoin",
+  "gateway": "https://api.node.glif.io",
+  "wallet": "f1..."
+}</code></pre>
+    <div class="callout warn">
+      <strong>Storage deals take time.</strong> Filecoin storage deals are not instant — they go through a proposal, acceptance, and sealing process that can take hours. Filecoin works best as a secondary backend for archival, not as the primary backend for active sync.
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Arweave</h3>
+    <p>Permanent storage on <a href="https://arweave.org">Arweave</a>'s permaweb. Each chunk is stored once and available forever — Arweave's endowment model pays for perpetual storage upfront. Good for data you never want to lose and never plan to delete: legal records, certificates, published content.</p>
+    <pre><code>// config.json
+"storage": {
+  "backend": "arweave",
+  "wallet": "/path/to/arweave-keyfile.json"
+}</code></pre>
+    <p>Arweave storage is write-once. Chunks uploaded to Arweave cannot be deleted. Use it only for data you intend to keep permanently.</p>
+  </div>
+
+  <h2>Local archives</h2>
+  <p>In addition to network-attached backends, Safecloud supports <a href="/Safecloud/docs/archives.html">local archives</a> — self-contained <code>.safecloud</code> files on USB drives or NAS. Archives are created and browsed from the Archives tab in the control panel. They use the Filesystem backend internally but are packaged as a single portable file.</p>
+
+  <h2>Configuring per folder</h2>
+  <p>You can set a different storage backend for each synced folder. In the Sync tab, expand a folder and look for the "Storage" section. You can direct one folder's chunks to S3 and another's to the local filesystem.</p>
+
+  <p>The global default is set in <code>~/.safecloud/config.json</code> under the <code>storage</code> key. Per-folder overrides live in the folder's sync configuration.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/archives.html">
+      <div class="label">Previous</div>
+      <div class="title">← Archives</div>
+    </a>
+    <a href="/Safecloud/docs/security.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">How encryption works →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

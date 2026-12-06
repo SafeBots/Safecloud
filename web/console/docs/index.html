@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Safecloud Docs</title>
+<meta name="description" content="Safecloud documentation — learn how to back up, sync, and share files with end-to-end encryption.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index" class="active">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Safecloud documentation</h1>
+  <p class="subtitle">Back up, sync, and share files with end-to-end encryption. Your files are split into chunks, encrypted on your device, and stored across the Safecloud network. Only you hold the keys.</p>
+
+  <h2>What Safecloud does</h2>
+  <p>Safecloud protects your files in three ways. Each folder you add to Safecloud gets one of three modes, and you can change the mode at any time.</p>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">🔒</div>
+      <h4>Backup <span class="badge badge-backup">one-way</span></h4>
+      <p>Continuously copies your files to encrypted storage. Like Time Machine or Backblaze, but encrypted before it leaves your device.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔄</div>
+      <h4>Sync <span class="badge badge-sync">two-way</span></h4>
+      <p>Keeps folders identical across your devices. Edit a file on your laptop, see the change on your desktop within seconds.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">👥</div>
+      <h4>Collaborate <span class="badge badge-collab">shared</span></h4>
+      <p>Share encrypted folders with other people. Everyone sees changes in real time. Access control per person.</p>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="card">
+    <p>When you add a folder to Safecloud, the agent watches it for changes. When a file changes:</p>
+    <ol>
+      <li><strong>Chunking</strong> — the file is split into variable-size chunks using content-defined chunking (CDC). This means that editing one paragraph of a document only re-uploads that chunk, not the entire file.</li>
+      <li><strong>Encryption</strong> — each chunk is encrypted with AES-256-GCM on your device. The encryption key never leaves your machine.</li>
+      <li><strong>Distribution</strong> — encrypted chunks are pushed to Drops (storage nodes on the Safecloud network). Each chunk is replicated across multiple Drops for durability.</li>
+      <li><strong>Versioning</strong> — the previous version of each chunk is kept according to your versioning policy, so you can restore any file to any point in time.</li>
+    </ol>
+  </div>
+
+  <div class="callout">
+    <strong>End-to-end encrypted.</strong> Drops store your chunks but cannot read them. Even if someone seizes a Drop server, they get encrypted noise. Only your device holds the keys.
+  </div>
+
+  <h2>Key concepts</h2>
+  <table>
+    <tr><th>Term</th><th>What it means</th></tr>
+    <tr><td><strong>Jet</strong></td><td>The local server that runs on your computer. It manages encryption, syncing, and serves the web control panel.</td></tr>
+    <tr><td><strong>Drop</strong></td><td>A storage node. Drops hold encrypted chunks and earn Safebux for doing so. Anyone can run a Drop — even a browser tab.</td></tr>
+    <tr><td><strong>Chunk</strong></td><td>A piece of a file, typically 64 KB. Chunks are content-addressed and deduplicated — if two files share identical sections, only one copy is stored.</td></tr>
+    <tr><td><strong>Keychain</strong></td><td>Your encrypted identity file. It holds the master key that unlocks everything. Protected by your passphrase via scrypt key derivation.</td></tr>
+    <tr><td><strong>Archive</strong></td><td>A local backup on a USB drive or NAS. A <code>.safecloud</code> file that contains a self-contained copy of your encrypted data.</td></tr>
+    <tr><td><strong>Safebux</strong></td><td>Tokens earned by running a Drop. Claimed on-chain via the OpenClaiming protocol.</td></tr>
+  </table>
+
+  <h2>Player, Editors, and Publishing</h2>
+  <p>Beyond backup and sync, Safecloud includes tools for working with your encrypted files directly.</p>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">▶️</div>
+      <h4>Player</h4>
+      <p>Stream encrypted video and audio in a browser. Runs in an iframe — the host page never sees your decryption key. <a href="/Safecloud/docs/player.html">Learn more →</a></p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📝</div>
+      <h4>Editors</h4>
+      <p>Edit documents, spreadsheets, and presentations with end-to-end encryption. Collaborative editing with encrypted cursor sync. <a href="/Safecloud/docs/editors.html">Learn more →</a></p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📢</div>
+      <h4>Author Panel</h4>
+      <p>Publish and monetize content. Set access control, pricing, and distribute through the Safecloud network. <a href="/Safecloud/docs/author-panel.html">Learn more →</a></p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔗</div>
+      <h4>Embedding</h4>
+      <p>Embed Safecloud content on any website using a bridge iframe for secure cross-origin communication. <a href="/Safecloud/docs/embedding.html">Learn more →</a></p>
+    </div>
+  </div>
+
+  <h2>Security and infrastructure</h2>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">🔐</div>
+      <h4>Encryption</h4>
+      <p>Two-layer key model, AES-256-GCM per chunk, three authentication methods. <a href="/Safecloud/docs/security.html">Learn more →</a></p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🛡️</div>
+      <h4>Duress protection</h4>
+      <p>A second passphrase that unlocks a decoy identity. The attacker can't prove your real data exists. <a href="/Safecloud/docs/duress.html">Learn more →</a></p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🏛️</div>
+      <h4>SafeBoxes</h4>
+      <p>TEE enclaves that hold your keys temporarily so your files stay available while your laptop sleeps. <a href="/Safecloud/docs/attestation.html">Learn more →</a></p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">💰</div>
+      <h4>Safebux</h4>
+      <p>Earn tokens by running a Drop. Claim on-chain via OpenClaiming. <a href="/Safecloud/docs/safebux.html">Learn more →</a></p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🗄️</div>
+      <h4>Storage backends</h4>
+      <p>Store chunks on S3, WebDAV, Filecoin, Arweave, or local disk. <a href="/Safecloud/docs/storage-backends.html">Learn more →</a></p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔀</div>
+      <h4>Git integration</h4>
+      <p>Clone your backup history as a git repo. Browse diffs with standard git tools. <a href="/Safecloud/docs/git-integration.html">Learn more →</a></p>
+    </div>
+  </div>
+
+  <h2>The control panel</h2>
+  <p>Open <code>http://localhost:your-port/Safecloud/admin/</code> in a browser to see the control panel. It has ten tabs:</p>
+
+  <div class="feature-grid">
+    <div class="feature-card"><h4>Overview</h4><p>At-a-glance status: storage used, file count, devices, recent activity.</p></div>
+    <div class="feature-card"><h4>Files</h4><p>Browse your backed-up files. Preview, download, or restore any version.</p></div>
+    <div class="feature-card"><h4>Sync</h4><p>Manage folders. Set each one to Backup, Sync, or Collaborate mode.</p></div>
+    <div class="feature-card"><h4>Archives</h4><p>Local backup drives and NAS devices. Create or browse <code>.safecloud</code> archive files.</p></div>
+    <div class="feature-card"><h4>Devices</h4><p>See all linked devices. Pair new ones with a QR code or pairing code.</p></div>
+    <div class="feature-card"><h4>Contacts</h4><p>People you share folders with. Invite by email, SMS, link, or QR code.</p></div>
+    <div class="feature-card"><h4>History</h4><p>Git-style version timeline. See every change, who made it, and restore any point.</p></div>
+    <div class="feature-card"><h4>Network</h4><p>Drops connected to your Jet, storage capacity, licensing, and network mode.</p></div>
+    <div class="feature-card"><h4>Settings</h4><p>Device name, bandwidth limits, versioning policy, encryption keys, duress protection.</p></div>
+    <div class="feature-card"><h4>Help</h4><p>This documentation, accessible from inside the control panel.</p></div>
+  </div>
+
+  <div class="page-nav">
+    <div></div>
+    <a href="/Safecloud/docs/getting-started.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Getting started →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

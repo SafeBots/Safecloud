@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backup — Safecloud Docs</title>
+<meta name="description" content="How Safecloud backup mode works — one-way encrypted backup with versioning, content-defined chunking, and full-system protection.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html" class="active">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup" class="active">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Backup</h1>
+  <p class="subtitle">One-way encrypted backup. Files are copied from your computer to encrypted storage on the Safecloud network. The originals on your device are never modified.</p>
+
+  <h2>How backup mode works</h2>
+  <p>Backup mode watches a folder on your computer and continuously copies its contents to encrypted storage. It works like Time Machine or Backblaze: your local files are the source of truth, and the backup is a read-only copy. If you delete a file locally, it stays in the backup until your versioning policy expires it.</p>
+
+  <p>Every file is encrypted with AES-256-GCM on your device before anything is uploaded. The Drops that store your chunks cannot read the contents. Only your keychain holds the decryption key.</p>
+
+  <h2>Backup scopes</h2>
+  <p>The Sync tab in the control panel shows a protection status bar with three scope buttons:</p>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">📁</div>
+      <h4>Selected</h4>
+      <p>Pick individual folders to back up. Add or remove them from the Sync tab. This is the default.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">👤</div>
+      <h4>Profile</h4>
+      <p>Backs up your user profile: Desktop, Documents, Downloads, Pictures, Music, and Movies (or Videos on Windows/Linux). One click to protect the folders most people care about.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">💻</div>
+      <h4>Full System</h4>
+      <p>Backs up the entire filesystem (minus system caches, temp files, and OS internals). Requires elevated permissions — see below.</p>
+    </div>
+  </div>
+
+  <p>The protection status bar shows the percentage of your data that Safecloud can access. "92% protected" means 4 of 4 selected folders are accessible, with 3 paths blocked by OS permissions. Switching from Profile to Full System may lower the percentage temporarily — the walkthrough panel explains which permissions to grant.</p>
+
+  <h2>Versioning</h2>
+  <p>When a file changes, Safecloud keeps the old version. How long it keeps old versions depends on your versioning policy, set in <strong>Settings → Versioning</strong>:</p>
+
+  <table>
+    <tr><th>Policy</th><th>What it keeps</th><th>Good for</th></tr>
+    <tr><td><strong>None</strong></td><td>Only the latest version</td><td>Saving storage when history doesn't matter</td></tr>
+    <tr><td><strong>Simple</strong></td><td>The last N versions (default 5)</td><td>Most people — keeps recent history without filling up storage</td></tr>
+    <tr><td><strong>Staggered</strong></td><td>Hourly for the first day, daily for the first month, weekly after that</td><td>People who want granular recent history and long-term snapshots</td></tr>
+    <tr><td><strong>Continuous</strong></td><td>Every version, forever</td><td>Compliance, legal, or paranoia</td></tr>
+  </table>
+
+  <p>You can set a different policy per folder by expanding the folder in the Sync tab and changing it there.</p>
+
+  <h2>Content-defined chunking</h2>
+  <p>Safecloud does not upload entire files. It splits each file into variable-size chunks (averaging 64 KB) using content-defined chunking. The boundaries between chunks are determined by the file contents, not by fixed byte offsets.</p>
+
+  <p>When you edit a paragraph in a 50 MB document, only the chunk containing that paragraph changes. Safecloud uploads that one chunk — typically 64 KB — instead of re-uploading the entire 50 MB file. For large files that change frequently (databases, virtual machine images, Photoshop files), this reduces upload time and storage by an order of magnitude.</p>
+
+  <h2>Deduplication</h2>
+  <p>Chunks are content-addressed: identical chunks get the same address regardless of which file or folder they belong to. If two files share the same 64 KB section — a copy-pasted paragraph, a shared library, identical image data — that chunk is stored once.</p>
+
+  <p>Deduplication is automatic and happens per-identity. Chunks from different users are not deduplicated against each other (since the encryption keys differ, the ciphertext is different even for identical plaintext).</p>
+
+  <h2>Permissions and Full Disk Access</h2>
+  <p>Profile and Full System modes need to read folders that the OS protects by default. The permissions required depend on your platform:</p>
+
+  <h3>macOS</h3>
+  <p>macOS requires Full Disk Access for any app that reads Mail, Messages, Safari data, and other protected directories. Safecloud cannot request this programmatically — you need to grant it manually:</p>
+  <ol>
+    <li>Open <strong>System Settings → Privacy &amp; Security → Full Disk Access</strong></li>
+    <li>Click the lock icon and authenticate</li>
+    <li>Toggle "Safecloud Agent" on (or click "+" and add it)</li>
+    <li>Restart the backup agent</li>
+  </ol>
+  <p>The control panel's Sync tab shows an "Open Settings" button that takes you directly to this pane.</p>
+
+  <h3>Windows</h3>
+  <p>Install the Safecloud agent as a Windows Service with backup operator privileges. This gives it <code>SeBackupPrivilege</code>, which allows reading any file on the system regardless of ACLs. Run:</p>
+  <pre><code>safecloud-agent install</code></pre>
+  <p>Or right-click the Safecloud agent and choose "Run as administrator" for a one-time elevated scan.</p>
+
+  <h3>Linux</h3>
+  <p>Install the agent as a systemd service with <code>CAP_DAC_READ_SEARCH</code> and <code>CAP_FOWNER</code> capabilities:</p>
+  <pre><code>sudo safecloud-agent install</code></pre>
+  <p>This creates a systemd unit that runs the agent with the capabilities needed to read all files without running as root.</p>
+
+  <div class="callout">
+    <strong>The backup agent runs as a separate process from the web UI.</strong> The Jet that serves the control panel has no elevated privileges. Only the agent — which does the actual file reading — needs filesystem access. This separation means a vulnerability in the web UI cannot access protected files.
+  </div>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/getting-started.html">
+      <div class="label">Previous</div>
+      <div class="title">← Getting started</div>
+    </a>
+    <a href="/Safecloud/docs/sync.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Sync →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

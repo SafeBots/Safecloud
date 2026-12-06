@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restore — Safecloud Docs</title>
+<meta name="description" content="Restore files from any point in time — entire folders or individual files, to their original location or a new one.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore" class="active">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Restore</h1>
+  <p class="subtitle">Recover files from any point in your backup history.</p>
+
+  <h2>Opening the restore modal</h2>
+  <p>Go to <strong>Sync</strong> tab → expand a folder → click <strong>Restore</strong>. A modal appears with these options:</p>
+
+  <h2>Point-in-time restore</h2>
+  <div class="card">
+    <p>Pick a date and time using the datetime picker. Safecloud reconstructs the folder as it existed at that moment by assembling the correct version of each chunk. This works even if individual files have been modified or deleted since then — versions are stored according to your versioning policy.</p>
+  </div>
+
+  <h2>Scope</h2>
+  <table>
+    <tr><th>Option</th><th>What it does</th></tr>
+    <tr><td><strong>Entire folder</strong></td><td>Restores every file in the folder to the chosen point in time. Files that didn't exist at that point are not affected.</td></tr>
+    <tr><td><strong>Specific files</strong></td><td>Opens a file picker so you can select individual files to restore. Useful when you only need one document back.</td></tr>
+  </table>
+
+  <h2>Destination</h2>
+  <table>
+    <tr><th>Option</th><th>What it does</th></tr>
+    <tr><td><strong>Original location</strong></td><td>Overwrites current files with the restored versions. The current versions become the new "previous version" in history.</td></tr>
+    <tr><td><strong>New destination</strong></td><td>Saves the restored files to a different folder. Use this to compare the old version side-by-side with the current one without overwriting anything.</td></tr>
+  </table>
+
+  <div class="callout">
+    <strong>Versioning policy matters.</strong> Safecloud can only restore to a point in time if versions from that period still exist. If your versioning is set to "Simple (keep last 5)," you can go back five versions. "Staggered" keeps hourly versions for a day, daily for a week, and weekly for a month. "Continuous" keeps everything.
+  </div>
+
+  <h2>Restore from the CLI</h2>
+  <pre><code>safecloud-agent restore --folder Documents --time "2026-12-01T14:30:00" --dest ~/Restored</code></pre>
+  <p>Omit <code>--dest</code> to restore in place. Add <code>--files report.docx,notes.md</code> to restore specific files only.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/collaborate.html"><div class="label">Previous</div><div class="title">← Collaborate</div></a>
+    <a href="/Safecloud/docs/file-browser.html" class="next"><div class="label">Next</div><div class="title">File Browser →</div></a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

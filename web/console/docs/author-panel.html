@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Author Panel — Safecloud Docs</title>
+<meta name="description" content="Publish and monetize content through Safecloud — set access control, choose pricing, and distribute encrypted media.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel" class="active">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Author Panel</h1>
+  <p class="subtitle">Publish and monetize content through Safecloud — encrypted, access-controlled, and distributed across the network.</p>
+
+  <h2>What the Author Panel is</h2>
+  <p>The Author Panel is a separate interface from the <a href="/Safecloud/docs/index.html">Control Panel</a>. The Control Panel manages your backups, synced folders, and devices. The Author Panel manages content you publish for others to access — videos, documents, datasets, media collections.</p>
+
+  <p>Access it from the Welcome page by clicking the <strong>Author Panel</strong> card ("Publish and monetize your content"), or navigate directly to <code>/Safecloud/author/</code>.</p>
+
+  <h2>Publishing content</h2>
+  <div class="card">
+    <ol>
+      <li><strong>Upload.</strong> Select files to publish. They are chunked and encrypted on your device using the same pipeline as backup — content-defined chunking + AES-256-GCM.</li>
+      <li><strong>Set access control.</strong> Choose who can view or download the content: anyone with the link, specific contacts, or anyone who pays the access fee.</li>
+      <li><strong>Choose pricing.</strong> Set a price in Safebux or make the content free. Paid content requires the viewer to send a micropayment before the decryption key is released.</li>
+      <li><strong>Distribute.</strong> The encrypted chunks are stored on Drops across the network. You get a shareable link. The content plays or displays in the viewer's browser — the Drops serve ciphertext, the viewer decrypts locally.</li>
+    </ol>
+  </div>
+
+  <h2>Content types</h2>
+  <p>Anything that can be chunked and encrypted can be published:</p>
+  <ul>
+    <li><strong>Video and audio</strong> — streams in the <a href="/Safecloud/docs/player.html">Player</a>, decrypted in the browser. Adaptive multi-Drop streaming for large files.</li>
+    <li><strong>Documents</strong> — opens in the <a href="/Safecloud/docs/editors.html">Editors</a> for viewing or collaborative editing (if the author grants edit access).</li>
+    <li><strong>Datasets and archives</strong> — downloadable as encrypted files. The viewer decrypts locally after access is granted.</li>
+    <li><strong>Images and collections</strong> — browsable in the <a href="/Safecloud/docs/file-browser.html">File Browser</a>.</li>
+  </ul>
+
+  <h2>Access control</h2>
+  <p>Published content uses the same Streams access levels as collaborative folders:</p>
+
+  <table>
+    <tr><th>Level</th><th>What the viewer can do</th></tr>
+    <tr><td><strong>see</strong></td><td>See that the content exists (title, thumbnail, description). Cannot access the content itself.</td></tr>
+    <tr><td><strong>content</strong></td><td>Browse the manifest (file names, sizes). Cannot decrypt. Good for previews and teasers.</td></tr>
+    <tr><td><strong>edit</strong></td><td>Full access — decrypt, view, download. For paid content, this level is granted after payment.</td></tr>
+    <tr><td><strong>admin</strong></td><td>Everything above, plus the ability to manage who else has access.</td></tr>
+  </table>
+
+  <p>Access can be granted per person (via <a href="/Safecloud/docs/contacts.html">contacts</a> and invitations) or broadly (anyone with the link, anyone who pays).</p>
+
+  <h2>Monetization</h2>
+  <p>When you set a price on published content, viewers must send a micropayment before the key delegation is issued. The payment flow uses the same <a href="/Safecloud/docs/safebux.html">micropayment ramping</a> as Drop-to-Drop chunk serving:</p>
+
+  <div class="card">
+    <ol>
+      <li>Viewer requests access to the content.</li>
+      <li>The Jet responds with the price and a payment address.</li>
+      <li>Viewer sends a signed micropayment (from their passkey-derived wallet).</li>
+      <li>On receipt, the Jet issues an HKDF key delegation to the viewer, granting decryption access.</li>
+    </ol>
+  </div>
+
+  <p>Revenue accumulates as Safebux in your account. Claim it on-chain the same way a Drop operator claims storage rewards.</p>
+
+  <h2>Embedding published content</h2>
+  <p>Published content can be embedded on any website using the <a href="/Safecloud/docs/embedding.html">embedding</a> system. The <code>safecloud-embed.js</code> script creates a bridge iframe that handles the cross-origin communication. The encrypted <a href="/Safecloud/docs/player.html">Player</a> is the most common embed — a video that plays on your website, decrypted in the viewer's browser, with the host page never touching the key.</p>
+
+  <h2>Author Panel vs. Control Panel</h2>
+  <table>
+    <tr><th></th><th>Control Panel</th><th>Author Panel</th></tr>
+    <tr><td><strong>Purpose</strong></td><td>Manage your own files — backup, sync, share</td><td>Publish content for others to consume</td></tr>
+    <tr><td><strong>Audience</strong></td><td>You and your devices</td><td>The public or specific viewers</td></tr>
+    <tr><td><strong>Access model</strong></td><td>Your folders, your keys</td><td>Access control per viewer, optional payment</td></tr>
+    <tr><td><strong>URL</strong></td><td><code>/Safecloud/admin/</code></td><td><code>/Safecloud/author/</code></td></tr>
+  </table>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/editors.html">
+      <div class="label">Previous</div>
+      <div class="title">← Editors</div>
+    </a>
+    <a href="/Safecloud/docs/devices.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Devices →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

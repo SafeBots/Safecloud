@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacts — Safecloud Docs</title>
+<meta name="description" content="Invite people to share encrypted folders and manage who has access.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts" class="active">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Contacts</h1>
+  <p class="subtitle">People you share encrypted folders with. Manage invitations, access, and activity.</p>
+
+  <h2>Inviting someone</h2>
+  <p>Click <strong>+ Invite</strong> in the Contacts tab. Four methods:</p>
+  <div class="feature-grid">
+    <div class="feature-card"><div class="icon">✉️</div><h4>Email</h4><p>Sends a link to install Safecloud and accept your invite.</p></div>
+    <div class="feature-card"><div class="icon">💬</div><h4>SMS</h4><p>A text message with the invite link. Good for phone contacts.</p></div>
+    <div class="feature-card"><div class="icon">🔗</div><h4>Link</h4><p>Copy a one-time invite URL. Paste it into any chat or message.</p></div>
+    <div class="feature-card"><div class="icon">📱</div><h4>QR code</h4><p>Show the QR code on your screen. The other person scans it with their Safecloud app.</p></div>
+  </div>
+  <p>The recipient installs Safecloud (if they haven't already), opens the invite, and your shared folders appear on their device. The folder keys are exchanged end-to-end — the invite server never sees them.</p>
+
+  <h2>Contact status</h2>
+  <table>
+    <tr><th>Status</th><th>Meaning</th></tr>
+    <tr><td><strong>✅ Connected</strong></td><td>They accepted your invite and can access shared folders.</td></tr>
+    <tr><td><strong>⏳ Pending</strong></td><td>Invite sent but not yet accepted. They may not have installed Safecloud yet.</td></tr>
+  </table>
+  <p>Each contact shows colored chips for the folders they share with you (e.g., "Team Design," "Projects").</p>
+
+  <h2>Contribution heatmap</h2>
+  <p>At the bottom of the Contacts tab, a grid shows activity across the last 26 weeks (182 days). Each cell represents one day. Darker cells mean more sync and collaboration events that day. It gives you a quick sense of how active shared collaboration has been over time.</p>
+
+  <h2>Revoking access</h2>
+  <p>To remove someone from a shared folder, go to <strong>Sync</strong> tab → expand the folder → <strong>Members</strong> section → remove them. This re-encrypts the folder key so they can no longer decrypt new chunks. Files they already downloaded remain on their device — Safecloud cannot remotely delete files from someone else's computer.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/devices.html"><div class="label">Previous</div><div class="title">← Devices</div></a>
+    <a href="/Safecloud/docs/security.html" class="next"><div class="label">Next</div><div class="title">Security →</div></a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

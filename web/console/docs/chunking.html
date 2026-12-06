@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chunking & Deduplication — Safecloud Docs</title>
+<meta name="description" content="How Safecloud splits files into content-defined chunks and deduplicates storage.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking" class="active">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Chunking & deduplication</h1>
+  <p class="subtitle">How Safecloud splits files into chunks and avoids storing the same data twice.</p>
+
+  <h2>Content-defined chunking</h2>
+  <p>Safecloud does not upload whole files. It splits each file into variable-size chunks averaging 64 KB. The boundaries between chunks are determined by the file's content, not by fixed byte offsets.</p>
+
+  <p>The CDC module uses a rolling hash (Buzhash) that slides over the file's bytes. When the hash value meets a certain condition, a chunk boundary is placed there. Because the boundary depends on the surrounding bytes, inserting or deleting content only affects the chunks near the edit.</p>
+
+  <div class="card">
+    <h3>Why this matters</h3>
+    <p>Suppose you have a 50 MB document and you insert a paragraph at the top. With fixed-size chunking (every 64 KB), every chunk boundary shifts — Safecloud would re-upload the entire file. With content-defined chunking, only the first chunk or two change. The rest of the file still hashes to the same boundaries and doesn't need re-uploading.</p>
+    <p>For large files that change frequently — databases, virtual machine images, Photoshop files — this reduces upload time and storage by an order of magnitude.</p>
+  </div>
+
+  <h2>Chunk size</h2>
+  <p>The average chunk size is configurable in Settings → Advanced → Average chunk size. Options:</p>
+  <table>
+    <tr><th>Size</th><th>Tradeoff</th></tr>
+    <tr><td><strong>32 KB</strong></td><td>Best deduplication and smallest re-uploads, but more metadata per file (more chunks to track).</td></tr>
+    <tr><td><strong>64 KB</strong> (default)</td><td>Good balance for most workloads.</td></tr>
+    <tr><td><strong>128 KB</strong></td><td>Less metadata overhead. Better for large files that rarely change internally (video, archives).</td></tr>
+    <tr><td><strong>256 KB</strong></td><td>Minimal metadata. Best for archival storage where dedup is less important than throughput.</td></tr>
+  </table>
+  <p>Changing the chunk size affects new uploads only. Existing chunks keep their original size.</p>
+
+  <h2>Deduplication</h2>
+  <p>Each chunk is content-addressed: its storage address is the SHA-256 hash of its encrypted ciphertext. If two files (or two versions of the same file) contain an identical chunk, that chunk is stored only once on the Drops.</p>
+
+  <div class="callout">
+    <strong>Deduplication is per-identity.</strong> Since each user encrypts with their own keys, the same plaintext produces different ciphertext for different users. Dedup works across your own files and folders, not across different accounts. This is a privacy feature, not a limitation.
+  </div>
+
+  <p>The Archives tab shows a <strong>dedup ratio</strong> for each archive — the fraction of chunks that were already stored and didn't need re-uploading. A ratio of 0.23 means 23% of the chunks were duplicates.</p>
+
+  <h2>The manifest</h2>
+  <p>For each file, Safecloud keeps a manifest: an ordered list of chunk hashes that describes how to reassemble the file. The manifest records each chunk's hash, its byte offset within the file, and its size.</p>
+
+  <p>The manifest itself is stored as a chunk — encrypted like everything else. To read a file, Safecloud fetches the manifest chunk, decrypts it, then fetches and decrypts each data chunk listed inside it, in order.</p>
+
+  <p>When a file changes, Safecloud generates a new manifest that references the same unchanged chunks and adds only the new ones. The old manifest is kept according to your <a href="/Safecloud/docs/backup.html">versioning policy</a>, which is how point-in-time restore works.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/editors.html">
+      <div class="label">Previous</div>
+      <div class="title">← Editors</div>
+    </a>
+    <a href="/Safecloud/docs/devices.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Devices →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

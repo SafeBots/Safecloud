@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Version History — Safecloud Docs</title>
+<meta name="description" content="Browse the git-style timeline of every change to your backed-up files, with diffs and restore.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history" class="active">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Version History</h1>
+  <p class="subtitle">A timeline of every change Safecloud has recorded across your folders.</p>
+
+  <h2>The timeline</h2>
+  <p>Open <strong>Control Panel → History</strong> tab. Each entry in the timeline shows:</p>
+  <table>
+    <tr><th>Field</th><th>Example</th></tr>
+    <tr><td><strong>Message</strong></td><td>"report.docx updated"</td></tr>
+    <tr><td><strong>Folder</strong></td><td>Documents</td></tr>
+    <tr><td><strong>Time</strong></td><td>2 min ago</td></tr>
+    <tr><td><strong>Size</strong></td><td>240 KB (total changed data)</td></tr>
+    <tr><td><strong>File stats</strong></td><td><span style="color:var(--success)">+1</span> added, <span style="color:var(--warning)">±2</span> modified, <span style="color:var(--danger)">−0</span> deleted</td></tr>
+  </table>
+  <p>Entries are displayed as a vertical timeline with dot markers, newest at the top.</p>
+
+  <h2>Filtering by folder</h2>
+  <p>Use the dropdown in the top-right corner to filter the timeline to a single folder. Select "All folders" to see everything.</p>
+
+  <h2>Viewing diffs</h2>
+  <p>Click any entry to expand a diff viewer. For text files, it shows added lines (green) and removed lines (red), similar to a <code>git diff</code>. For binary files (images, PDFs), it shows the before and after file sizes.</p>
+
+  <h2>Restore or download</h2>
+  <p>Each expanded entry has two buttons:</p>
+  <ul>
+    <li><strong>Restore</strong> — rolls back the folder or file to that point in time (opens the <a href="/Safecloud/docs/restore.html">restore modal</a>).</li>
+    <li><strong>Download</strong> — downloads the file as it existed at that version, without changing anything on disk.</li>
+  </ul>
+
+  <h2>Git integration</h2>
+  <p>Safecloud's backup history is internally structured as a Merkle DAG, which maps to Git objects. You can clone your backup history as a read-only Git repository:</p>
+  <pre><code>git clone safecloud://Documents</code></pre>
+  <p>This uses the <code>git-remote-safecloud</code> helper. Each backup snapshot becomes a commit, and you can use standard Git tools (<code>git log</code>, <code>git diff</code>, <code>git show</code>) to inspect your file history.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/file-browser.html"><div class="label">Previous</div><div class="title">← File Browser</div></a>
+    <a href="/Safecloud/docs/devices.html" class="next"><div class="label">Next</div><div class="title">Devices →</div></a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

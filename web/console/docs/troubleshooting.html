@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Troubleshooting — Safecloud Docs</title>
+<meta name="description" content="Common issues and solutions for Safecloud backup, sync, and configuration.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting" class="active">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Troubleshooting</h1>
+  <p class="subtitle">Common issues and how to fix them.</p>
+
+  <h2>Backup percentage is below 100%</h2>
+  <div class="card">
+    <p>The protection status bar in the Sync tab shows the percentage of folders Safecloud can read. If it's below 100%, some folders are blocked by OS permissions.</p>
+    <p><strong>Fix:</strong> Click the mode buttons (Selected / Profile / Full System) to see which folders are inaccessible. The permission walkthrough panel lists the steps for your OS. On macOS, you typically need to grant Full Disk Access. See <a href="/Safecloud/docs/permissions.html">Permissions</a> for per-OS instructions.</p>
+  </div>
+
+  <h2>Files aren't syncing</h2>
+  <div class="card">
+    <p>Check these in order:</p>
+    <ol>
+      <li><strong>Is the agent running?</strong> Run <code>safecloud-agent status</code> in a terminal. If it's not running, start it with <code>safecloud-agent start</code>.</li>
+      <li><strong>Check the Sync tab.</strong> Red dots next to a folder indicate errors. Click the folder to expand it and read the error message.</li>
+      <li><strong>Check bandwidth limits.</strong> In Settings, make sure Upload limit and Download limit are not set to unreasonably low values. Set them to 0 for unlimited.</li>
+      <li><strong>Check transfer schedule.</strong> The Transfer panel at the bottom of the Sync tab has a dropdown — make sure it's set to "Always on" and not "Manual" (which requires you to click "Sync now" each time).</li>
+      <li><strong>Are Drops connected?</strong> Go to the Network tab and verify at least one Drop is connected. If none are listed, you need to <a href="/Safecloud/docs/getting-started.html">connect a Drop</a>.</li>
+    </ol>
+  </div>
+
+  <h2>I forgot my passphrase</h2>
+  <div class="card">
+    <div class="callout danger">
+      <strong>If you have no recovery method, the data is unrecoverable.</strong> This is by design — Safecloud cannot reset your passphrase because Safecloud never has your keys.
+    </div>
+    <p><strong>If you set up Shamir recovery shares:</strong> Collect the minimum number of shares (the threshold you chose during setup) and use them to reconstruct your identity root key. See <a href="/Safecloud/docs/security.html">How encryption works</a> for details on the three authentication methods.</p>
+    <p><strong>If the OS Keychain has your key:</strong> On some setups, the identity root key is cached in macOS Keychain, Windows Credential Manager, or Linux libsecret. If you can log in to your computer, Safecloud may unlock automatically without the passphrase.</p>
+    <p><strong>If the device cache hasn't expired:</strong> The device cache (<code>~/.safecloud/device-cache.enc</code>) holds the key for up to 24 hours (configurable). If you forgot your passphrase recently and haven't rebooted, the cache may still be valid.</p>
+  </div>
+
+  <h2>Drop says "Disconnected"</h2>
+  <div class="card">
+    <p>In the Drop Dashboard, "Disconnected" means the Drop can't reach the Jet.</p>
+    <ol>
+      <li>Check that the Jet URL in the Drop's configuration matches your actual Jet address and port.</li>
+      <li>Make sure the Jet is running (<code>safecloud-jet start</code>).</li>
+      <li>If the Drop and Jet are on different networks, verify there's no firewall blocking the connection.</li>
+      <li>For browser Drops, make sure the browser tab is open and not suspended by the browser's tab sleeping feature.</li>
+    </ol>
+  </div>
+
+  <h2>Editor won't open</h2>
+  <div class="card">
+    <p>The Editors plugin requires OnlyOffice DocumentServer. Check:</p>
+    <ol>
+      <li><strong>Editor sandbox port:</strong> Verify <code>Editors.sandbox.port</code> is set in your config file. The default is a separate port from the main Jet. See <a href="/Safecloud/docs/editors.html">Editors</a>.</li>
+      <li><strong>OnlyOffice vendor files:</strong> The OnlyOffice vendor bundle needs to be installed. Check that the vendor directory exists and is populated.</li>
+      <li><strong>Port conflict:</strong> Another service may be using the same port. Try changing <code>Editors.sandbox.port</code> to a different value.</li>
+    </ol>
+  </div>
+
+  <h2>Device shows "offline"</h2>
+  <div class="card">
+    <p>In the Devices tab, an offline device is one that hasn't communicated with the Jet recently. The device may be powered off, asleep, disconnected from the network, or its Safecloud agent may not be running.</p>
+    <p>If you need files from that device now and a <a href="/Safecloud/docs/attestation.html">SafeBox delegation</a> was active before the device went offline, the SafeBox can still serve those files until the delegation expires.</p>
+  </div>
+
+  <h2>Moving Safecloud to a new computer</h2>
+  <div class="card">
+    <ol>
+      <li>Install Safecloud on the new machine.</li>
+      <li>Copy <code>~/.safecloud/keychain.enc</code> from the old machine, or enter your passphrase on the new machine (Safecloud will re-derive the same identity root key from the same passphrase + salt).</li>
+      <li>Alternatively, use Shamir recovery shares if you set them up.</li>
+      <li>Once unlocked, the new machine connects to the same Drops and syncs your folder list, contacts, and file index.</li>
+    </ol>
+    <p>Your encrypted chunks are already on the Drops — nothing needs to be copied from the old machine's local storage. The new machine downloads and decrypts on demand.</p>
+  </div>
+
+  <h2>Completely removing Safecloud</h2>
+  <div class="card">
+    <ol>
+      <li>Uninstall the system service: <code>safecloud-agent uninstall</code> (reverses what <code>safecloud-agent install</code> did).</li>
+      <li>Stop the Jet: <code>safecloud-jet stop</code>.</li>
+      <li>Delete local data: <code>rm -rf ~/.safecloud/</code> — this removes the keychain, device cache, file index, and config.</li>
+      <li>Uninstall the package (<code>brew uninstall safecloud</code>, <code>npm uninstall -g safecloud</code>, or delete the application).</li>
+    </ol>
+    <div class="callout warn">
+      <strong>Your encrypted chunks remain on the Drops</strong> until they expire according to the Drop's retention policy. Without the keychain, they're unreadable. If you want to wipe them, remove all your Drops first (stop each Drop, delete its storage directory).
+    </div>
+  </div>
+
+  <h2>Logs</h2>
+  <div class="card">
+    <p>When reporting a problem, include the relevant log output:</p>
+    <table>
+      <tr><th>Log</th><th>Location</th></tr>
+      <tr><td>Agent log</td><td><code>~/.safecloud/agent.log</code></td></tr>
+      <tr><td>Jet console</td><td>Standard output of <code>safecloud-jet start</code> (or the systemd journal if running as a service)</td></tr>
+    </table>
+    <p>Set the log level with the <code>SAFECLOUD_LOG_LEVEL</code> environment variable: <code>debug</code>, <code>info</code> (default), <code>warn</code>, <code>error</code>.</p>
+    <pre><code>SAFECLOUD_LOG_LEVEL=debug safecloud-agent start</code></pre>
+  </div>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/getting-started.html">
+      <div class="label">Previous</div>
+      <div class="title">← Getting started</div>
+    </a>
+    <a href="/Safecloud/docs/backup.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Backup →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

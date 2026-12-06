@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sync — Safecloud Docs</title>
+<meta name="description" content="How Safecloud sync mode works — two-way sync across devices with conflict resolution, ignore patterns, and bandwidth controls.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html" class="active">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync" class="active">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Sync</h1>
+  <p class="subtitle">Two-way sync keeps folders identical across your devices. Edit a file on one machine, see the change on every other machine within seconds.</p>
+
+  <h2>How sync mode works</h2>
+  <p>When a folder is set to <span class="badge badge-sync">Sync</span>, changes flow in both directions. If you edit a file on your laptop, the new version is chunked, encrypted, and pushed to your Drops. Your desktop pulls the new chunks and applies the change. Both devices end up with the same files.</p>
+
+  <p>Sync mode uses the same encryption and chunking as backup mode. The difference is that backup is one-way (your computer → Drops) while sync is two-way (any linked device ↔ Drops ↔ any other linked device).</p>
+
+  <h2>Conflict resolution</h2>
+  <p>Conflicts happen when two devices edit the same file before they sync with each other. Safecloud uses last-write-wins: the most recent edit becomes the current version. The overwritten version is preserved in version history, so nothing is lost.</p>
+
+  <div class="card">
+    <p><strong>Example:</strong> You edit <code>report.docx</code> on your laptop at 2:00 PM while offline. Meanwhile your desktop edits the same file at 2:05 PM. When both devices reconnect, the 2:05 PM version wins. The 2:00 PM version is preserved in the History tab — you can open it, compare the two, and merge them manually if needed.</p>
+  </div>
+
+  <p>For most file types, last-write-wins is the right behavior. For files that benefit from real-time collaboration (documents, spreadsheets), use <a href="/Safecloud/docs/collaborate.html">Collaborate mode</a> instead — it merges edits at the character level using CRDTs.</p>
+
+  <h2>Status indicators</h2>
+  <p>Each folder in the Sync tab shows a status dot and a timestamp:</p>
+  <table>
+    <tr><th>Indicator</th><th>Meaning</th></tr>
+    <tr><td><span style="color:var(--success)">●</span> Green + "✓ 2min ago"</td><td>Fully synced. All files match across devices.</td></tr>
+    <tr><td><span style="color:var(--warning)">●</span> Orange + "syncing…"</td><td>Changes are being uploaded or downloaded.</td></tr>
+    <tr><td><span style="color:var(--danger)">●</span> Red + "error"</td><td>Something went wrong — a permission issue, a Drop went offline, or the disk is full. Expand the folder row for details.</td></tr>
+  </table>
+
+  <h2>Ignore patterns</h2>
+  <p>Some files should not be synced: build artifacts, caches, OS metadata. Each synced folder has an ignore-patterns field where you can specify files and directories to skip. Expand the folder in the Sync tab and edit the "Ignore patterns" field.</p>
+
+  <p>Common patterns:</p>
+  <pre><code>.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+node_modules/
+.git/
+__pycache__/
+*.pyc</code></pre>
+
+  <p>Patterns follow standard glob syntax. A trailing <code>/</code> matches directories only.</p>
+
+  <h2>Bandwidth controls</h2>
+  <p>Open <strong>Settings → Bandwidth</strong> to set upload and download limits in KB/s. Setting a limit to 0 means unlimited. These limits apply to all folder modes (backup, sync, and collaborate).</p>
+
+  <p>The Transfer panel at the bottom of the Sync tab shows current upload and download rates and has a schedule dropdown:</p>
+  <table>
+    <tr><th>Setting</th><th>Behavior</th></tr>
+    <tr><td><strong>Always on</strong></td><td>Syncs immediately when changes are detected</td></tr>
+    <tr><td><strong>Metered</strong></td><td>Syncs only on unmetered connections (Wi-Fi, Ethernet). Pauses on cellular or metered Wi-Fi.</td></tr>
+    <tr><td><strong>Manual</strong></td><td>Syncs only when you click "Sync now" in the Overview tab</td></tr>
+  </table>
+
+  <h2>How Safecloud sync compares to Syncthing</h2>
+  <p>Syncthing is an open-source peer-to-peer sync tool. Safecloud's sync mode serves the same purpose — keeping folders in sync across devices — with a few differences in architecture:</p>
+
+  <div class="card">
+    <table>
+      <tr><th></th><th>Syncthing</th><th>Safecloud</th></tr>
+      <tr><td><strong>Storage</strong></td><td>Peer-to-peer only. Files live on devices. If all devices with a folder are offline, the data is unreachable.</td><td>Encrypted chunks on Drops. Data is available even when all your devices are off.</td></tr>
+      <tr><td><strong>NAT traversal</strong></td><td>Uses relay servers when devices can't connect directly.</td><td>Drops are reachable by design — they're servers (or browser tabs) with public addresses or proxied through the Jet.</td></tr>
+      <tr><td><strong>Trust model</strong></td><td>Devices are trusted. Syncthing has an "untrusted device" mode (Receive Encrypted) where one node stores encrypted data it can't read.</td><td>Every Drop is untrusted by default. Drops store encrypted chunks and cannot read them. This is the only mode.</td></tr>
+      <tr><td><strong>Versioning</strong></td><td>Staggered, simple, trash-can, or external.</td><td>None, simple, staggered, or continuous. Similar options.</td></tr>
+      <tr><td><strong>Collaboration</strong></td><td>Not supported. Sharing requires giving someone a device ID.</td><td>Built-in. Set a folder to Collaborate mode and invite contacts by email or QR code.</td></tr>
+    </table>
+  </div>
+
+  <p>If you currently use Syncthing, Safecloud can replace it for most use cases. The main tradeoff: Syncthing is fully peer-to-peer with no server dependency; Safecloud uses Drops as intermediary storage, which makes it more available but introduces storage nodes that earn Safebux for their work.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/backup.html">
+      <div class="label">Previous</div>
+      <div class="title">← Backup</div>
+    </a>
+    <a href="/Safecloud/docs/collaborate.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Collaborate →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

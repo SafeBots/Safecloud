@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Embedding — Safecloud Docs</title>
+<meta name="description" content="Embed Safecloud content on any website using the bridge iframe and postMessage protocol.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding" class="active">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Embedding</h1>
+  <p class="subtitle">Put Safecloud content — live feeds, file viewers, encrypted video — on any website, without exposing keys to the host page.</p>
+
+  <h2>The bridge iframe</h2>
+  <p>Your website and your Safecloud Jet are on different origins. The browser's same-origin policy prevents your site from connecting directly to the Jet's socket.io or calling its APIs. The bridge iframe solves this.</p>
+
+  <div class="card">
+    <p><code>safecloud-embed.js</code> is a small script you include on your website. When it runs, it:</p>
+    <ol>
+      <li>Creates a hidden 1×1 iframe pointing to <code>embed-bridge.html</code> on your Jet's origin.</li>
+      <li>The bridge page loads inside the iframe, connects to socket.io on the Jet (same-origin, no CORS needed), and signals readiness.</li>
+      <li>Your page and the bridge communicate via <code>postMessage</code>. Your page sends commands; the bridge relays them to the Jet and sends responses back.</li>
+    </ol>
+    <p>The bridge handles the cross-origin hop. Your website's JavaScript never touches the Jet directly.</p>
+  </div>
+
+  <h2>The postMessage protocol</h2>
+
+  <h3>Your page → Bridge</h3>
+  <table>
+    <tr><th>Message type</th><th>Fields</th><th>Purpose</th></tr>
+    <tr><td><code>safecloud:init</code></td><td><code>scBridgeId</code>, <code>publisherId</code>, <code>streamName</code>, <code>token?</code>, <code>historyLimit?</code></td><td>Initialize the connection. Subscribes to a Streams channel.</td></tr>
+    <tr><td><code>safecloud:post</code></td><td><code>scBridgeId</code>, <code>msgType</code>, <code>content</code>, <code>extra</code></td><td>Post a message to the stream (e.g. a chat message, a file annotation).</td></tr>
+  </table>
+
+  <h3>Bridge → Your page</h3>
+  <table>
+    <tr><th>Message type</th><th>Fields</th><th>Purpose</th></tr>
+    <tr><td><code>safecloud:ready</code></td><td><code>scBridgeId</code></td><td>Bridge is connected and subscribed. Safe to send messages.</td></tr>
+    <tr><td><code>safecloud:history</code></td><td><code>scBridgeId</code>, <code>messages[]</code></td><td>Initial history batch after subscribe.</td></tr>
+    <tr><td><code>safecloud:message</code></td><td><code>scBridgeId</code>, <code>message</code></td><td>A new message arrived on the stream.</td></tr>
+    <tr><td><code>safecloud:error</code></td><td><code>scBridgeId</code>, <code>error</code></td><td>Something went wrong (auth failure, stream not found, etc.).</td></tr>
+  </table>
+
+  <h2>Security</h2>
+  <div class="card">
+    <ul>
+      <li><strong>First-init lock:</strong> The bridge accepts only the first <code>safecloud:init</code> it receives. Subsequent init attempts from the same or other scripts are ignored. This prevents a compromised third-party script on your page from hijacking the bridge.</li>
+      <li><strong>Bridge ID:</strong> Every message includes a <code>scBridgeId</code> that must match the one from the init handshake. Messages with the wrong ID are dropped.</li>
+      <li><strong>Origin pinning:</strong> The bridge captures <code>event.origin</code> from the first init and only sends replies to that origin via <code>window.parent.postMessage(data, parentOrigin)</code>.</li>
+      <li><strong>Iframe sandbox:</strong> The bridge iframe uses <code>sandbox="allow-scripts allow-same-origin"</code>. This lets it run JavaScript and connect to its own origin (the Jet), while blocking everything else — form submission, popups, top-level navigation.</li>
+    </ul>
+  </div>
+
+  <h2>Embedding the Player</h2>
+  <p>The <a href="/Safecloud/docs/player.html">Safecloud Player</a> can be embedded on any website as an iframe:</p>
+
+  <pre><code>&lt;iframe
+  src="https://your-jet:8443/embed.html?rootCid=bafybeif...#rootKey=dGhpc..."
+  sandbox="allow-scripts"
+  allow="encrypted-media"
+  style="width:100%;aspect-ratio:16/9;border:none"
+&gt;&lt;/iframe&gt;</code></pre>
+
+  <p>Key points:</p>
+  <ul>
+    <li><code>sandbox="allow-scripts"</code> without <code>allow-same-origin</code> — the player runs in an opaque origin, so even if the host page inspects the iframe, it cannot read the hash fragment or the decrypted video data.</li>
+    <li><code>allow="encrypted-media"</code> — required for MediaSource Extensions on some browsers.</li>
+    <li>The <code>#rootKey=...</code> fragment never leaves the browser. The host page can include the full URL in its HTML; the key is safe from server-side logging.</li>
+  </ul>
+
+  <div class="callout">
+    <strong>Host-page control.</strong> Use the <a href="/Safecloud/docs/player.html">player's postMessage API</a> to build your own play/pause/seek controls around the iframe. The player handles decryption; your page handles the UI.
+  </div>
+
+  <h2>Embedding a live chat</h2>
+  <p>Use <code>safecloud-embed.js</code> to subscribe to a Streams channel and display messages on your site:</p>
+
+  <pre><code>&lt;script src="https://your-jet:8443/safecloud-embed.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  var chat = SafecloudEmbed.connect({
+    jetUrl: 'https://your-jet:8443',
+    publisherId: 'your-publisher-id',
+    streamName: 'chat/main'
+  });
+
+  chat.on('message', function (msg) {
+    // Append msg.content to your chat UI
+  });
+
+  chat.on('ready', function () {
+    chat.post({ msgType: 'text', content: 'Hello!' });
+  });
+&lt;/script&gt;</code></pre>
+
+  <p>The bridge iframe handles the socket.io connection. Your page receives plain JavaScript objects via the <code>message</code> callback.</p>
+
+  <h2>Embedding a file viewer</h2>
+  <p>The <a href="/Safecloud/docs/file-browser.html">File Browser</a> can also be iframed for read-only browsing of a Safecloud folder:</p>
+
+  <pre><code>&lt;iframe
+  src="https://your-jet:8443/console/file-browser.html?folder=Documents"
+  style="width:100%;height:600px;border:1px solid #333;border-radius:8px"
+&gt;&lt;/iframe&gt;</code></pre>
+
+  <p>This requires a valid session token (passed via query parameter or set in the Jet's config for public folders).</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/network.html">
+      <div class="label">Previous</div>
+      <div class="title">← Network</div>
+    </a>
+    <a href="/Safecloud/docs/cli.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">CLI reference →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

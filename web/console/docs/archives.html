@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Archives — Safecloud Docs</title>
+<meta name="description" content="Create self-contained encrypted backups on USB drives and NAS devices.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives" class="active">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Archives</h1>
+  <p class="subtitle">Self-contained encrypted backups on local drives.</p>
+
+  <h2>What is a .safecloud archive?</h2>
+  <p>A <code>.safecloud</code> archive is a single file that contains a complete, self-contained copy of your encrypted backup data. It holds the same chunks that your Drops store, bundled into one file you can put on a USB drive, an external SSD, or a NAS.</p>
+  <p>Archives are encrypted with the same keys as your regular backups. Losing the drive doesn't expose your files — the data is unreadable without your keychain.</p>
+
+  <h2>Creating an archive</h2>
+  <p>Open <strong>Control Panel → Archives</strong> tab → <strong>+ Create archive</strong>. Pick a destination (a mounted volume, an external drive, a network share). Safecloud writes a <code>.safecloud</code> file containing all your current backup data.</p>
+  <p>From the CLI:</p>
+  <pre><code>safecloud-archive create /Volumes/MyDrive/backup.safecloud</code></pre>
+
+  <h2>Browsing archive contents</h2>
+  <p>Archives listed in the Archives tab show their name, path, total size, chunk count, and deduplication ratio. Click an archive to browse its contents in the <a href="/Safecloud/docs/file-browser.html">File Browser</a>, just as you would browse your live backed-up files.</p>
+
+  <h2>Deduplication ratio</h2>
+  <p>The dedup ratio tells you how efficiently Safecloud stored your data. A ratio of 0.23 means that 23% of the chunks in the archive are unique — the other 77% were already present elsewhere and didn't need to be stored again. Lower ratios mean more savings.</p>
+
+  <h2>Use cases</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">🔌</div>
+      <h4>Offline backup</h4>
+      <p>Keep a copy on a drive in a safe or a bank vault. No internet connection needed to create or restore from it.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">❄️</div>
+      <h4>Cold storage</h4>
+      <p>Archive old projects you don't need on your Drops anymore. Free up Drop capacity without losing the data.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔀</div>
+      <h4>Network transfer</h4>
+      <p>Move data between two Safecloud networks that aren't connected. Carry the archive on a drive and import it on the other side.</p>
+    </div>
+  </div>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/contacts.html"><div class="label">Previous</div><div class="title">← Contacts</div></a>
+    <a href="/Safecloud/docs/drops.html" class="next"><div class="label">Next</div><div class="title">Drops →</div></a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SafeBoxes & Attestation — Safecloud Docs</title>
+<meta name="description" content="How SafeBoxes use hardware attestation to serve your files while your device is offline.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation" class="active">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>SafeBoxes & attestation</h1>
+  <p class="subtitle">Hardware-verified secure enclaves that serve your files while your device sleeps.</p>
+
+  <h2>The problem</h2>
+  <p>Your laptop holds the decryption keys. When it's asleep or offline, your other devices can't fetch new chunks — they have to wait. For sync and collaboration to work around the clock, something needs to hold a copy of your keys and serve chunks on your behalf.</p>
+
+  <p>Giving your keys to a regular server would defeat the purpose of end-to-end encryption. That server's operator could read your data.</p>
+
+  <h2>What a SafeBox is</h2>
+  <p>A SafeBox is a server running inside a trusted execution environment (TEE) — a hardware-enforced isolated region of a processor. Code running inside a TEE cannot be read or modified by the server's operating system, its administrators, or any other software on the machine.</p>
+
+  <div class="card">
+    <p>Think of it as a physical safe bolted inside a rented storage unit. The storage facility owner has the key to the unit but not to the safe. They can see the safe exists, but they can't open it or tamper with what's inside without visibly destroying the hardware seal.</p>
+  </div>
+
+  <p>Supported TEE hardware:</p>
+  <table>
+    <tr><th>Provider</th><th>Technology</th><th>How it works</th></tr>
+    <tr><td><strong>Intel</strong></td><td>SGX (Software Guard Extensions)</td><td>Creates encrypted memory enclaves. The CPU decrypts data only inside the enclave.</td></tr>
+    <tr><td><strong>AMD</strong></td><td>SEV (Secure Encrypted Virtualization)</td><td>Encrypts the entire virtual machine's memory. The hypervisor can't read it.</td></tr>
+    <tr><td><strong>ARM</strong></td><td>TrustZone</td><td>Separates the processor into a "secure world" and a "normal world." Keys live in the secure world.</td></tr>
+  </table>
+
+  <h2>Attestation</h2>
+  <p>Before Safecloud sends your keys to a SafeBox, it needs proof that the SafeBox is genuine — that it's running unmodified Safecloud code inside a real TEE, not a fake that just claims to be one.</p>
+
+  <p>This proof is called an <strong>attestation report</strong>. The TEE hardware generates a signed statement that includes a hash of the code running inside it, the hardware's identity, and a certificate chain back to the chip manufacturer. Safecloud's AttestationVerifier checks this chain against known trust roots for each TEE provider.</p>
+
+  <p>If the report doesn't verify — wrong code hash, broken certificate chain, unknown hardware — Safecloud refuses to delegate keys.</p>
+
+  <h3>Post-quantum attestation</h3>
+  <p>Attestation claims can optionally be signed with post-quantum algorithms (via PQClaim.js) for forward security. If a quantum computer eventually breaks the classical signatures on today's attestation reports, the post-quantum signature remains valid.</p>
+
+  <h2>Key delegation</h2>
+  <p>Once attestation passes, Safecloud creates a temporary delegation:</p>
+  <ol>
+    <li>Generate an ephemeral ECDH key pair.</li>
+    <li>Compute a shared secret with the SafeBox's public key.</li>
+    <li>Derive an encryption key from the shared secret.</li>
+    <li>Encrypt your identity root key (or a scoped sub-key) with that derived key.</li>
+    <li>Attach an expiry timestamp (default: 24 hours) and a scope (which folders).</li>
+    <li>Send the encrypted delegation to the SafeBox.</li>
+  </ol>
+
+  <p>The SafeBox decrypts the delegation inside its enclave and can now serve your chunks to your other devices. When the expiry time passes, the delegation is worthless — the SafeBox deletes it.</p>
+
+  <div class="callout">
+    <strong>Revocation.</strong> You can revoke a delegation before it expires. The revocation is published as a Streams message. Drops and other devices check revocation status before accepting chunks served by a SafeBox.
+  </div>
+
+  <h2>What this means in practice</h2>
+  <p>You close your laptop and leave the office. Your phone still needs to sync a file from your Documents folder. The SafeBox — running in a verified enclave at a data center — holds a time-limited copy of the relevant key and serves the encrypted chunks to your phone. When your laptop opens again, the delegation has expired. The SafeBox is out of the loop.</p>
+
+  <p>No human at the data center can read your files, because the keys exist only inside the TEE's encrypted memory. The hardware enforces this — it's not a policy decision.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/permissions.html">
+      <div class="label">Previous</div>
+      <div class="title">← Permissions</div>
+    </a>
+    <a href="/Safecloud/docs/drops.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Drops →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

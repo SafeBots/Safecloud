@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drops — Safecloud Docs</title>
+<meta name="description" content="Drops are storage nodes in the Safecloud network. Run one to store encrypted chunks and earn Safebux.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html" class="active">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops" class="active">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Drops</h1>
+  <p class="subtitle">Storage nodes that hold your encrypted chunks and earn Safebux for doing so.</p>
+
+  <h2>What is a Drop?</h2>
+  <p>A Drop is a storage node. It holds encrypted chunks pushed to it by Jets (your local Safecloud instance). Drops cannot read the chunks — they're encrypted before they leave your device. A Drop just stores bytes and proves it still has them when challenged.</p>
+
+  <h2>Two types</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">🌐</div>
+      <h4>Browser Drop</h4>
+      <p>Runs inside a browser tab using the Drop Panel. Uses the browser's storage (IndexedDB). Good for testing or contributing spare browser storage.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🖥️</div>
+      <h4>Server Drop</h4>
+      <p>A standalone process on a server, NAS, or Raspberry Pi. Uses disk storage. More durable and always-on.</p>
+    </div>
+  </div>
+
+  <h2>The Drop Dashboard</h2>
+  <p>Open the Drop Panel from the Welcome page (or navigate directly to the Drop's URL). The dashboard shows:</p>
+
+  <div class="card">
+    <h3>Identity</h3>
+    <p>Your Drop's cryptographic identity, derived from a WebAuthn passkey. The EVM address receives Safebux claim payouts. The Drop ID is how Jets identify this node.</p>
+
+    <h3>Stats</h3>
+    <table>
+      <tr><td><strong>Stored</strong></td><td>Total encrypted chunks held on this Drop.</td></tr>
+      <tr><td><strong>Served</strong></td><td>Chunks delivered to authorized requesters.</td></tr>
+      <tr><td><strong>Claimable</strong></td><td>Safebux earned but not yet claimed on-chain.</td></tr>
+      <tr><td><strong>Claimed</strong></td><td>Lifetime Safebux claimed via OpenClaiming.</td></tr>
+    </table>
+
+    <h3>Volumes &amp; Archives</h3>
+    <p>External drives attached to this machine. Safecloud scans them for <code>.safecloud</code> archive files automatically.</p>
+
+    <h3>Configuration</h3>
+    <table>
+      <tr><td><strong>Storage limit</strong></td><td>Maximum GB this Drop will store. Set to 0 for unlimited.</td></tr>
+      <tr><td><strong>Upload limit</strong></td><td>Bandwidth cap in KB/s for serving chunks. 0 = unlimited.</td></tr>
+      <tr><td><strong>Chunk retention</strong></td><td>"Keep forever," "Keep 90 days," or "Keep 30 days."</td></tr>
+      <tr><td><strong>Auto-start on boot</strong></td><td>Toggle to have the Drop start when the machine starts.</td></tr>
+    </table>
+  </div>
+
+  <h2>Connecting to a Jet</h2>
+  <p>Enter your Jet server's URL in the "Jet Connection" field and click <strong>Connect to Safecloud</strong>. The Drop registers itself with the Jet and begins accepting chunks. Multiple Drops can connect to the same Jet for redundancy.</p>
+
+  <h2>Earning Safebux</h2>
+  <p>Drops earn Safebux by storing and serving chunks. The Jet periodically issues storage challenges — requests to prove the Drop still holds a specific chunk. Drops that respond correctly accumulate Safebux, which can be claimed on-chain via the OpenClaiming protocol. Click <strong>Claim Safebux</strong> in the dashboard to send accumulated tokens to your EVM address.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/permissions.html"><div class="label">Previous</div><div class="title">← Permissions</div></a>
+    <a href="/Safecloud/docs/network.html" class="next"><div class="label">Next</div><div class="title">Network →</div></a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

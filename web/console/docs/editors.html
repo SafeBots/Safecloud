@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editors — Safecloud Docs</title>
+<meta name="description" content="Edit documents, spreadsheets, and presentations inside Safecloud with end-to-end encryption and real-time collaboration.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors" class="active">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Editors</h1>
+  <p class="subtitle">Edit documents, spreadsheets, and presentations inside Safecloud. Everything is end-to-end encrypted — the editing server never sees your content.</p>
+
+  <h2>What the Editors plugin provides</h2>
+  <p>The Editors plugin integrates OnlyOffice DocumentServer with Safecloud's encryption layer. You get a full office suite — word processing, spreadsheets, presentations — where the document is decrypted only inside your browser. The editing engine runs in a sandboxed iframe, isolated from the rest of Safecloud.</p>
+
+  <p>Open any supported file from the <a href="/Safecloud/docs/file-browser.html">File Browser</a> or from a <a href="/Safecloud/docs/collaborate.html">shared folder</a>, and it opens in the editor. Changes are encrypted before they leave your device and synced to other participants in real time.</p>
+
+  <h2>The sandbox iframe</h2>
+  <div class="card">
+    <p>Editors run on a <strong>separate origin</strong> from the main Safecloud interface. This is configured via two settings:</p>
+    <table>
+      <tr><th>Config key</th><th>What it sets</th></tr>
+      <tr><td><code>Editors.sandbox.origin</code></td><td>The origin URL for the editor iframe (e.g. <code>https://localhost:9443</code>)</td></tr>
+      <tr><td><code>Editors.sandbox.port</code></td><td>The port the editor sandbox serves on</td></tr>
+    </table>
+    <p>When both are <code>null</code>, the editor uses an opaque origin (a sandboxed iframe with no same-origin access).</p>
+  </div>
+
+  <h3>Why a separate origin</h3>
+  <p>Documents can contain macros, scripts, and embedded content. If a malicious document exploits a vulnerability in the editing engine, the damage is contained to the iframe's origin. It cannot reach the Jet's APIs, your keychain, or any other browser storage on the main Safecloud origin.</p>
+
+  <p>The iframe's Content Security Policy further restricts what code inside the editor can do — no outbound network requests, no access to parent frames, no localStorage on the main origin.</p>
+
+  <div class="callout warn">
+    <strong>The Jet never has elevated filesystem access.</strong> The backup agent (<code>safecloud-agent</code>) is a separate process that handles filesystem permissions. The Jet and the editor serve the web UI and nothing more. A vulnerability in the editor cannot escalate to filesystem access.
+  </div>
+
+  <h2>Encrypted collaborative editing</h2>
+  <p>When multiple people open the same document from a <a href="/Safecloud/docs/collaborate.html">Collaborate folder</a>, their edits sync in real time using the <strong>Yjs CRDT</strong> protocol. The encryption layer sits between Yjs and the network:</p>
+
+  <ol>
+    <li>You type a character. Yjs produces an update (a binary diff of the document state).</li>
+    <li><strong>SafecloudCrypto</strong> encrypts the update with a unique key derived via HKDF from the file key and a monotonic counter. Each update gets its own key — no two updates share a key.</li>
+    <li>The encrypted update is sent as a Streams message. The counter travels in the message's <code>instructions</code> field (<code>{ yjsCounter: N }</code>) so other participants can derive the same key to decrypt it.</li>
+    <li>Other participants' browsers receive the message, derive the key from the counter, decrypt the Yjs update, and apply it to their local document state.</li>
+  </ol>
+
+  <p>The Jet relays the encrypted Streams messages but cannot read them. It sees ciphertext.</p>
+
+  <h2>Cursor and presence sync</h2>
+  <p><strong>SafecloudAwareness</strong> handles encrypted cursor and presence sync. When you move your cursor or select text, your position is encrypted and sent as an ephemeral Streams message. Other participants see your cursor in real time, with a colored highlight and your name.</p>
+
+  <p>Cursor colors are deterministic — the same userId always produces the same color (computed from a hash of the userId modulo a 15-color palette). This means your cursor color is consistent across sessions and documents.</p>
+
+  <p>Presence data includes:</p>
+  <ul>
+    <li>Cursor position (line and column)</li>
+    <li>Selection range (if text is selected)</li>
+    <li>Typing indicator (whether the user is actively typing)</li>
+    <li>User name and avatar</li>
+  </ul>
+
+  <h2>Access levels</h2>
+  <p>The <strong>AccessGate</strong> maps Streams access levels to editor capabilities:</p>
+
+  <table>
+    <tr><th>Level</th><th>Can see</th><th>Can edit</th><th>Can manage</th></tr>
+    <tr><td><code>none</code></td><td>Nothing — doesn't know the folder exists</td><td>—</td><td>—</td></tr>
+    <tr><td><code>see</code></td><td>Folder name, participant list</td><td>—</td><td>—</td></tr>
+    <tr><td><code>content</code></td><td>File names, sizes, who is editing, word count</td><td>No — shows "Request Access"</td><td>—</td></tr>
+    <tr><td><code>edit</code></td><td>Everything, decrypted</td><td>Yes — receives HKDF key delegation</td><td>—</td></tr>
+    <tr><td><code>admin</code></td><td>Everything</td><td>Yes</td><td>Yes — invite/remove, change permissions</td></tr>
+  </table>
+
+  <div class="callout">
+    <strong>No key, no content.</strong> At the <code>content</code> level, you can see that a file called "Q3 Report.docx" exists and that Alice is editing it, but you cannot read a single word. The key delegation only happens at <code>edit</code> level and above.
+  </div>
+
+  <h2>Offline editing</h2>
+  <p>If you lose connectivity while editing, your changes are stored locally in an <strong>offline queue</strong> (OfflineQueue.js). When the connection returns, queued Yjs updates are encrypted and sent in order. Other participants see your offline edits applied as a batch.</p>
+
+  <p>Conflict resolution follows the same last-write-wins + history-preserved model as <a href="/Safecloud/docs/sync.html">Sync mode</a>. Because Yjs is a CRDT, concurrent offline edits from multiple users merge automatically without data loss.</p>
+
+  <h2>Versioning</h2>
+  <p><strong>VersionBridge</strong> connects Safecloud's backup versioning with the editor's document history. Every save creates a new version in Safecloud's version timeline (visible in the <a href="/Safecloud/docs/history.html">History tab</a>). You can restore any previous version of a document from either the editor's own version menu or from Safecloud's restore modal.</p>
+
+  <h2>Format conversion</h2>
+  <p><strong>FormatConverter</strong> handles converting between document formats when files are opened or exported. Supported formats include <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.odt</code>, <code>.ods</code>, <code>.odp</code>, <code>.pdf</code> (export only), and plain text formats.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/player.html">
+      <div class="label">Previous</div>
+      <div class="title">← Player</div>
+    </a>
+    <a href="/Safecloud/docs/devices.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Devices →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

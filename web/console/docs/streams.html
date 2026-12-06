@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Streams — Safecloud Docs</title>
+<meta name="description" content="The real-time messaging layer behind sync, collaboration, and presence in Safecloud.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams" class="active">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Streams</h1>
+  <p class="subtitle">The real-time messaging layer that powers sync, collaboration, and presence.</p>
+
+  <h2>What Streams are</h2>
+  <p>Every time a file syncs, a cursor moves in a shared document, or a device comes online, a Streams message carries that event. Streams are Safecloud's pub/sub messaging system — built on the Qbix Platform's Streams module — with encrypted payloads, persistent history, and fine-grained access control.</p>
+
+  <p>For most users, Streams are invisible. They're the reason changes appear on your other devices within seconds, and the reason you see other people's cursors when collaborating. If sync and collaboration "just work," Streams is why.</p>
+
+  <h2>How Safecloud uses Streams</h2>
+  <table>
+    <tr><th>Feature</th><th>What travels over Streams</th></tr>
+    <tr><td><strong>Sync</strong></td><td>File-change notifications. When the agent detects a change, it pushes the new chunk CIDs to the Jet, which publishes a Streams message. Your other devices subscribe and pull the new chunks.</td></tr>
+    <tr><td><strong>Collaboration</strong></td><td>Yjs CRDT updates. Each edit is encrypted per-update (via <a href="/Safecloud/docs/editors.html">SafecloudCrypto</a>) and sent as a Streams message. Other participants decrypt and merge the update into their local document.</td></tr>
+    <tr><td><strong>Presence</strong></td><td>Cursor positions, selections, and typing indicators. These travel as ephemeral Streams messages — they're delivered in real time but not persisted to history.</td></tr>
+    <tr><td><strong>Device discovery</strong></td><td>When a new device links to your identity, it announces itself via Streams. Existing devices learn about it and begin syncing.</td></tr>
+    <tr><td><strong>Delegation events</strong></td><td>SafeBox key delegations, revocations, and expiry notices (see <a href="/Safecloud/docs/attestation.html">SafeBoxes & Attestation</a>).</td></tr>
+  </table>
+
+  <h2>Access levels</h2>
+  <p>Each Stream (and each folder is a Stream) has access levels that control who can do what:</p>
+  <div class="card">
+    <table>
+      <tr><th>Level</th><th>Can do</th></tr>
+      <tr><td><strong>none</strong></td><td>Cannot see the stream exists.</td></tr>
+      <tr><td><strong>see</strong></td><td>Can see the stream name and participant list. Cannot read content.</td></tr>
+      <tr><td><strong>content</strong></td><td>Can browse the file manifest (names, sizes) but cannot decrypt file contents. In the editor, sees who's editing and word count — "Edit" button is replaced with "Request Access."</td></tr>
+      <tr><td><strong>edit</strong></td><td>Full read and write. Receives a key delegation to decrypt and modify files.</td></tr>
+      <tr><td><strong>admin</strong></td><td>Everything in edit, plus invite/remove participants and change access levels.</td></tr>
+    </table>
+  </div>
+  <p>These are the same levels the <a href="/Safecloud/docs/editors.html">Editors' AccessGate</a> uses. The Jet enforces them — a user at "content" level never receives the HKDF delegation needed to derive file keys.</p>
+
+  <h2>Transport</h2>
+  <p>Streams messages travel over socket.io connections to the Jet. The Jet maintains a persistent WebSocket to each connected client (browser tabs, mobile apps, other devices). When a message is published, the Jet pushes it to all subscribers in real time.</p>
+
+  <p>Messages are also persisted in the Jet's database, so a device that was offline catches up by requesting missed messages when it reconnects. The <code>StreamsHook.js</code> module bridges the backup agent (which watches the filesystem) to the Streams pub/sub system (which notifies other devices).</p>
+
+  <h2>Encryption</h2>
+  <p>Streams messages that carry file data (sync updates, Yjs edits) are encrypted before they leave the sender. The Jet relays ciphertext — it can route messages but can't read them. Ephemeral messages (presence, cursor positions) are also encrypted, using the shared folder's key.</p>
+
+  <p>See <a href="/Safecloud/docs/security.html">How encryption works</a> for the key derivation details, and <a href="/Safecloud/docs/editors.html">Editors</a> for how Yjs updates are encrypted per-update with a monotonic counter.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/safedb.html">
+      <div class="label">Previous</div>
+      <div class="title">← SafeDB</div>
+    </a>
+    <a href="/Safecloud/docs/url-scheme.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">URL Scheme →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

@@ -97,10 +97,26 @@ function ContainerRegistry(options) {
     this.sharedFolder = options.sharedFolder || null;
     this.auth         = options.auth || function () { return { authenticated: true, userId: 'anon' }; };
 
+    // Mirror mode (4.7): pull-through cache from an upstream OCI registry.
+    // When a pull misses locally, the registry fetches from the upstream,
+    // encrypts, stores on Drops, and serves the local copy.
+    // Set upstream to null to disable (local-only mode).
+    this.upstream     = options.upstream || null;  // e.g. "https://registry-1.docker.io"
+
+    // Digest enforcement (4.7): when true, tag-only pulls are rejected.
+    // Callers must specify @sha256:... to pull. Prevents mutable-tag attacks.
+    this.requireDigest = options.requireDigest || false;
+
+    // Governance verifier (4.7): function(name, digest) → bool.
+    // If set, pulls are rejected unless the verifier confirms that the
+    // org's governance approved this specific image digest.
+    this.governanceVerifier = options.governanceVerifier || null;
+
     // Internal state
     this._repositories = {};  // name → { tags: {tag→digest}, manifests: {digest→obj} }
     this._layers       = {};  // digest → { chunkCids: [], size, uploadedAt }
     this._uploads      = {};  // uuid → { name, chunks: [Buffer], startedAt }
+    this._mirrorLocks  = {};  // digest → Promise (prevents duplicate upstream fetches)
 }
 
 // ─── Public API ─────────────────────────────────────────────────────────────
@@ -157,6 +173,12 @@ ContainerRegistry.prototype.handleRequest = function handleRequest(req, res, pat
         var mRef  = match[2];
 
         if (req.method === 'GET') {
+            // 4.7: digest enforcement — reject tag-only pulls when enabled
+            if (self.requireDigest && mRef.indexOf('sha256:') !== 0) {
+                _jsonResponse(res, 400, { errors: [{ code: 'TAG_INVALID',
+                    message: 'This registry requires digest-pinned pulls. Use @sha256:... instead of :' + mRef }] });
+                return true;
+            }
             return this._handleManifestGet(res, mName, mRef);
         }
         if (req.method === 'HEAD') {
@@ -269,13 +291,29 @@ ContainerRegistry.prototype._ensureRepo = function _ensureRepo(name) {
 };
 
 ContainerRegistry.prototype._handleManifestGet = function _handleManifestGet(res, name, ref) {
+    var self = this;
     var manifest = this.getManifest(name, ref);
     if (!manifest) {
+        // 4.7: mirror fallback — try upstream if configured
+        if (self.upstream) {
+            return self._mirrorFromUpstream(res, name, ref);
+        }
         _jsonResponse(res, 404, { errors: [{ code: 'MANIFEST_UNKNOWN', message: 'manifest unknown' }] });
         return true;
     }
+
+    // 4.7: governance check — verify org approved this digest
     var body = JSON.stringify(manifest);
     var digest = 'sha256:' + _sha256(Buffer.from(body));
+    if (self.governanceVerifier) {
+        var approved = self.governanceVerifier(name, digest);
+        if (!approved) {
+            _jsonResponse(res, 403, { errors: [{ code: 'GOVERNANCE_REQUIRED',
+                message: 'Image ' + name + '@' + digest + ' requires M-of-N governance approval before pull' }] });
+            return true;
+        }
+    }
+
     res.writeHead(200, {
         'Content-Type': manifest.mediaType || 'application/vnd.oci.image.manifest.v1+json',
         'Content-Length': Buffer.byteLength(body),
@@ -300,6 +338,179 @@ ContainerRegistry.prototype._handleManifestHead = function _handleManifestHead(r
         'Docker-Content-Digest': digest
     });
     return true;
+};
+
+// ─── Mirror (4.7) ──────────────────────────────────────────────────────────
+// Pull-through cache: fetch manifest + layers from upstream, encrypt, store.
+
+ContainerRegistry.prototype._mirrorFromUpstream = function _mirrorFromUpstream(res, name, ref) {
+    var self = this;
+    if (!self.upstream) {
+        _jsonResponse(res, 404, { errors: [{ code: 'MANIFEST_UNKNOWN', message: 'not found locally and no upstream configured' }] });
+        return true;
+    }
+
+    var https = require('https');
+    var http  = require('http');
+    var mod   = self.upstream.indexOf('https') === 0 ? https : http;
+
+    // For DockerHub: library images are under /v2/library/<name>/
+    var upstreamName = name;
+    if (self.upstream.indexOf('registry-1.docker.io') !== -1 && name.indexOf('/') === -1) {
+        upstreamName = 'library/' + name;
+    }
+
+    // Step 1: get auth token (DockerHub requires this)
+    var tokenUrl = null;
+    if (self.upstream.indexOf('docker.io') !== -1 || self.upstream.indexOf('registry-1.docker.io') !== -1) {
+        tokenUrl = 'https://auth.docker.io/token?service=registry.docker.io&scope=repository:' + upstreamName + ':pull';
+    }
+
+    function fetchManifest(token) {
+        var manifestUrl = self.upstream + '/v2/' + upstreamName + '/manifests/' + ref;
+        var headers = {
+            'Accept': 'application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json'
+        };
+        if (token) { headers['Authorization'] = 'Bearer ' + token; }
+
+        var req2 = mod.get(manifestUrl, { headers: headers }, function (upRes) {
+            var chunks = [];
+            upRes.on('data', function (c) { chunks.push(c); });
+            upRes.on('end', function () {
+                var body = Buffer.concat(chunks);
+                if (upRes.statusCode !== 200) {
+                    _jsonResponse(res, 502, { errors: [{ code: 'UPSTREAM_ERROR',
+                        message: 'upstream returned ' + upRes.statusCode }] });
+                    return;
+                }
+
+                var manifest;
+                try { manifest = JSON.parse(body.toString('utf8')); }
+                catch (e) {
+                    _jsonResponse(res, 502, { errors: [{ code: 'UPSTREAM_ERROR', message: 'invalid manifest JSON' }] });
+                    return;
+                }
+
+                var digest = 'sha256:' + _sha256(body);
+                var repo = self._ensureRepo(name);
+                repo.manifests[digest] = manifest;
+                if (ref.indexOf('sha256:') !== 0) {
+                    repo.tags[ref] = digest;
+                }
+
+                // Return the manifest immediately — layers will be fetched
+                // on first blob GET (lazy mirror). The layer metadata records
+                // that this layer needs upstream fetch.
+                if (manifest.layers) {
+                    for (var i = 0; i < manifest.layers.length; i++) {
+                        var ld = manifest.layers[i].digest;
+                        if (!self._layers[ld]) {
+                            self._layers[ld] = {
+                                chunkCids: null,  // null = not yet mirrored
+                                size: manifest.layers[i].size,
+                                uploadedAt: null,
+                                _upstreamName: upstreamName,
+                                _upstreamToken: token
+                            };
+                        }
+                    }
+                }
+                // Same for config blob
+                if (manifest.config && manifest.config.digest) {
+                    var cd = manifest.config.digest;
+                    if (!self._layers[cd]) {
+                        self._layers[cd] = {
+                            chunkCids: null,
+                            size: manifest.config.size,
+                            uploadedAt: null,
+                            _upstreamName: upstreamName,
+                            _upstreamToken: token
+                        };
+                    }
+                }
+
+                res.writeHead(200, {
+                    'Content-Type': upRes.headers['content-type'] || 'application/vnd.docker.distribution.manifest.v2+json',
+                    'Content-Length': body.length,
+                    'Docker-Content-Digest': digest,
+                    'Docker-Distribution-Api-Version': 'registry/2.0',
+                    'X-Safecloud-Mirror': 'upstream'
+                });
+                res.end(body);
+            });
+        });
+        req2.on('error', function (err) {
+            _jsonResponse(res, 502, { errors: [{ code: 'UPSTREAM_ERROR', message: err.message }] });
+        });
+    }
+
+    if (tokenUrl) {
+        var tokenReq = https.get(tokenUrl, function (tokenRes) {
+            var chunks = [];
+            tokenRes.on('data', function (c) { chunks.push(c); });
+            tokenRes.on('end', function () {
+                try {
+                    var t = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+                    fetchManifest(t.token || t.access_token);
+                } catch (e) {
+                    fetchManifest(null);
+                }
+            });
+        });
+        tokenReq.on('error', function () { fetchManifest(null); });
+    } else {
+        fetchManifest(null);
+    }
+    return true;
+};
+
+// Override blob GET to lazy-fetch from upstream when layer is not yet mirrored
+ContainerRegistry.prototype._mirrorLayerFromUpstream = function _mirrorLayerFromUpstream(digest, layer) {
+    var self = this;
+    if (self._mirrorLocks[digest]) { return self._mirrorLocks[digest]; }
+
+    var https = require('https');
+    var http  = require('http');
+    var mod   = self.upstream.indexOf('https') === 0 ? https : http;
+
+    self._mirrorLocks[digest] = new Promise(function (resolve, reject) {
+        var blobUrl = self.upstream + '/v2/' + layer._upstreamName + '/blobs/' + digest;
+        var headers = {};
+        if (layer._upstreamToken) { headers['Authorization'] = 'Bearer ' + layer._upstreamToken; }
+
+        var req = mod.get(blobUrl, { headers: headers }, function (upRes) {
+            // Follow redirects (DockerHub sends 307 to CDN)
+            if (upRes.statusCode === 307 || upRes.statusCode === 302 || upRes.statusCode === 301) {
+                var rMod = upRes.headers.location.indexOf('https') === 0 ? https : http;
+                rMod.get(upRes.headers.location, function (rRes) {
+                    var chunks = [];
+                    rRes.on('data', function (c) { chunks.push(c); });
+                    rRes.on('end', function () {
+                        var data = Buffer.concat(chunks);
+                        self._storeLayer(digest, data).then(function () {
+                            delete self._mirrorLocks[digest];
+                            resolve(data);
+                        }).catch(reject);
+                    });
+                }).on('error', reject);
+                return;
+            }
+            var chunks = [];
+            upRes.on('data', function (c) { chunks.push(c); });
+            upRes.on('end', function () {
+                var data = Buffer.concat(chunks);
+                self._storeLayer(digest, data).then(function () {
+                    delete self._mirrorLocks[digest];
+                    resolve(data);
+                }).catch(reject);
+            });
+        });
+        req.on('error', function (err) {
+            delete self._mirrorLocks[digest];
+            reject(err);
+        });
+    });
+    return self._mirrorLocks[digest];
 };
 
 ContainerRegistry.prototype._handleManifestPut = function _handleManifestPut(res, name, ref, body) {
@@ -539,13 +750,24 @@ ContainerRegistry.prototype._handleBlobHead = function _handleBlobHead(res, name
 };
 
 ContainerRegistry.prototype._handleBlobGet = function _handleBlobGet(res, name, digest) {
+    var self = this;
     var layer = this._layers[digest];
     if (!layer) {
         _jsonResponse(res, 404, { errors: [{ code: 'BLOB_UNKNOWN', message: 'blob unknown' }] });
         return true;
     }
 
-    this._fetchLayer(digest).then(function (data) {
+    // 4.7: lazy mirror — if chunkCids is null, the layer was recorded from
+    // an upstream manifest but not yet fetched. Pull it now, encrypt, store,
+    // then serve.
+    var fetchPromise;
+    if (layer.chunkCids === null && self.upstream && layer._upstreamName) {
+        fetchPromise = self._mirrorLayerFromUpstream(digest, layer);
+    } else {
+        fetchPromise = self._fetchLayer(digest);
+    }
+
+    fetchPromise.then(function (data) {
         if (!data) {
             _jsonResponse(res, 404, { errors: [{ code: 'BLOB_UNKNOWN', message: 'layer data missing' }] });
             return;
@@ -554,7 +776,8 @@ ContainerRegistry.prototype._handleBlobGet = function _handleBlobGet(res, name, 
             'Content-Type': 'application/octet-stream',
             'Content-Length': data.length,
             'Docker-Content-Digest': digest,
-            'Docker-Distribution-Api-Version': 'registry/2.0'
+            'Docker-Distribution-Api-Version': 'registry/2.0',
+            'X-Safecloud-Mirror': layer.chunkCids ? 'local' : 'upstream'
         });
         res.end(data);
     }).catch(function (err) {

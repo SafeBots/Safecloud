@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>URL Scheme — Safecloud Docs</title>
+<meta name="description" content="The safecloud:// URL scheme for referencing files, folders, and shared content.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme" class="active">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>URL scheme</h1>
+  <p class="subtitle">The <code>safecloud://</code> protocol for referencing files, folders, and shared content.</p>
+
+  <h2>How it works</h2>
+  <p>Safecloud registers the <code>safecloud://</code> URL scheme with your operating system. Clicking a <code>safecloud://</code> link opens Safecloud and navigates to the referenced content — a folder, a file, or a shared resource.</p>
+
+  <h2>Local URLs</h2>
+  <p>A local URL references a folder in your own backup, relative to your identity:</p>
+  <pre><code>safecloud://Documents
+safecloud://Projects/my-app
+safecloud://Photos/2024/vacation</code></pre>
+  <p>These resolve to the folders you've added to Safecloud. The File Browser can open them directly. No network request is needed if the chunks are cached locally.</p>
+
+  <h2>Shared URLs</h2>
+  <p>A shared URL references content owned by another person:</p>
+  <pre><code>safecloud://alice/photos
+safecloud://bob/team-design/assets</code></pre>
+  <p>The first path component is the owner's publisher ID (or a human-readable alias they've set). The rest is the stream name within their Safecloud. You need at least <code>content</code>-level access to browse the manifest, and <code>edit</code>-level access to decrypt files. See <a href="/Safecloud/docs/streams.html">Streams</a> for the access levels.</p>
+
+  <h2>Use with Git</h2>
+  <p>The <code>git-remote-safecloud</code> helper translates Safecloud URLs for Git:</p>
+  <pre><code>git clone safecloud://my-documents</code></pre>
+  <p>This clones your Documents backup history as a Git repository. Each backup snapshot becomes a Git commit. You can browse the history with <code>git log</code>, diff versions with <code>git diff</code>, and check out any point in time with <code>git checkout</code>.</p>
+  <p>See <a href="/Safecloud/docs/history.html">Version History</a> for how the git-style timeline works in the control panel.</p>
+
+  <h2>Qbix integration</h2>
+  <p>When Safecloud runs as a Qbix plugin, <code>safecloud://</code> URLs map to Qbix's <code>publisherId/streamName</code> addressing. A URL like <code>safecloud://alice/photos</code> resolves to the Qbix stream owned by publisher "alice" with stream name "photos." This means Safecloud URLs work seamlessly with the Qbix Platform's access control, real-time messaging, and user management.</p>
+
+  <p>Safecloud.js can also run standalone — without the Qbix Platform. In standalone mode, publisher IDs are derived from the identity root key, and stream names are the folder paths.</p>
+
+  <h2>OS registration</h2>
+  <p>On installation, Safecloud registers itself as the handler for <code>safecloud://</code> URLs:</p>
+  <table>
+    <tr><th>Platform</th><th>How</th></tr>
+    <tr><td><strong>macOS</strong></td><td><code>CFBundleURLSchemes</code> in the app bundle's <code>Info.plist</code></td></tr>
+    <tr><td><strong>Windows</strong></td><td>Registry key under <code>HKCU\Software\Classes\safecloud</code></td></tr>
+    <tr><td><strong>Linux</strong></td><td><code>x-scheme-handler/safecloud</code> in the <code>.desktop</code> file, registered via <code>xdg-mime</code></td></tr>
+  </table>
+  <p>After registration, clicking a <code>safecloud://</code> link in a browser, email, or chat app opens Safecloud and navigates to the referenced content.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/streams.html">
+      <div class="label">Previous</div>
+      <div class="title">← Streams</div>
+    </a>
+    <a href="/Safecloud/docs/cli.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">CLI reference →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

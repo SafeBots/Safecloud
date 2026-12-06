@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Player — Safecloud Docs</title>
+<meta name="description" content="Stream encrypted video and audio from Safecloud Drops with the dependency-free iframe player.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player" class="active">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Player</h1>
+  <p class="subtitle">Stream encrypted video and audio directly from Safecloud Drops, decrypted in the browser. No server ever sees the plaintext.</p>
+
+  <h2>What the player is</h2>
+  <p>The Safecloud Player (<code>embed.html</code>) is a self-contained media player that runs in an iframe. It has no external dependencies — no CDN scripts, no third-party services. It fetches encrypted chunks from Drops, decrypts them in JavaScript, and feeds the plaintext into a <code>&lt;video&gt;</code> element via the MediaSource Extensions API.</p>
+
+  <p>The player is designed for embedding. Any website can include it in an iframe, and the host page never touches the decryption key.</p>
+
+  <h2>URL format</h2>
+  <div class="card">
+    <pre><code>embed.html?rootCid=bafybeif...&amp;#rootKey=dGhpcyBpcyBhIGJhc2U2NCBrZXk...</code></pre>
+    <p>Two parts:</p>
+    <ul>
+      <li><strong>Query string</strong> (<code>?rootCid=...</code>) — the content identifier of the root manifest chunk. This is sent to the server when the page loads.</li>
+      <li><strong>Hash fragment</strong> (<code>#rootKey=...</code>) — the base64-encoded decryption key. The hash fragment is never sent to the server by the browser. It stays client-side.</li>
+    </ul>
+    <p>This separation means the Jet (or any server proxying the URL) sees which content is being requested but cannot decrypt it.</p>
+  </div>
+
+  <h2>Passphrase protection (split-entropy)</h2>
+  <p>For extra security, the <code>rootKey</code> in the URL can be only half of the actual decryption key. When the player loads, it shows a passphrase prompt. The user's passphrase is combined with the URL key via HKDF to derive the full decryption key.</p>
+
+  <p>This means sharing the URL alone is not enough to play the content — the recipient also needs the passphrase, which you share through a separate channel (a text message, a phone call, in person).</p>
+
+  <div class="callout">
+    <strong>Two-factor media sharing.</strong> The URL is "something you have" and the passphrase is "something you know." Intercepting the URL without the passphrase yields nothing.
+  </div>
+
+  <h2>How playback works</h2>
+  <ol>
+    <li>The player parses the <code>rootCid</code> from the query string and the <code>rootKey</code> from the hash fragment.</li>
+    <li>If passphrase-protected, it prompts the user and derives the full key.</li>
+    <li>It fetches the root manifest chunk from the Drops and decrypts it. The manifest lists all the media chunks, their CIDs, and the byte ranges they cover.</li>
+    <li>Chunks are fetched and decrypted on demand as the video plays. The decrypted bytes are appended to a <code>MediaSource</code> SourceBuffer.</li>
+    <li>Prefetching runs ahead of the playback position to avoid buffering stalls.</li>
+  </ol>
+
+  <h2>Adaptive multi-Drop streaming</h2>
+  <p>Large files are downloaded from multiple Drops in parallel. The player probes candidates by requesting the first chunk from each one simultaneously, measures throughput, and classifies them into tiers:</p>
+
+  <table>
+    <tr><th>Tier</th><th>Criteria</th><th>Behavior</th></tr>
+    <tr><td><strong>Fast</strong></td><td>≥ 50% of the best throughput</td><td>Receives most chunk requests</td></tr>
+    <tr><td><strong>Marginal</strong></td><td>≥ 10% of the best throughput</td><td>Used as backup when Fast Drops are busy</td></tr>
+    <tr><td><strong>Slow</strong></td><td>&lt; 10%</td><td>Removed from the pool</td></tr>
+  </table>
+
+  <p>Throughput is tracked continuously using an exponential moving average (EMA, α = 0.3) with asymmetric failure decay. If a Fast Drop degrades mid-stream, it gets demoted within a few chunks.</p>
+
+  <h2>postMessage API</h2>
+  <p>The embedding page can control the player via <code>postMessage</code>. This keeps the decryption key inside the player iframe while letting the host page build its own UI around it.</p>
+
+  <div class="card">
+    <h3>Commands (host → player)</h3>
+    <table>
+      <tr><th>Message</th><th>Effect</th></tr>
+      <tr><td><code>{ action: 'play' }</code></td><td>Start or resume playback</td></tr>
+      <tr><td><code>{ action: 'pause' }</code></td><td>Pause playback</td></tr>
+      <tr><td><code>{ action: 'seek', time: 120 }</code></td><td>Seek to 120 seconds</td></tr>
+      <tr><td><code>{ action: 'volume', level: 0.5 }</code></td><td>Set volume to 50%</td></tr>
+    </table>
+
+    <h3>Events (player → host)</h3>
+    <p>The player posts status events back to the parent: <code>playing</code>, <code>paused</code>, <code>timeupdate</code> (with <code>currentTime</code> and <code>duration</code>), <code>ended</code>, <code>error</code>.</p>
+  </div>
+
+  <h2>Use cases</h2>
+  <ul>
+    <li><strong>Private video sharing</strong> — send someone a link and a passphrase. They can watch the video in their browser without installing anything. The video is never stored unencrypted on any server.</li>
+    <li><strong>Embedded player on your website</strong> — add an iframe to your site's HTML. Your web server never handles the media or the keys. See <a href="/Safecloud/docs/embedding.html">Embedding</a> for details.</li>
+    <li><strong>Paid content</strong> — gate access by only revealing the passphrase or URL fragment after payment. The Drops serve the encrypted chunks to anyone, but only key holders can play them.</li>
+  </ul>
+
+  <h2>Mobile</h2>
+  <p>The player is responsive. On screens narrower than 480px, touch targets and text are scaled up. The passphrase input is sized for thumb typing. Fullscreen mode uses the native iOS/Android video player where available.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/history.html">
+      <div class="label">Previous</div>
+      <div class="title">← Version History</div>
+    </a>
+    <a href="/Safecloud/docs/editors.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Editors →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Permissions — Safecloud Docs</title>
+<meta name="description" content="How to grant Safecloud the file-system access it needs to back up your computer on macOS, Windows, and Linux.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions" class="active">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Permissions</h1>
+  <p class="subtitle">Safecloud needs read access to the files it protects. On modern operating systems, some directories are restricted by default. This page explains what access Safecloud needs and how to grant it.</p>
+
+  <h2>Backup modes and what they require</h2>
+  <p>Safecloud's backup agent runs as a separate process from the Jet (which serves the web UI). The agent reads your files; the Jet never touches the filesystem with elevated privileges. The permissions you need depend on which backup mode you choose.</p>
+
+  <table>
+    <tr><th>Mode</th><th>What it backs up</th><th>Permissions needed</th></tr>
+    <tr>
+      <td><strong>Selected</strong></td>
+      <td>Only the folders you explicitly add</td>
+      <td>None beyond normal user access. If you can open the folder, Safecloud can read it.</td>
+    </tr>
+    <tr>
+      <td><strong>Profile</strong></td>
+      <td>Your standard user directories: Desktop, Documents, Downloads, Pictures, Music, Movies/Videos</td>
+      <td>On macOS, the system may prompt you to grant folder access the first time Safecloud reads a protected directory. Grant the prompts and you're set.</td>
+    </tr>
+    <tr>
+      <td><strong>Full System</strong></td>
+      <td>Everything on the computer (excluding system caches, virtual memory, and temporary files)</td>
+      <td>macOS: Full Disk Access. Windows: administrator or Backup Operator privileges. Linux: root or the <code>CAP_DAC_READ_SEARCH</code> capability.</td>
+    </tr>
+  </table>
+
+  <div class="callout">
+    <strong>You can start without special permissions.</strong> Selected mode works out of the box. Enable Profile or Full System later when you're ready to protect more of your machine.
+  </div>
+
+  <h2>macOS — Full Disk Access</h2>
+  <p>Since macOS Mojave (10.14), Apple restricts access to directories like <code>~/Library/Mail</code>, <code>~/Library/Messages</code>, and <code>~/Library/Safari</code>. Apps that need to read these directories must be granted Full Disk Access (FDA) by the user. No app can request this programmatically — you have to enable it manually.</p>
+
+  <h3>How to enable it</h3>
+  <ol>
+    <li>Open <strong>System Settings</strong> (or System Preferences on older macOS).</li>
+    <li>Go to <strong>Privacy &amp; Security → Full Disk Access</strong>.</li>
+    <li>Click the lock icon and authenticate.</li>
+    <li>If "Safecloud Agent" is in the list, toggle it on. If not, click <strong>+</strong> and add the binary (typically at <code>/usr/local/bin/safecloud-agent</code> or the path shown by <code>which safecloud-agent</code>).</li>
+    <li>Restart the backup agent (<code>safecloud-agent stop && safecloud-agent start</code>).</li>
+  </ol>
+  <p>You can also open this settings pane directly from the Safecloud control panel: go to <strong>Sync</strong>, click the <strong>Full System</strong> mode button, and click <strong>Open Settings</strong> in the permission walkthrough that appears.</p>
+
+  <h3>What happens without FDA</h3>
+  <p>Safecloud still works — it backs up everything it can read. Folders it cannot access are skipped, and the protection percentage on the Sync tab reflects this. For example, if 3 of your folders require FDA and you haven't granted it, you might see "92% protected" with "3 paths blocked." Those paths appear in the agent's status output.</p>
+
+  <h3>How Safecloud detects FDA</h3>
+  <p>On startup, the agent probes three macOS-protected directories (<code>~/Library/Mail</code>, <code>~/Library/Messages</code>, <code>~/Library/Safari</code>). If it can read them, FDA is granted. If any return a permission error, FDA is missing or incomplete. If a directory doesn't exist (you don't use Mail, for instance), it is not counted as a failure.</p>
+
+  <h2>Windows</h2>
+  <p>On Windows, Safecloud needs the <strong>SeBackupPrivilege</strong> to read files that your user account normally cannot access (other users' profiles, some system directories). There are two ways to get this:</p>
+
+  <h3>Run as administrator</h3>
+  <p>Right-click the Safecloud agent and choose "Run as administrator." This grants the privilege for that session. It's the quick option for one-off scans but requires a prompt each time.</p>
+
+  <h3>Install as a Windows Service</h3>
+  <p>For continuous backup, install the agent as a service:</p>
+  <pre><code>safecloud-agent install</code></pre>
+  <p>This creates a Windows Service running under the SYSTEM account, which has the backup privilege by default. The service starts automatically on boot.</p>
+  <p>Safecloud also checks whether Volume Shadow Copy Service (VSS) is available. VSS lets Safecloud take consistent snapshots of files that are open or locked by other programs.</p>
+
+  <h2>Linux</h2>
+  <p>On Linux, full-system backup requires either root access or specific capabilities.</p>
+
+  <h3>Capabilities (recommended)</h3>
+  <p>Rather than running as root, grant the agent just the capabilities it needs:</p>
+  <ul>
+    <li><code>CAP_DAC_READ_SEARCH</code> — read any file regardless of permissions</li>
+    <li><code>CAP_FOWNER</code> — bypass ownership checks when needed for restore operations</li>
+  </ul>
+
+  <h3>Install as a systemd service</h3>
+  <pre><code>sudo safecloud-agent install</code></pre>
+  <p>This creates a systemd unit at <code>/etc/systemd/system/safecloud-agent.service</code> with the required capabilities in the <code>AmbientCapabilities</code> directive. The service runs as your user (not root) with just enough privilege to read all files.</p>
+
+  <h2>How Safecloud handles permission errors</h2>
+  <p>When the agent scans your files, it may encounter paths it cannot read. Rather than treating these as deleted files (which would propagate false deletions across the network), Safecloud classifies each error by its cause:</p>
+
+  <div class="card">
+    <table>
+      <tr><th>Error type</th><th>What happened</th><th>What Safecloud does</th></tr>
+      <tr>
+        <td><strong>Permission denied</strong></td>
+        <td>The operating system refused access (the file exists but Safecloud can't read it)</td>
+        <td>Marks the path as inaccessible. Does not treat it as deleted. Counts it toward the "paths blocked" metric.</td>
+      </tr>
+      <tr>
+        <td><strong>File locked</strong></td>
+        <td>Another program has an exclusive lock on the file</td>
+        <td>Skips the file for this scan cycle and retries on the next one.</td>
+      </tr>
+      <tr>
+        <td><strong>Deleted</strong></td>
+        <td>The file no longer exists on disk</td>
+        <td>Propagates the deletion to other devices (in Sync mode) or records it in version history (in Backup mode).</td>
+      </tr>
+      <tr>
+        <td><strong>Volume disconnected</strong></td>
+        <td>The drive or network share the file lives on is no longer connected</td>
+        <td>Pauses sync for that folder. Does not treat disconnected files as deleted.</td>
+      </tr>
+    </table>
+  </div>
+
+  <p>This classification prevents a common and dangerous failure mode: a backup agent that sees "file not found" for a permission error and tells other devices to delete their copies. Safecloud tracks inaccessible paths in a separate set and never treats their children as deleted.</p>
+
+  <div class="callout warn">
+    <strong>If your protection percentage drops unexpectedly</strong>, check the Sync tab for "paths blocked." This usually means an OS update changed your permission settings, or a connected drive was disconnected. Granting the missing permission or reconnecting the drive restores full protection.
+  </div>
+
+  <h2>Checking your permission status</h2>
+  <p>From the control panel, the <strong>Sync</strong> tab shows a protection status bar at the top — a percentage, the count of accessible vs. total folders, and the number of blocked paths. Click <strong>Full System</strong> to see the permission walkthrough for your OS.</p>
+  <p>From the command line:</p>
+  <pre><code>safecloud-agent status</code></pre>
+  <p>This prints your platform, whether the agent is running elevated, FDA status (macOS), and the number of inaccessible paths.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/duress.html">
+      <div class="label">Previous</div>
+      <div class="title">← Duress protection</div>
+    </a>
+    <a href="/Safecloud/docs/drops.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Drops →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

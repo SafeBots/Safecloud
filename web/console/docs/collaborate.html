@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Collaborate — Safecloud Docs</title>
+<meta name="description" content="Share encrypted folders with other people. Invite contacts, control access, and edit documents together in real time.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" class="active">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate" class="active">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Collaborate</h1>
+  <p class="subtitle">Share encrypted folders with other people. Everyone sees changes in real time, with per-person access control and full version history.</p>
+
+  <h2>How collaborate mode works</h2>
+  <p>When a folder is set to <span class="badge badge-collab">Collaborate</span>, it becomes a shared encrypted folder. You invite contacts, they accept, and from that point their devices sync the folder just like yours. Every participant sees changes from every other participant, with each edit tracked in the version history.</p>
+
+  <p>The folder contents are still end-to-end encrypted. Drops cannot read the files. Each collaborator gets a derived key that lets them decrypt the shared folder's chunks. Revoking someone's access rotates the key so they can no longer read new content.</p>
+
+  <h2>Inviting contacts</h2>
+  <p>Open the <strong>Contacts</strong> tab and click <strong>+ Invite</strong>. You can invite by:</p>
+
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="icon">📧</div>
+      <h4>Email</h4>
+      <p>Sends an invite link to their email address. They click the link to accept.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">💬</div>
+      <h4>SMS</h4>
+      <p>Sends a text message with a short invite link.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔗</div>
+      <h4>Link</h4>
+      <p>Generates a shareable link you can paste into any messenger or chat.</p>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📱</div>
+      <h4>QR code</h4>
+      <p>Show a QR code on screen for someone standing next to you to scan.</p>
+    </div>
+  </div>
+
+  <p>After someone accepts an invite, their status changes from <strong>Pending</strong> to <strong>Connected</strong> in the Contacts tab. You can then add them to any Collaborate folder.</p>
+
+  <h2>Access levels</h2>
+  <p>Each collaborator on a folder has one of two access levels:</p>
+
+  <table>
+    <tr><th>Level</th><th>Can do</th></tr>
+    <tr><td><strong>Read-write</strong></td><td>View, edit, add, and delete files in the shared folder. Changes propagate to all participants.</td></tr>
+    <tr><td><strong>Read-only</strong></td><td>View and download files. Cannot make changes. Useful for stakeholders who need to see the work without editing it.</td></tr>
+  </table>
+
+  <p>You set the access level when adding someone to a folder. Change it later by expanding the folder in the Sync tab and clicking the access badge next to their name.</p>
+
+  <div class="callout">
+    <strong>The folder owner</strong> is the person who created the Collaborate folder. Only the owner can invite contacts, change access levels, and delete the shared folder. Ownership cannot be transferred yet.
+  </div>
+
+  <h2>Real-time collaborative editing</h2>
+  <p>For supported file types — documents, spreadsheets, and presentations in the Safecloud Editors — multiple people can edit the same file at the same time. Edits from each person appear on everyone else's screen within seconds.</p>
+
+  <p>Under the hood, real-time editing uses Yjs, a conflict-free replicated data type (CRDT) library. CRDTs merge concurrent edits without a central server: if two people type in different paragraphs at the same time, both edits are applied. If two people type in the same spot, the edits are interleaved deterministically — no data is lost, though one person's cursor may jump.</p>
+
+  <p>Real-time editing works through the Safecloud Editors (the Editors tab on the Welcome page). Open a document from the File Browser and edit it — anyone else with access to that Collaborate folder who has the same file open will see your changes live.</p>
+
+  <div class="callout warn">
+    <strong>File types without real-time support</strong> (images, PDFs, code, binary files) fall back to sync-style behavior: last-write-wins with the overwritten version preserved in history. Only the Editors' document formats support character-level merging.
+  </div>
+
+  <h2>The Contacts tab</h2>
+  <p>The Contacts tab shows everyone you've invited to Safecloud:</p>
+  <ul>
+    <li><strong>Avatar</strong> — colored circle with their initials</li>
+    <li><strong>Name and email</strong> — synced from their Safecloud profile</li>
+    <li><strong>Shared folder chips</strong> — which Collaborate folders they belong to</li>
+    <li><strong>Status</strong> — ✅ Connected (accepted and active) or ⏳ Pending (invitation sent, not yet accepted)</li>
+  </ul>
+
+  <p>Below the contact list is a <strong>contribution heatmap</strong> — a 26-week grid showing how active the collaboration has been. Each cell is a day; darker cells mean more file changes across all shared folders. This gives you a sense of how actively the group is using the shared space.</p>
+
+  <h2>Encryption in shared folders</h2>
+  <p>Shared folders use a per-folder key rather than your personal identity key. When you create a Collaborate folder, Safecloud generates a folder key and encrypts it to each collaborator's public key. Each collaborator's device decrypts the folder key using their own private key, and then uses the folder key to decrypt the folder's chunks.</p>
+
+  <div class="card">
+    <p><strong>Adding someone:</strong> The folder key is encrypted to their public key and sent to them via the Drops.</p>
+    <p><strong>Removing someone:</strong> The folder key is rotated. All remaining collaborators get the new key. The removed person can still read chunks encrypted with the old key (which they already had access to) but cannot decrypt anything new.</p>
+  </div>
+
+  <p>This design means the Drops never see the folder key in the clear. A compromised Drop sees encrypted chunks and encrypted folder keys — useless without someone's private key.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/sync.html">
+      <div class="label">Previous</div>
+      <div class="title">← Sync</div>
+    </a>
+    <a href="/Safecloud/docs/restore.html" class="next">
+      <div class="label">Next</div>
+      <div class="title">Restore →</div>
+    </a>
+  </div>
+</main>
+</div>
+
+<footer>⛅ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

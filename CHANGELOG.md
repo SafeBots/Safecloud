@@ -1,5 +1,34 @@
 # Changelog
 
+## 4.7.0 — 2026-12-06
+
+### Container Registry: Mirror Mode
+
+`ContainerRegistry` gains an `upstream` option (e.g. `"https://registry-1.docker.io"`). When a pull misses locally, the registry fetches the manifest from the upstream, records layer metadata, and returns the manifest immediately. Layer blobs are lazy-fetched on first `GET /v2/<name>/blobs/<digest>` — pulled from upstream, CDC-chunked, encrypted, stored on Drops, then served. Subsequent pulls of the same image come entirely from local encrypted storage.
+
+DockerHub auth (token exchange via `auth.docker.io`) is handled transparently. Redirect-following (307 to CDN) works for blob fetches. Library images (single-name like `postgres`) are automatically prefixed with `library/`.
+
+The `X-Safecloud-Mirror` response header indicates whether a response came from local storage or upstream.
+
+### Digest Enforcement
+
+New `requireDigest` option on `ContainerRegistry`. When enabled, tag-only pulls (`GET /v2/name/manifests/latest`) are rejected with 400 and a message directing the caller to use `@sha256:...`. This prevents mutable-tag attacks where an upstream publisher replaces the content behind a tag.
+
+### Governance-Gated Pulls
+
+New `governanceVerifier` callback option: `function(repoName, digest) → boolean`. When set, manifest GET requests are checked against the verifier before serving. If the verifier returns false, the pull is rejected with 403 and a message indicating M-of-N governance approval is required. This integrates with the Infrastructure repo's governance proposal system for third-party containers (Discourse, Mastodon, etc).
+
+### Integration with Safebox Infrastructure
+
+The `upstream` + `requireDigest` + `governanceVerifier` combination gives the full Safebox container lifecycle:
+
+1. Operator configures `upstream: "https://registry-1.docker.io"` on the Safecloud registry
+2. Panel submits a governance proposal to approve `discourse@sha256:abc123...`
+3. M-of-N org members approve via Panel
+4. Safebox pulls via `docker pull safecloud.local/discourse@sha256:abc123...`
+5. Registry fetches from DockerHub (once), encrypts, stores on Drops
+6. All subsequent pulls serve from encrypted local/mesh storage
+
 ## 3.8.0 — 2026-11-05
 
 ### Payment replay protection

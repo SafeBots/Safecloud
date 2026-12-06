@@ -469,16 +469,54 @@ Agent.prototype._handleRekey = function _handleRekey(message) {
  * @private
  * @return {Promise<Array>} changed paths as {eventType, filePath}
  */
+/**
+ * Error codes that indicate a permission or access problem, not a deletion.
+ * @private
+ */
+var ACCESS_ERRORS = {
+    EACCES: 'permission_denied',
+    EPERM:  'permission_denied',
+    EBUSY:  'file_locked',
+    ENOENT: 'deleted',
+    ENOTDIR: 'deleted'
+};
+
+/**
+ * Classify a filesystem error into an actionable category.
+ * @private
+ * @return {string} 'deleted' | 'permission_denied' | 'file_locked' | 'volume_disconnected' | 'unknown'
+ */
+function _classifyError(err, filePath) {
+    if (!err || !err.code) return 'unknown';
+    if (ACCESS_ERRORS[err.code]) return ACCESS_ERRORS[err.code];
+    // EIO, ENXIO, ENETDOWN — volume or device went away
+    if (err.code === 'EIO' || err.code === 'ENXIO' || err.code === 'ENETDOWN' ||
+        err.code === 'ESTALE' || err.code === 'EHOSTDOWN') {
+        return 'volume_disconnected';
+    }
+    return 'unknown';
+}
+
 Agent.prototype._fullScan = function _fullScan(folderCfg) {
+    var self    = this;
     var index   = this._indexes[folderCfg.folderId];
     var dirPath = folderCfg.path;
     var ignore  = folderCfg.ignore || [];
     var changes = [];
+    var inaccessible = [];  // paths we could not read (never treat as deleted)
 
     function walk(dir, rel) {
         var entries;
-        try { entries = fs.readdirSync(dir, { withFileTypes: true }); }
-        catch (e) { return; }
+        try {
+            entries = fs.readdirSync(dir, { withFileTypes: true });
+        } catch (e) {
+            var reason = _classifyError(e, dir);
+            if (reason !== 'deleted') {
+                inaccessible.push({ path: rel || dir, reason: reason, code: e.code });
+                self.emit('access_error', { path: rel || dir, reason: reason, code: e.code });
+            }
+            return;
+        }
 
         entries.forEach(function (entry) {
             var relPath  = rel ? rel + '/' + entry.name : entry.name;
@@ -493,7 +531,16 @@ Agent.prototype._fullScan = function _fullScan(folderCfg) {
                 walk(fullPath, relPath);
             } else if (entry.isFile()) {
                 var stat;
-                try { stat = fs.statSync(fullPath); } catch (e) { return; }
+                try {
+                    stat = fs.statSync(fullPath);
+                } catch (e) {
+                    var fileReason = _classifyError(e, fullPath);
+                    if (fileReason !== 'deleted') {
+                        inaccessible.push({ path: relPath, reason: fileReason, code: e.code });
+                        self.emit('access_error', { path: relPath, reason: fileReason, code: e.code });
+                    }
+                    return;
+                }
                 var existing = index.get(relPath);
                 if (!existing || existing.mtime < stat.mtimeMs || existing.size !== stat.size) {
                     changes.push({ eventType: 'change', filePath: relPath });
@@ -504,14 +551,45 @@ Agent.prototype._fullScan = function _fullScan(folderCfg) {
 
     walk(dirPath, '');
 
-    // Check for deleted files
+    // Build a set of inaccessible paths — NEVER treat these as deleted
+    var inaccessibleSet = {};
+    inaccessible.forEach(function (item) { inaccessibleSet[item.path] = true; });
+
+    // Check for deleted files — only if we could actually read the parent directory
     var indexed = index.list('');
     indexed.forEach(function (entry) {
+        // If this path (or any ancestor) is in the inaccessible set, skip it
+        if (inaccessibleSet[entry.path]) return;
+        var parts = entry.path.split('/');
+        var ancestor = '';
+        for (var i = 0; i < parts.length - 1; i++) {
+            ancestor = ancestor ? ancestor + '/' + parts[i] : parts[i];
+            if (inaccessibleSet[ancestor]) return;
+        }
+
         var fullPath = path.join(dirPath, entry.path);
-        if (!fs.existsSync(fullPath)) {
-            changes.push({ eventType: 'delete', filePath: entry.path });
+        try {
+            fs.accessSync(fullPath, fs.constants.F_OK);
+        } catch (e) {
+            var delReason = _classifyError(e, fullPath);
+            if (delReason === 'deleted') {
+                changes.push({ eventType: 'delete', filePath: entry.path });
+            } else {
+                // Permission denied, locked, disconnected — NOT a deletion
+                inaccessible.push({ path: entry.path, reason: delReason, code: e.code });
+                self.emit('access_error', { path: entry.path, reason: delReason, code: e.code });
+            }
         }
     });
+
+    // Emit summary
+    if (inaccessible.length > 0) {
+        self.emit('scan_incomplete', {
+            folderId: folderCfg.folderId,
+            inaccessibleCount: inaccessible.length,
+            inaccessible: inaccessible.slice(0, 50)  // cap the list for the event
+        });
+    }
 
     return Promise.resolve(changes);
 };
