@@ -27,6 +27,14 @@
 /* global self, crypto */
 'use strict';
 
+// Bump this literal on every change to this file. It has no runtime effect
+// of its own -- it exists purely so a page can tell whether the service
+// worker CONTROLLING it right now is the same code currently sitting on the
+// server, as opposed to a version that got registered earlier in this
+// browser profile and never updated (see _ensureServiceWorker.js's version
+// check, which reports both numbers to the console on every page load).
+var SW_VERSION = '2026-12-02.1';
+
 var HLS_HOST = 'safecloud-hls.local';
 
 // sessions[videoId] = { manifest, capability, versions, activeVersion }
@@ -124,7 +132,7 @@ function _idbDeleteSession(videoId) {
 self.addEventListener('message', function (event) {
     var msg = event.data;
     if (!msg || !msg.type) { return; }
-
+    console.log('Q.Safecloud service worker message', msg);
     // Diagnostic-only: everything logged so far (Q.Safecloud.sw: fetch /
     // segmentNotAvailable) is on the FETCH side. Nothing has yet confirmed
     // whether postMessage() calls for segments are actually reaching this
@@ -134,21 +142,121 @@ self.addEventListener('message', function (event) {
     // every message's type/videoId/segIndex here is what will show
     // definitively whether the 'segment' case below ever runs for this
     // videoId, before it does anything else with the message.
+    // sessionId correlates this page's client-side console lines with the
+    // server-side Q.log('Safecloud') lines for the SAME playback attempt
+    // (generated once per Q.Safecloud.Client.stream() call in stream.js,
+    // carried on every message this session sends and on the Safecloud/
+    // subtree/get socket payload the Jet logs against). Prefer THIS
+    // message's own sessionId when it carries one -- falling back to the
+    // stored session first (as this used to) is wrong whenever this SW
+    // process has been alive since an earlier visit to the same videoId:
+    // sessions[msg.videoId] from that earlier visit is still sitting
+    // there with its OLD id, so a brand new register message for a fresh
+    // page load (reload, revisit) kept echoing the stale id in this
+    // diagnostic even though the register itself was handled correctly
+    // with the new id -- confirmed live via the register case's own
+    // separate console.log(msg.sessionId) showing the right id while
+    // this line showed the old one. Only Client.played is deliberately
+    // sent without its own sessionId (see stream.js's _onTimeUpdate), so
+    // it's the one case meant to fall back to the stored session's id.
+    var _sessionId = msg.sessionId || (sessions[msg.videoId] && sessions[msg.videoId].sessionId) || null;
     _notifyClients({
         event: 'message', msgType: msg.type, videoId: msg.videoId,
-        version: msg.version, segIndex: msg.segIndex
+        version: msg.version, segIndex: msg.segIndex, sessionId: _sessionId
     });
 
     switch (msg.type) {
 
         case 'Q.Safecloud.Client.register':
+            console.log('Q.Safecloud.Client.register', msg.sessionId);
+
+            // Proves -- directly, at the moment it happens, instead of
+            // requiring someone to notice two mismatched id strings
+            // scattered through a huge log -- that a SECOND pipeline is
+            // about to start for this videoId while a DIFFERENT one is
+            // still on file (never explicitly stopped/superseded via its
+            // own register). A matching sessionId here is the NORMAL
+            // case (e.g. the client's own startStream() legitimately
+            // re-registering); only a DIFFERENT, still-on-file sessionId
+            // means two independent pipelines actually overlapped.
+            if (sessions[msg.videoId] && sessions[msg.videoId].sessionId
+            && sessions[msg.videoId].sessionId !== msg.sessionId) {
+                _notifyClients({
+                    event: 'overlappingRegistration', videoId: msg.videoId,
+                    previousSessionId: sessions[msg.videoId].sessionId,
+                    previousGeneration: sessions[msg.videoId].generation || 1,
+                    newSessionId: msg.sessionId,
+                    newGeneration: (sessions[msg.videoId].generation || 1) + 1
+                });
+                // Actually stops the old pipeline, not just reports it.
+                // The page-level lock in stream.js (Q.Safecloud.Client.
+                // _activeStreams) only serializes calls within ONE page's
+                // own JS -- it has no way to reach a DIFFERENT, still-
+                // open tab (or a page kept alive in the back-forward
+                // cache) whose own _prefetchLoop/hls.js is still running
+                // and still pushing the shared highWaterMark forward,
+                // evicting segments the NEW page's hls.js hasn't fetched
+                // yet. This worker IS shared across every tab of this
+                // origin, so it's the one place that can actually reach
+                // whichever page owns the old session: broadcast to every
+                // client, tagged with the OLD sessionId, and let that
+                // specific page's own _ensureServiceWorker.js (which has
+                // the real handle in ITS memory) stop it. Other tabs
+                // just see no matching sessionId and ignore it.
+                _notifyClients({
+                    event: 'supersede', videoId: msg.videoId,
+                    oldSessionId: sessions[msg.videoId].sessionId
+                });
+            }
+
             sessions[msg.videoId] = {
                 manifest:      msg.manifest,
                 capability:    msg.capability,
                 versions:      msg.versions || null,
-                activeVersion: msg.version  || ''
+                activeVersion: msg.version  || '',
+                sessionId:     msg.sessionId || null,
+                // A plain incrementing count of how many times THIS
+                // videoId has been registered, carried on the session
+                // object itself (same by-reference mechanism sessionId
+                // already uses) -- cheaper to eyeball than comparing long
+                // id strings, and every later diagnostic below stamps
+                // both the generation its OWN captured session reference
+                // believes it is, and the CURRENT generation re-read
+                // fresh from sessions[videoId] at that moment, so a stale
+                // (superseded) generation still fetching/serving shows up
+                // as an explicit number mismatch right on that one line.
+                generation: ((sessions[msg.videoId] && sessions[msg.videoId].generation) || 0) + 1
             };
             if (!segments[msg.videoId]) { segments[msg.videoId] = {}; }
+
+            // This is almost certainly the REAL, single-tab-reproducible
+            // cause behind "stalls after ~5 seconds, stuck re-requesting
+            // segment 1" chased across this whole investigation --
+            // completely independent of the cross-tab/double-pipeline
+            // races chased and fixed earlier. highWaterMark[videoId] is
+            // NEVER reset anywhere except on an explicit
+            // 'Q.Safecloud.Client.stop' message -- which, checked just
+            // now, the client side NEVER actually sends (handle.stop()
+            // in stream.js only tears down this PAGE's own listeners/
+            // loop/hls.js; it posts nothing to the SW at all). That means
+            // highWaterMark for a videoId survives forever in this
+            // worker's memory, across every reload, for as long as the
+            // worker process itself stays alive (which, for a normal
+            // reload -- as opposed to a hard SW restart -- is
+            // indefinite). So: watch a clip far enough to push hwm past
+            // REWIND_WINDOW_SEGS (10), then reload (a completely normal,
+            // single-tab thing to do) -- the FRESH session's hls.js
+            // starts over at segIndex 0, those segments get fetched and
+            // stored correctly, but _evictOldSegments immediately judges
+            // them "old" against the STALE, inherited hwm from the
+            // previous session and deletes them right back out, before
+            // hls.js ever gets to actually use them. A fresh registration
+            // is, by definition, a fresh playback attempt -- its own
+            // progress should start from scratch, not inherit whatever
+            // the PREVIOUS session (which this one is now replacing)
+            // happened to reach.
+            delete highWaterMark[msg.videoId];
+
             _idbPutSession(msg.videoId, sessions[msg.videoId]);
             break;
 
@@ -162,6 +270,23 @@ self.addEventListener('message', function (event) {
                 tag:        msg.tag,
                 iv:         msg.iv
             };
+            // Diagnostic-only, deliberately limited to the low indices that
+            // keep going missing by fetch time -- confirms the key is
+            // genuinely present and under which version/highWaterMark state
+            // immediately after this exact store, so the next log can show
+            // whether it EVER successfully lands at all (as opposed to,
+            // say, msg.segIndex arriving as a non-integer type that silently
+            // creates a different object key than parseInt(k,10) ever
+            // matches in _evictOldSegments/serveSegment's own lookups).
+            //if (msg.segIndex < 3) {
+                _notifyClients({
+                    event: 'segmentStored', videoId: msg.videoId,
+                    version: msg.version || '', segIndex: msg.segIndex,
+                    segIndexType: typeof msg.segIndex, sessionId: _sessionId,
+                    hwmNow: (highWaterMark[msg.videoId] && highWaterMark[msg.videoId][msg.version || '']),
+                    keysNow: Object.keys(segments[msg.videoId][msg.version || ''])
+                });
+            //}
             break;
 
         case 'Q.Safecloud.Client.seek':
@@ -169,6 +294,28 @@ self.addEventListener('message', function (event) {
                 var sess = sessions[msg.videoId];
                 var ver  = sess && (sess.activeVersion || '');
                 var hwmV = (highWaterMark[msg.videoId] && highWaterMark[msg.videoId][ver]) || -1;
+
+                // highWaterMark only ever moves FORWARD (serveSegment
+                // only raises it, never lowers it) -- fine for a forward
+                // seek, which naturally matches or exceeds it, but a
+                // BACKWARD seek past REWIND_WINDOW_SEGS left it stuck at
+                // wherever forward playback had previously reached.
+                // Confirmed live: seeking back to segIndex 49 after
+                // reaching ~60 re-delivered 49 correctly, but
+                // _evictOldSegments (comparing against the still-60 hwm)
+                // deleted it right back out every single time, before
+                // hls.js's own request for it could ever be satisfied --
+                // an infinite fetch/store/evict loop on exactly the
+                // segment just seeked to. After a backward seek, the
+                // seek target genuinely IS the current position now, not
+                // wherever a previous forward run had gotten to, so the
+                // high-water mark needs to follow it down.
+                if (hwmV > msg.segIndex) {
+                    if (!highWaterMark[msg.videoId]) { highWaterMark[msg.videoId] = {}; }
+                    highWaterMark[msg.videoId][ver] = msg.segIndex;
+                    hwmV = msg.segIndex;
+                }
+
                 if (segments[msg.videoId][ver]) {
                     var keep = {}, si = msg.segIndex;
                     for (var k in segments[msg.videoId][ver]) {
@@ -219,6 +366,15 @@ self.addEventListener('message', function (event) {
             delete highWaterMark[msg.videoId];
             _idbDeleteSession(msg.videoId);
             break;
+
+        case 'Q.Safecloud.Client.getVersion':
+            // Targeted reply (not the broadcast _notifyClients above) --
+            // this is a direct request/response, so only the asking client
+            // needs the answer.
+            if (event.source) {
+                event.source.postMessage({ type: 'Q.Safecloud.sw.version', version: SW_VERSION });
+            }
+            break;
     }
 });
 
@@ -227,6 +383,7 @@ self.addEventListener('message', function (event) {
 self.addEventListener('fetch', function (event) {
     var url = new URL(event.request.url);
     if (url.hostname !== HLS_HOST) { return; }
+    console.log('Safecloud SW', event.request, url)
     event.respondWith(handleSafecloudRequest(event.request, url));
 });
 
@@ -245,9 +402,26 @@ function _evictOldSegments(videoId, version, hwm) {
     if (!store) { return; }
     var cutoff = hwm - REWIND_WINDOW_SEGS;
     if (cutoff <= 0) { return; }
-    Object.keys(store).forEach(function (k) {
-        if (parseInt(k, 10) < cutoff) { delete store[k]; }
+    // Diagnostic-only, kept deliberately unconditional (not behind any
+    // debug flag) -- this is the ONLY code in this file that deletes a key
+    // out of `segments` outside of serveSegment's own just-served index
+    // (which logs its own segmentServed event separately) and the 'seek'
+    // handler's full-store replace (which has nothing to log here, it
+    // doesn't go through this function at all). If segments ever go
+    // missing without a matching entry here, this function isn't the
+    // cause -- which, as of writing, static reading of the rest of the
+    // file can't otherwise explain for a session that never sends a
+    // 'seek' message and whose own hwm never advances past 0.
+    var toDelete = Object.keys(store).filter(function (k) {
+        return parseInt(k, 10) < cutoff;
     });
+    if (toDelete.length) {
+        _notifyClients({
+            event: 'evictOldSegments', videoId: videoId, version: version,
+            hwm: hwm, cutoff: cutoff, deleted: toDelete
+        });
+    }
+    toDelete.forEach(function (k) { delete store[k]; });
 }
 
 function _notifyClients(message) {
@@ -294,7 +468,7 @@ function handleSafecloudRequest(request, url) {
 
     var session = sessions[videoId];
     if (session) {
-        _notifyClients({ event: 'fetch', videoId: videoId, path: rest, sessionFrom: 'memory' });
+        _notifyClients({ event: 'fetch', videoId: videoId, path: rest, sessionFrom: 'memory', sessionId: session.sessionId });
         return _routeSafecloud(request, videoId, rest, session);
     }
 
@@ -303,7 +477,7 @@ function handleSafecloudRequest(request, url) {
         if (restored) {
             sessions[videoId] = restored;
             if (!segments[videoId]) { segments[videoId] = {}; }
-            _notifyClients({ event: 'fetch', videoId: videoId, path: rest, sessionFrom: 'indexedDB' });
+            _notifyClients({ event: 'fetch', videoId: videoId, path: rest, sessionFrom: 'indexedDB', sessionId: restored.sessionId });
             return _routeSafecloud(request, videoId, rest, restored);
         }
         // Neither memory nor IndexedDB has it — could be a genuinely
@@ -314,7 +488,7 @@ function handleSafecloudRequest(request, url) {
                 _notifyClients({ event: 'fetch', videoId: videoId, path: rest, sessionFrom: 'none' });
                 return new Response('Safecloud session not found', { status: 404 });
             }
-            _notifyClients({ event: 'fetch', videoId: videoId, path: rest, sessionFrom: 'memory (delayed register)' });
+            _notifyClients({ event: 'fetch', videoId: videoId, path: rest, sessionFrom: 'memory (delayed register)', sessionId: delayed.sessionId });
             return _routeSafecloud(request, videoId, rest, delayed);
         });
     });
@@ -507,11 +681,81 @@ function _waitForSegment(videoId, version, segIndex, timeoutMs) {
 }
 
 function serveSegment(request, videoId, version, segIndex, session) {
+    var sessionId = session && session.sessionId;
+    // generation is the number this specific request's session believed
+    // itself to be WHEN IT WAS CAPTURED (handleSafecloudRequest's `var
+    // session = sessions[videoId]`, read once at fetch-intercept time --
+    // register() replaces that object rather than mutating it, so this
+    // reference can never pick up a later register's new generation).
+    // currentGeneration is re-read fresh, right now, from whatever is
+    // CURRENTLY on file for this videoId. Equal numbers is the normal
+    // case. A request whose own generation is BEHIND the current one
+    // belongs to a pipeline that something has already superseded --
+    // direct, numeric proof of overlap, without needing to notice two
+    // mismatched sessionId strings scattered through a long log.
+    var generation = session && session.generation;
+    var currentGeneration = sessions[videoId] && sessions[videoId].generation;
+    var stale = (generation != null && currentGeneration != null && generation !== currentGeneration);
+    var _t0 = Date.now();
+    // Logged unconditionally (not just on failure) so the console shows a
+    // timeline of every fragment request this session made, not just the
+    // ones that eventually failed -- the question that kept coming up live
+    // ("was the ciphertext already here when hls.js asked, or did the
+    // request have to wait for it, and for how long?") needs the successful
+    // requests' timings too, as a baseline to compare the slow ones against.
+    _notifyClients({
+        event: 'segmentRequested', videoId: videoId, version: version,
+        segIndex: segIndex, sessionId: sessionId,
+        generation: generation, currentGeneration: currentGeneration, stale: stale,
+        alreadyHave: !!(segments[videoId] && segments[videoId][version]
+            && segments[videoId][version][segIndex])
+    });
+
+    // A request for a segment whose index already sits below the
+    // eviction cutoff (_evictOldSegments's own cutoff = hwm -
+    // REWIND_WINDOW_SEGS) can PROVABLY never be satisfied -- nothing
+    // ever re-delivers an index once playback/prefetch has moved past
+    // it and the window has swept it away, so there's nothing to
+    // actually wait for. _waitForSegment can't tell "hasn't arrived
+    // yet" apart from "deleted on purpose and never coming back" --
+    // both just look like "not currently in the store" -- so without
+    // this check, a request like this (confirmed live: a leftover,
+    // already-in-flight fetch from a tab that has since been told to
+    // stop, which stopping can't actually cancel once the SW has
+    // already accepted it) burns the full SEGMENT_WAIT_MS doing nothing
+    // before giving up, same as a genuinely slow one.
+    var hwmForEviction = highWaterMark[videoId] && highWaterMark[videoId][version];
+    if (hwmForEviction != null && segIndex < hwmForEviction - REWIND_WINDOW_SEGS) {
+        _notifyClients({
+            event: 'segmentEvicted', videoId: videoId, version: version,
+            segIndex: segIndex, sessionId: sessionId,
+            generation: generation, currentGeneration: currentGeneration, stale: stale,
+            hwm: hwmForEviction
+        });
+        return new Response('Segment evicted', {
+            status: 503, headers: { 'Retry-After': '1' }
+        });
+    }
+
     return _waitForSegment(videoId, version, segIndex, SEGMENT_WAIT_MS)
         .then(function (segData) {
+            var waitedMs = Date.now() - _t0;
+            // Re-read NOW, not reused from the top of this function:
+            // _waitForSegment above can have just spent up to 15s
+            // (SEGMENT_WAIT_MS) waiting, during which a NEW registration
+            // for this videoId could easily have landed and bumped
+            // sessions[videoId].generation -- the stale-ness of a
+            // response only actually exists at the moment it's about to
+            // be served, not back when the request first came in (at
+            // which point, by definition, it was always still current).
+            var currentGenerationNow = sessions[videoId] && sessions[videoId].generation;
+            var staleNow = (generation != null && currentGenerationNow != null
+                && generation !== currentGenerationNow);
             if (!segData) {
                 _notifyClients({
                     event: 'segmentNotAvailable', videoId: videoId, version: version, segIndex: segIndex,
+                    sessionId: sessionId, waitedMs: waitedMs,
+                    generation: generation, currentGeneration: currentGenerationNow, stale: staleNow,
                     haveVersions: segments[videoId] ? Object.keys(segments[videoId]) : [],
                     haveSegments: (segments[videoId] && segments[videoId][version])
                         ? Object.keys(segments[videoId][version]) : []
@@ -520,16 +764,34 @@ function serveSegment(request, videoId, version, segIndex, session) {
                     status: 503, headers: { 'Retry-After': '1' }
                 });
             }
+            var _tDecryptStart = Date.now();
             return decryptSegment(segData, segIndex, session, version)
                 .then(function (plaintext) {
+                    _notifyClients({
+                        event: 'segmentServed', videoId: videoId, version: version,
+                        segIndex: segIndex, sessionId: sessionId,
+                        generation: generation, currentGeneration: currentGenerationNow, stale: staleNow,
+                        waitedMs: waitedMs, decryptMs: Date.now() - _tDecryptStart,
+                        totalMs: Date.now() - _t0
+                    });
                     // ── Rolling-rewind key destruction ────────────────────
-                    // Delete the ciphertext immediately after decryption so
-                    // a rewind past the window can't get the same bytes again.
-                    // The plaintext is already in hls.js's SourceBuffer —
-                    // the ciphertext in memory serves no further purpose.
-                    if (segments[videoId] && segments[videoId][version]) {
-                        delete segments[videoId][version][segIndex];
-                    }
+                    // Advance the high-water mark and let the window-based
+                    // eviction below (the one thing this file's own header
+                    // comment documents as the eviction mechanism) decide
+                    // what's old enough to destroy. Deliberately does NOT
+                    // delete segIndex itself right here just because it was
+                    // decrypted: a Service Worker's respondWith() promise
+                    // keeps running to completion even after the client
+                    // aborts the request, and hls.js's fragLoadingTimeOut
+                    // aborts+retries slow frag loads routinely -- confirmed
+                    // live, this is the normal case under real latency, not
+                    // a rare edge case. Deleting unconditionally here meant
+                    // a slow response could decrypt, get deleted, and then
+                    // never reach hls.js at all (it had already given up and
+                    // retried) -- the retry then found the segment genuinely
+                    // gone instead of just slow, which is exactly what
+                    // turned one slow segment into a permanent stall a few
+                    // segments into playback.
                     if (!highWaterMark[videoId]) { highWaterMark[videoId] = {}; }
                     var hwm = highWaterMark[videoId][version] || -1;
                     if (segIndex > hwm) {
@@ -565,7 +827,13 @@ function serveSegment(request, videoId, version, segIndex, session) {
                     if (noGrant) {
                         _notifyClients({
                             event: 'noGrantForSegment', videoId: videoId,
-                            version: version, segIndex: segIndex
+                            version: version, segIndex: segIndex, sessionId: sessionId
+                        });
+                    } else {
+                        _notifyClients({
+                            event: 'decryptFailed', videoId: videoId, version: version,
+                            segIndex: segIndex, sessionId: sessionId, error: String(err && err.message || err),
+                            waitedMs: waitedMs, totalMs: Date.now() - _t0
                         });
                     }
                     return new Response('Decryption failed: ' + err.message, {

@@ -143,7 +143,8 @@ Q.exports(function (Q, _) {
                 if (!evt) { return; }
                 hls.on(evt, function () {
                     console.info('Q.Safecloud.Client.stream: hls.js ' + name + ' ' + JSON.stringify({
-                        videoId: videoId, readyState: video.readyState, networkState: video.networkState
+                        videoId: videoId, sessionId: options && options.sessionId,
+                        readyState: video.readyState, networkState: video.networkState
                     }));
                 });
             });
@@ -191,12 +192,13 @@ Q.exports(function (Q, _) {
                     // signal, so log them too instead of only the fatal case.
                     console.warn('Q.Safecloud.Client.stream: non-fatal HLS error: '
                         + (data.details || 'unknown') + ' ' + JSON.stringify({
-                            videoId: videoId, type: data.type, url: data.url
+                            videoId: videoId, sessionId: options && options.sessionId,
+                            type: data.type, url: data.url
                         }));
                     return;
                 }
                 Q.log('Q.Safecloud.Client.stream: fatal HLS error: '
-                    + (data.details || 'unknown'), 'Safecloud');
+                    + (data.details || 'unknown') + ' sessionId=' + (options && options.sessionId), 'Safecloud');
 
                 // Without this, ANY fatal error permanently killed playback
                 // — hls.js does not retry past a fatal error on its own,
@@ -261,6 +263,7 @@ Q.exports(function (Q, _) {
             });
             hls.loadSource(hlsUrl);
             hls.attachMedia(video);
+            return hls;
         }).catch(function (err) {
             if (nativeHls) { video.src = hlsUrl; return; }
             Q.log('Q.Safecloud.Client.stream: ' + (err && err.message || err), 'Safecloud');
@@ -346,6 +349,47 @@ Q.exports(function (Q, _) {
             || ('video-' + Date.now());
         var videoId = rootCid.slice(0, 20);
 
+        // Correlates every log line this ONE playback attempt produces --
+        // this page's own console (hls.js milestones/errors below), sw.js's
+        // diagnostics (relayed back through the same console), and the
+        // Node Jet's own Q.log('Safecloud') lines written to this app's
+        // files/Q/logs/Safecloud_node-<date>.log -- so a report of "it
+        // stalled" can be grepped out of all three, lined up by timestamp,
+        // instead of guessing which of several interleaved playback
+        // attempts (tabs, retries, reloads) a given server-side line
+        // belongs to. Carried on options so it flows into _attachHls,
+        // _registerMessage, and prefetchOptions (via the Q.extend below)
+        // without a parameter added to each of them individually.
+        var sessionId = videoId + '.' + Date.now().toString(36)
+            + Math.random().toString(36).slice(2, 6);
+        options.sessionId = sessionId;
+
+        console.log('BEFORE Q.Safecloud.Client.register', sessionId)
+
+        // Serializes ALL calls to _streamSW for the SAME videoId, no matter
+        // which caller or tool instance issued them -- video.js's own
+        // tool._startChain only serialized re-entrant calls on the SAME
+        // tool instance, but a second, independently-constructed
+        // Safecloud/video tool instance for the same clip (confirmed live:
+        // Q's tool framework reconstructing the child tool, e.g. via
+        // clip.js's own refresh() running more than once) has its own,
+        // unrelated tool._streamGen counter and so was invisible to that
+        // guard -- it still raced a brand new register/attachHls/
+        // _prefetchLoop pipeline against whatever was already running for
+        // this exact videoId, corrupting the shared SW-side segment store
+        // exactly like the original per-tool race. Keying the lock on
+        // videoId itself (library-level, not per-caller) closes that gap:
+        // whichever handle is currently active for this videoId gets
+        // stopped FIRST, before this call's own setup ever begins.
+        if (!Q.Safecloud.Client._activeStreams) { Q.Safecloud.Client._activeStreams = {}; }
+        var _prevStreamPromise = Q.Safecloud.Client._activeStreams[videoId];
+        var _readyChain = _prevStreamPromise
+            ? _prevStreamPromise.then(function (handle) {
+                if (handle) { try { handle.stop(); } catch (e) {} }
+            }, function () {})
+            : Promise.resolve();
+
+        var _myStreamPromise = _readyChain.then(function () {
         var startVersion = options.version
             || (videoManifest.versions && videoManifest.versions[0]
                 && videoManifest.versions[0].label)
@@ -437,7 +481,8 @@ Q.exports(function (Q, _) {
                     manifest:   activeManifest,
                     capability: capability,
                     versions:   hydratedVersions.length ? hydratedVersions : null,
-                    version:    startVersion
+                    version:    startVersion,
+                    sessionId:  sessionId
                 };
             }
 
@@ -521,7 +566,20 @@ Q.exports(function (Q, _) {
                 }
             });
 
-            return attachPromise.then(function () {
+            var _hlsInstance = null;
+            return attachPromise.then(function (hlsInstance) {
+                // handle.stop() below needs this to actually tear down the
+                // hls.js instance -- without it, calling stop() only halted
+                // _prefetchLoop and removed listeners, leaving the hls.js
+                // instance still attached to the same <video> element (still
+                // holding its own MediaSource) when a re-entrant
+                // startStream() call attached a SECOND hls.js instance to
+                // it. Confirmed live: the second instance parsed the
+                // manifest fine (manifestParsed/levelLoaded fired) but never
+                // issued a single fragment request afterward -- readyState
+                // stuck at 0 indefinitely, because the first, never-
+                // destroyed instance was still holding the MediaSource.
+                _hlsInstance = hlsInstance || null;
                 return Promise.resolve(
                     Q.Safecloud.Client._prefetchLoop(videoId, prefetchManifest, capability, prefetchOptions)
                 ).then(function (loop) {
@@ -619,7 +677,7 @@ Q.exports(function (Q, _) {
                     }
                     // ─────────────────────────────────────────────────────
 
-                    return {
+                    var result = {
                         url:    fakeUrl,
                         path:   'sw',
                         index:  index,
@@ -637,13 +695,58 @@ Q.exports(function (Q, _) {
                                 options.videoElement.removeEventListener('timeupdate', _onTimeUpdate);
                             }
                             loop.stop();
+                            if (_hlsInstance) {
+                                try { _hlsInstance.destroy(); } catch (e) {}
+                            }
+                            if (Q.Safecloud.Client._stopBySessionId) {
+                                delete Q.Safecloud.Client._stopBySessionId[sessionId];
+                            }
                         },
                         stats:      loop.stats.bind(loop)
                     };
+                    // Lets _ensureServiceWorker.js's own message listener
+                    // actually stop THIS handle when the service worker
+                    // broadcasts that a DIFFERENT, newer registration has
+                    // superseded this sessionId -- the only way a brand
+                    // new page/tab can reach an old pipeline still running
+                    // in a DIFFERENT page's JS memory (Q.Safecloud.Client.
+                    // _activeStreams only serializes calls within one
+                    // page), since the service worker is the one thing
+                    // actually shared across all of them.
+                    //
+                    // There's a real window between the register message
+                    // going out (above, well before this point -- making
+                    // this sessionId a valid target for a 'supersede'
+                    // broadcast) and this exact line (only reached once
+                    // hls.js/_prefetchLoop have fully finished attaching).
+                    // Confirmed live: a second tab's register can win that
+                    // race and broadcast 'supersede' for this sessionId
+                    // BEFORE _stopBySessionId even has an entry for it --
+                    // at which point _ensureServiceWorker.js's listener has
+                    // nothing to call and marks _supersededSessionIds
+                    // instead (see that file). Check for that mark here,
+                    // the moment there's finally something to stop, rather
+                    // than only registering forward and missing anything
+                    // that arrived earlier.
+                    if (Q.Safecloud.Client._supersededSessionIds
+                    && Q.Safecloud.Client._supersededSessionIds[sessionId]) {
+                        delete Q.Safecloud.Client._supersededSessionIds[sessionId];
+                        try { result.stop(); } catch (e) {}
+                        return result;
+                    }
+                    if (!Q.Safecloud.Client._stopBySessionId) {
+                        Q.Safecloud.Client._stopBySessionId = {};
+                    }
+                    Q.Safecloud.Client._stopBySessionId[sessionId] = result.stop;
+                    return result;
                 });
             });
         }); // _ensureServiceWorker
         }); // Promise.all indices
+        }); // end of _readyChain.then (videoId-scoped stream lock)
+
+        Q.Safecloud.Client._activeStreams[videoId] = _myStreamPromise;
+        return _myStreamPromise;
     }
 
     // ── Blob fallback path ────────────────────────────────────────────────────
