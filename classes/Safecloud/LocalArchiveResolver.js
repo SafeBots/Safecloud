@@ -104,11 +104,12 @@ var LocalArchiveResolver = {
                 try {
                     var raw = fs.readFileSync(discoveryPath, 'utf8');
                     self._discovery = JSON.parse(raw);
-                    if (self._discovery.volumes) {
-                        self._discovery.volumes.forEach(function (v) {
-                            paths.push(v.archivePath);
-                        });
-                    }
+                    var vols = Array.isArray(self._discovery)
+                        ? self._discovery
+                        : (self._discovery && Array.isArray(self._discovery.volumes) ? self._discovery.volumes : []);
+                    vols.forEach(function (v) {
+                        if (v && v.archivePath) paths.push(v.archivePath);
+                    });
                 } catch (e) {
                     // No discovery manifest — scan well-known paths
                     WELL_KNOWN_PATHS.forEach(function (p) {
