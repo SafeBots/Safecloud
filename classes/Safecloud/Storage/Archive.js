@@ -189,17 +189,28 @@ var ArchiveStorage = {
 
     /**
      * get(cid) → Buffer|null
+     * Verifies SHA-256(bytes) === cid (fail-closed on disk corruption or tamper).
      */
     get: function (cid) {
         var self = this;
         return new Promise(function (resolve, reject) {
             if (!self._ready) return reject(new Error('Archive: not initialised'));
 
+            function _verifyAndResolve(data) {
+                if (!data) return resolve(null);
+                var actual = crypto.createHash('sha256').update(data).digest('hex');
+                if (actual !== cid) {
+                    return reject(new Error('Archive: CID integrity mismatch for ' + cid + ' (got ' + actual + ')'));
+                }
+                resolve(data);
+            }
+
             // Flat v1 fallback
             if (self._flatDir) {
                 var flatPath = path.join(self._flatDir, cid.slice(0, 2), cid + '.bin');
                 fs.readFile(flatPath, function (err, data) {
-                    resolve(err ? null : data);
+                    if (err) return resolve(null);
+                    _verifyAndResolve(data);
                 });
                 return;
             }
@@ -211,7 +222,7 @@ var ArchiveStorage = {
             var fd  = fs.openSync(self._path, 'r');
             fs.readSync(fd, buf, 0, entry.size, entry.offset);
             fs.closeSync(fd);
-            resolve(buf);
+            _verifyAndResolve(buf);
         });
     },
 
