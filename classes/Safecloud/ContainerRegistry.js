@@ -285,15 +285,33 @@ ContainerRegistry.prototype._checkAuth = function _checkAuth(req, res) {
 
 ContainerRegistry.prototype._ensureRepo = function _ensureRepo(name) {
     if (!this._repositories[name]) {
-        this._repositories[name] = { tags: {}, manifests: {} };
+        this._repositories[name] = { tags: {}, manifests: {}, rawManifests: {}, contentTypes: {} };
     }
     return this._repositories[name];
 };
 
+ContainerRegistry.prototype._resolveManifestRecord = function _resolveManifestRecord(name, ref) {
+    var repo = this._repositories[name];
+    if (!repo) { return null; }
+    var digest = ref;
+    if (ref.indexOf('sha256:') !== 0 && repo.tags[ref]) {
+        digest = repo.tags[ref];
+    }
+    var manifest = repo.manifests[digest];
+    if (!manifest) { return null; }
+    var raw = (repo.rawManifests && repo.rawManifests[digest])
+        ? repo.rawManifests[digest]
+        : Buffer.from(JSON.stringify(manifest), 'utf8');
+    var contentType = (repo.contentTypes && repo.contentTypes[digest])
+        || manifest.mediaType
+        || 'application/vnd.oci.image.manifest.v1+json';
+    return { manifest: manifest, raw: raw, digest: digest, contentType: contentType };
+};
+
 ContainerRegistry.prototype._handleManifestGet = function _handleManifestGet(res, name, ref) {
     var self = this;
-    var manifest = this.getManifest(name, ref);
-    if (!manifest) {
+    var rec = this._resolveManifestRecord(name, ref);
+    if (!rec) {
         // 4.7: mirror fallback — try upstream if configured
         if (self.upstream) {
             return self._mirrorFromUpstream(res, name, ref);
@@ -303,8 +321,8 @@ ContainerRegistry.prototype._handleManifestGet = function _handleManifestGet(res
     }
 
     // 4.7: governance check — verify org approved this digest
-    var body = JSON.stringify(manifest);
-    var digest = 'sha256:' + _sha256(Buffer.from(body));
+    var body = rec.raw;
+    var digest = rec.digest;
     if (self.governanceVerifier) {
         var approved = self.governanceVerifier(name, digest);
         if (!approved) {
@@ -315,8 +333,8 @@ ContainerRegistry.prototype._handleManifestGet = function _handleManifestGet(res
     }
 
     res.writeHead(200, {
-        'Content-Type': manifest.mediaType || 'application/vnd.oci.image.manifest.v1+json',
-        'Content-Length': Buffer.byteLength(body),
+        'Content-Type': rec.contentType,
+        'Content-Length': body.length,
         'Docker-Content-Digest': digest,
         'Docker-Distribution-Api-Version': 'registry/2.0'
     });
@@ -325,17 +343,15 @@ ContainerRegistry.prototype._handleManifestGet = function _handleManifestGet(res
 };
 
 ContainerRegistry.prototype._handleManifestHead = function _handleManifestHead(res, name, ref) {
-    var manifest = this.getManifest(name, ref);
-    if (!manifest) {
+    var rec = this._resolveManifestRecord(name, ref);
+    if (!rec) {
         _emptyResponse(res, 404);
         return true;
     }
-    var body = JSON.stringify(manifest);
-    var digest = 'sha256:' + _sha256(Buffer.from(body));
     _emptyResponse(res, 200, {
-        'Content-Type': manifest.mediaType || 'application/vnd.oci.image.manifest.v1+json',
-        'Content-Length': Buffer.byteLength(body),
-        'Docker-Content-Digest': digest
+        'Content-Type': rec.contentType,
+        'Content-Length': rec.raw.length,
+        'Docker-Content-Digest': rec.digest
     });
     return true;
 };
@@ -394,6 +410,10 @@ ContainerRegistry.prototype._mirrorFromUpstream = function _mirrorFromUpstream(r
                 var digest = 'sha256:' + _sha256(body);
                 var repo = self._ensureRepo(name);
                 repo.manifests[digest] = manifest;
+                repo.rawManifests[digest] = Buffer.from(body);
+                if (upRes.headers && upRes.headers['content-type']) {
+                    repo.contentTypes[digest] = upRes.headers['content-type'];
+                }
                 if (ref.indexOf('sha256:') !== 0) {
                     repo.tags[ref] = digest;
                 }
@@ -525,6 +545,7 @@ ContainerRegistry.prototype._handleManifestPut = function _handleManifestPut(res
     var digest = 'sha256:' + _sha256(body);
     var repo = this._ensureRepo(name);
     repo.manifests[digest] = manifest;
+    repo.rawManifests[digest] = Buffer.from(body);
 
     // If ref is a tag (not a digest), store the tag→digest mapping
     if (ref.indexOf('sha256:') !== 0) {
@@ -553,6 +574,8 @@ ContainerRegistry.prototype._handleManifestDelete = function _handleManifestDele
 
     if (repo.manifests[digest]) {
         delete repo.manifests[digest];
+        if (repo.rawManifests) { delete repo.rawManifests[digest]; }
+        if (repo.contentTypes) { delete repo.contentTypes[digest]; }
         // Remove any tags pointing to this digest
         var tagKeys = Object.keys(repo.tags);
         for (var i = 0; i < tagKeys.length; i++) {

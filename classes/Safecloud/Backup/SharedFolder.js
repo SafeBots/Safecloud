@@ -232,7 +232,10 @@ SharedFolder.prototype.decrypt = function (packed, key, ivOverride) {
     if (ivOverride) {
         iv = ivOverride;
         tag = packed.slice(packed.length - 16);
-        ciphertext = packed.slice(0, packed.length - 16);
+        // encrypt() always prepends the 12-byte IV (iv + ciphertext + authTag).
+        // Strip the prepended IV when present; still tolerate raw ciphertext+tag.
+        var offset = (packed.length >= 28 && packed.slice(0, 12).equals(ivOverride)) ? 12 : 0;
+        ciphertext = packed.slice(offset, packed.length - 16);
     } else {
         iv = packed.slice(0, 12);
         tag = packed.slice(packed.length - 16);
