@@ -12,9 +12,9 @@
  *   6. inheritAccess — folder → file cascade, caps, cycle detection
  *   7. ON DUPLICATE KEY UPDATE (message_total, access upsert)
  *   8. INSERT IGNORE (access table)
- *   9. POST /relate — inheritAccess flag
- *  10. WAL crash recovery (kill mid-transaction, verify data integrity)
- *  11. Existing DB test suite still passes
+ *   9. Relationship rows and the inheritAccess flag
+ *  10. WAL close and reopen, transaction commit and rollback
+ *  11. Level constants, DDL, CRUD and JOIN regression cases
  *
  * Run:  node tests/streams_safedb.test.js
  */
@@ -55,16 +55,9 @@ function run() {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 var Database = require('../classes/Safecloud/DB');
-// Streams tests require the Qbix Streams plugin.
-// In standalone Safecloud, Streams features are not available.
-var Streams;
-try {
-    Streams = require('Streams'); // via Q.require in a Qbix environment
-} catch (e) {
-    console.log('Streams plugin not available — skipping Streams tests.');
-    console.log('(These tests require a Qbix environment with the Streams plugin installed.)');
-    process.exit(0);
-}
+// This suite exercises SafeDB with the standalone Streams schema and
+// exported levels. The browser tests exercise the live service separately.
+var Streams = require('../classes/Safecloud/Streams');
 
 var _tmpDirs = [];
 function tmpDir() {

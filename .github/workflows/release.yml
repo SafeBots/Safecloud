@@ -2,178 +2,245 @@ name: Release
 
 on:
   push:
-    tags:
-      - 'v*.*.*'
+    tags: ['v*.*.*']
+  workflow_dispatch:
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
+
+concurrency:
+  group: safecloud-release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  # ─── Build matrix: one job per target ──────────────────────────────────────
+  source:
+    name: Package reviewed Git history and pinned source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Include the pinned Qbix plugins
+        run: git -C upstream/qbix-platform submodule update --init --depth 1 -- platform/plugins/Users platform/plugins/Streams
+      - name: Create and extract the complete source archive
+        run: |
+          python3 scripts/package-source.py dist/Safecloud-5.0.zip
+          restored=$(mktemp -d)
+          unzip -q dist/Safecloud-5.0.zip -d "$restored"
+          cd "$restored/Safecloud"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git fsck --full --no-dangling
+          git diff --exit-code HEAD --
+          node build/upstreams.js
+          node build/portal/create.cjs --check
+          for plugin in Users Streams; do
+            path="upstream/qbix-platform/platform/plugins/$plugin"
+            test -f "$path/.git"
+            git -C "$path" fsck --full --no-dangling
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: safecloud-source
+          path: dist/Safecloud-5.0.zip
+          compression-level: 0
+          if-no-files-found: error
+
   build:
-    name: Build (${{ matrix.target }})
+    name: Package and launch (${{ matrix.target }})
+    timeout-minutes: 65
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - target:  linux-x64
-            runner:  ubuntu-latest
-            node:    '22'
-            exe:     safecloud-jet-linux-x64
-
-          - target:  linux-arm64
-            runner:  ubuntu-24.04-arm
-            node:    '22'
-            exe:     safecloud-jet-linux-arm64
-
-          - target:  macos-arm64
-            runner:  macos-latest
-            node:    '22'
-            exe:     safecloud-jet-macos-arm64
-
-          - target:  windows-x64
-            runner:  windows-2022
-            node:    '22'
-            exe:     safecloud-jet-windows-x64.exe
-
+          - {target: linux-x64, runner: ubuntu-24.04}
+          - {target: linux-arm64, runner: ubuntu-24.04-arm}
+          - {target: macos-arm64, runner: macos-15}
+          - {target: macos-x64, runner: macos-15-intel}
+          - {target: windows-x64, runner: windows-2025}
+    env:
+      SAFECLOUD_BUILD_TARGET: ${{ matrix.target }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js ${{ matrix.node }}
-        uses: actions/setup-node@v4
+      - name: Preserve byte-exact upstream source on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-
-      - name: Install production dependencies
-        run: npm ci --omit=dev
-
-      # Bundle everything into a single CommonJS file that the SEA blob can
-      # run — esbuild resolves all requires at build time so the binary is
-      # fully self-contained.
-      - name: Install esbuild (build-time only)
-        run: npm install --no-save esbuild
-
-      - name: Bundle entry point
-        run: node build/bundle.js
-
-      # Node SEA (Single Executable Application) — stable in Node 22.
-      - name: Generate SEA blob
-        run: node --experimental-sea-config sea-config.json
-
-      # Copy the Node binary; inject the blob; re-sign on macOS.
-      - name: Inject blob into Node binary (Linux)
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - name: Verify version and native architecture
+        run: node scripts/release-assets.cjs check
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Install canonical Intercloud dependencies
+        run: npm ci --prefix upstream/intercloud
+      - name: Check pinned source
+        run: npm run deps:verify
+      - name: Install Chromium and Linux browser requirements
         if: runner.os == 'Linux'
-        shell: bash
         run: |
-          cp "$(which node)" "${{ matrix.exe }}"
-          npx postject "${{ matrix.exe }}" NODE_SEA_BLOB sea-prep.blob \
-            --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
-          chmod +x "${{ matrix.exe }}"
-          ./"${{ matrix.exe }}" --version
-
-      - name: Inject blob into Node binary (macOS)
+          sudo apt-get update -qq
+          sudo apt-get install -y xdg-utils libglib2.0-bin desktop-file-utils
+          if [[ "$SAFECLOUD_BUILD_TARGET" == linux-x64 ]]; then sudo apt-get install -y php-cli php-mysql mariadb-client skopeo openssl; fi
+          npx --no-install playwright install --with-deps chromium
+      - name: Install Chromium
+        if: runner.os != 'Linux'
+        run: npx --no-install playwright install chromium
+      - name: Build native Client and Jet and load both prebuilt modules
+        run: npm run build:native
+      - name: Desktop source tests
+        run: npm run test:desktop
+      - name: Exercise the packaged Client, Jet and browser Drop with encrypted archives
+        run: npm run test:archives:native
+      - name: Test the browser file system, disk archives and storage accounting from source
+        if: matrix.target == 'linux-x64'
+        run: npm run test:archives
+      - name: Exercise private apps, optional roles and shutdown in Chromium
+        run: npm run test:desktop-apps:native
+      - name: Test packaged Jet HTTP and socket transport
+        env:
+          SAFECLOUD_BROWSER_GATE: ${{ runner.os == 'Linux' && '1' || '0' }}
+        run: node tests/sea_smoke_5.js dist/native/safecloud-jet${{ runner.os == 'Windows' && '.exe' || '' }}
+      - name: Test Jet operators, passkeys, licensed playback, reservations and private groups
+        if: matrix.target == 'linux-x64'
+        run: |
+          npm run test:operators
+          npm run test:operators:native
+      - name: Regression and browser gates
+        if: matrix.target == 'linux-x64'
+        run: |
+          npm run test:listener
+          npm run test:listener:native
+          npm run test:image
+          npm run test:5
+          npm run test:all
+          SAFECLOUD_SKOPEO="$(command -v skopeo)" npm run test:formats
+          npm run test:db
+          npm run test:e2e
+          npm run test:streaming
+          node tests/rights_management.test.js
+          node tests/control_panel.test.js
+          node tests/crypto/literal-server-crypto.test.js
+          node tests/crypto/cross-runtime.test.js
+          node tests/e2e/full-circuit.test.js
+          npm run test:safedb-v2
+          npm run test:streams-safedb
+          npm run test:client-mysql:native
+          npm run test:checkout:native
+          npm run test:db-replication:native
+          npm run test:stream-proofs:native
+          npm run test:activities
+          npm run test:activities:native
+          npm run test:applications:native
+          npm run market
+          npm run test:registry:native
+          npm run test:catalog:native
+          npm run test:directory:native
+          npm run test:docs:native
+          npm run test:site
+          npm run test:evm
+          node tests/micropayments.e2e.js
+          node tests/duress-keychain.js
+          node tests/db-schema.e2e.js --native
+          npm run test:compute:native
+          npm run test:watchers:native
+          npm run test:sdk:native
+          npm run test:room:native
+          npm run test:daybook:native
+          npm run test:browser:client
+          npm run test:release
+      - name: Install Linux archive in isolated home and launch via xdg-open
+        if: runner.os == 'Linux'
+        run: bash build/desktop/package-linux.sh dist/native/safecloud-jet dist/native/safecloud-client "$SAFECLOUD_BUILD_TARGET"
+      - name: Build, sign ad hoc, extract and launch Mac app
         if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          cp "$(which node)" "${{ matrix.exe }}"
-          codesign --remove-signature "${{ matrix.exe }}" || true
-          npx postject "${{ matrix.exe }}" NODE_SEA_BLOB sea-prep.blob \
-            --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2 \
-            --macho-segment-name NODE_SEA
-          codesign --sign - "${{ matrix.exe }}"
-          chmod +x "${{ matrix.exe }}"
-          ./"${{ matrix.exe }}" --version
-
-      - name: Inject blob into Node binary (Windows)
+        run: bash build/desktop/package-macos.sh dist/native/safecloud-jet dist/native/safecloud-client "$SAFECLOUD_BUILD_TARGET"
+      - name: Build and exercise Windows installer and Start menu
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          Copy-Item (Get-Command node).Source -Destination "${{ matrix.exe }}"
-          npx postject "${{ matrix.exe }}" NODE_SEA_BLOB sea-prep.blob `
-            --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
-          & ".\${{ matrix.exe }}" --version
-
-      # Attest provenance for each binary
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v1
+          if (!(Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { throw 'NSIS installation failed' }
+          }
+          .\build\desktop\package-windows.ps1
+      - name: Verify per-platform assets
+        run: node scripts/release-assets.cjs stage
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          subject-path: ${{ matrix.exe }}
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.exe }}
-          path: ${{ matrix.exe }}
+          name: safecloud-${{ matrix.target }}
+          path: dist-desktop/*
+          compression-level: 0
           if-no-files-found: error
 
-  # ─── Publish GitHub Release ────────────────────────────────────────────────
-  release:
-    name: Publish Release
-    needs: build
-    runs-on: ubuntu-latest
+  verify:
+    name: Verify full release and attest its digests
+    needs: [source, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      attestations: write
+      id-token: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path: dist/
-
-      # Flatten: download-artifact creates one sub-dir per artifact
-      - name: Flatten dist/
-        run: |
-          mkdir -p flat
-          find dist/ -mindepth 2 -type f -exec mv {} flat/ \;
-          rm -rf dist
-          mv flat dist
-
-      - name: Generate checksums
-        run: |
-          cd dist
-          sha256sum * > ../checksums.txt
-          cat ../checksums.txt
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: Safecloud Jet ${{ github.ref_name }}
-          body: |
-            ## Safecloud Jet ${{ github.ref_name }}
-
-            Standalone Jet server binary — no Node.js or npm required.
-
-            ### Installation
-
-            See [docs/install.md](https://github.com/${{ github.repository }}/blob/main/docs/install.md) for full instructions.
-
-            **Quick start (Linux x64):**
-            ```bash
-            curl -LO https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/safecloud-jet-linux-x64
-            chmod +x safecloud-jet-linux-x64
-            mkdir -p local
-            ./safecloud-jet-linux-x64
-            ```
-
-            ### Verify build provenance
-
-            ```bash
-            gh attestation verify safecloud-jet-linux-x64 \
-              --repo ${{ github.repository }}
-            ```
-
-            ### Checksums (SHA-256)
-
-            ```
-            $(cat checksums.txt)
-            ```
-          files: |
-            dist/*
+          pattern: safecloud-*
+          path: dist-desktop
+          merge-multiple: true
+          digest-mismatch: error
+      - run: node scripts/release-assets.cjs manifest
+      - name: Attest the downloaded bytes and checksums
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist-desktop/*
             checksums.txt
-          fail_on_unmatched_files: true
-          generate_release_notes: true
+          create-storage-record: false
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reviewed-metadata
+          path: |
+            checksums.txt
+            release-notes.md
+          if-no-files-found: error
+
+  release:
+    name: Publish tagged prerelease
+    needs: verify
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: safecloud-*
+          path: dist-desktop
+          merge-multiple: true
+          digest-mismatch: error
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: reviewed-metadata
+          digest-mismatch: error
+      - name: Verify checksums and publish only after every gate passes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist-desktop && sha256sum --strict --check ../checksums.txt)
+          gh release create "$GITHUB_REF_NAME" dist-desktop/* checksums.txt \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "Safecloud $GITHUB_REF_NAME" --notes-file release-notes.md

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A method uses five SafeScript handlers and an automatic commit. Give the handlers only the immutable values they need.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/safescript.html">
+<title>Write a deterministic method · Safecloud 5 Developers</title>
+<meta property="og:title" content="Write a deterministic method · Safecloud 5 Developers">
+<meta property="og:description" content="A method uses five SafeScript handlers and an automatic commit. Give the handlers only the immutable values they need.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/safescript.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Write a deterministic method · Safecloud 5 Developers">
+<meta name="twitter:description" content="A method uses five SafeScript handlers and an automatic commit. Give the handlers only the immutable values they need.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html" aria-current="page">SafeScript</a><a href="intercloud.html">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html">Domains &amp; passkeys</a><a href="swarms.html">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Build an app</div><h1>Write a deterministic method</h1><span class="pill info"><i></i>Portable subset</span><p>A method uses five SafeScript handlers and an automatic commit. Give the handlers only the immutable values they need.</p></div>
+
+<h2 id="phases"><a href="#phases">Follow a signed counter change</a></h2>
+<div class="matrix"><table><thead><tr><th data-label="Step">Step</th><th data-label="Inputs and result">Inputs and result</th></tr></thead><tbody><tr><td data-label="Step">WHEN</td><td data-label="Inputs and result">Read snapshots and named projections allowed by both deployment and actor. Return a record of reads or a condition.</td></tr><tr><td data-label="Step">VALIDATE</td><td data-label="Inputs and result">Check the requested change against the previous state and reads. Return a boolean.</td></tr><tr><td data-label="Step">PROPOSE</td><td data-label="Inputs and result">Return a new state and an application result. Do not mutate the snapshot.</td></tr><tr><td data-label="Step">REQUIRE</td><td data-label="Inputs and result">Check the proposed state and all invariants. Return a boolean.</td></tr><tr><td data-label="Step">Automatic commit</td><td data-label="Inputs and result">The InterActivity runtime applies the proposal to a staged copy.</td></tr><tr><td data-label="Step">EMIT</td><td data-label="Inputs and result">Declare named events from the staged state. Only after success does the host commit the durable state, journal and outbox.</td></tr></tbody></table></div>
+<p>This proposal is from the counter. The input and prior count arrive through explicit declarations.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>examples/activities/counter/propose.safe</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="examples/activities/counter/propose.safe"><code>/**
+ * @safescript 2.1
+ * @needs input: Input
+ * @needs reads: Reads
+ */
+const total = reads.before + input.delta;
+return {state: {count: total}, result: {count: total}};</code></pre></div>
+<h2 id="limits"><a href="#limits">Stay within the portable profile</a></h2>
+<p>Use bounded JSON with safe integers, named properties, constants and simple conditions. A failed step discards the staged change. Workers have separate processes, limited heaps, deadlines and restricted Node permissions. Linux adds operating-system resource controls. The policy excludes ambient time, arbitrary network calls, filesystem access, secret keys and direct cross-Activity writes.</p>
+<p>The conformance suite runs the pinned JavaScript engine and compares portable phase values with the PHP implementation. The PHP tool checks phase output. Full history verification also checks signatures, state roots and the ordering of every record.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>npm run test:activities</code></pre></div>
+<h2 id="effects"><a href="#effects">Authorize a scheduled effect</a></h2>
+<p>Approve a named operation at deployment. The host fixes the HTTPS endpoint, certificate key, permitted method, delay, expiry and callback authority. Sign an idempotent request after commit and authenticate the response. Persist the result as an explicit input. Deterministic replay consumes that record without contacting the service again.</p>
+<aside class="notice "><strong>Review code before admission</strong><p>A restricted language limits what handlers can request. It cannot prove the host is trustworthy. See the <a href="architecture.html#capabilities">capability matrix</a>.</p></aside>
+<span class="path">Dispatch configuration <code>docs/effects.md</code></span>
+
+<a class="next" href="intercloud.html"><span>Next guide</span><strong>Intercloud <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

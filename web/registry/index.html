@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Package registry · Safecloud</title>
+<meta name="description" content="Explore signed SafeScript packages published on this Jet. Verify the contents in your browser before downloading a copy.">
+<link href="registry.css" rel="stylesheet">
+<script defer src="/js/activity-client.js"></script>
+<script defer src="/js/safecloud-sdk.js"></script>
+<script defer src="registry.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="brand" href="/Safecloud/"><svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#14535c"/><path fill="white" d="M13 27a6 6 0 1 1 .3-12 8 8 0 0 1 15.4.7A5.7 5.7 0 0 1 28 27Z"/><path d="m15 24 4 4 7-9" fill="none" stroke="#5de3be" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Safecloud</a>
+<span class="badge">Public registry</span><a class="right" href="/developers/index.html">Developer guide <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M2 10 10 2M2 2h8v8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+</div></header>
+<main class="wrap">
+<section class="hero">
+<div>
+<p class="eyebrow">On this Jet</p>
+<h1>Package registry</h1>
+<p>Explore Activity packages. Check each publisher’s signature and verify every file before downloading a copy.</p>
+</div>
+<svg class="shelves" viewBox="0 0 242 148" role="img" aria-label="Three stacked, verified package layers">
+<defs><g id="sheet" stroke="#15565e" stroke-width="2" stroke-linejoin="round"><path d="M16 47 112 10 208 47 208 59 112 98 16 59Z" fill="currentColor"/><path d="m16 47 96 38 96-38m-96 38v13" stroke="#15565e" fill="none"/></g></defs>
+<use href="#sheet" y="42" color="#54b5ae"/><use href="#sheet" y="21" color="#aff0da"/><use href="#sheet" color="#f8fffb"/>
+<g stroke-width="3" fill="none" stroke="#15565e" stroke-linecap="round"><path d="m89 39-18 7 18 7m46-14 18 7-18 7m-30 3 14-20"/></g>
+<circle cx="193" cy="96" r="25" fill="#164e59" stroke="#edf6f4" stroke-width="5"/><path d="m182 96 7 7 15-16" stroke="#aff0da" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+</section>
+<section aria-label="Browse packages">
+<div class="toolbar"><label class="find"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+<input id="search" type="search" placeholder="Filter by package, publisher or CID" aria-label="Search registry"></label>
+<button id="reload">Refresh</button></div>
+<div class="meta"><h2 id="count">Published packages</h2><span id="state" role="status">Checking signatures…</span></div>
+<div id="items"></div>
+</section>
+<footer><strong>Before you run code</strong>
+<p>A valid signature identifies a publishing key. Confirm its owner independently and review the code. Downloading a package gives it no access to your device.</p>
+</footer>
+</main>
+</body>
+</html>

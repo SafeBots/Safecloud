@@ -1,0 +1,7 @@
+/**
+ * @safescript 2.1
+ * @needs input: Input
+ * @needs context: Context
+ */
+return context.trigger === "event" && context.actor === "activity:inventory"
+    && input.amount === 7;

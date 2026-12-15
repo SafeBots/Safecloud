@@ -80,6 +80,14 @@ LockManager.prototype.acquire = function (connId, lockKey, mode) {
     _throwConflict(connId, lockKey, mode, lock);
 };
 
+// Check a pending optimistic write without retaining a new lock.
+LockManager.prototype.assertWritable = function (connId, lockKey) {
+    const lock = this._locks[lockKey];
+    if (lock && (lock.holders.size !== 1 || !lock.holders.has(connId))) {
+        _throwConflict(connId, lockKey, 'X', lock);
+    }
+};
+
 /**
  * Release all locks held by a connection.
  * Called on COMMIT, ROLLBACK, or disconnect.

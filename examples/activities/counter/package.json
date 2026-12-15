@@ -1,0 +1,24 @@
+{
+  "name": "counter",
+  "types": {
+    "counter": {
+      "initial": {
+        "count": 0
+      },
+      "methods": {
+        "add": {
+          "WHEN": "when.safe",
+          "VALIDATE": "validate.safe",
+          "PROPOSE": "propose.safe",
+          "REQUIRE": "require.safe",
+          "EMIT": "emit.safe"
+        }
+      }
+    }
+  },
+  "assets": {
+    "index.html": "index.html",
+    "ui.css": "ui.css",
+    "ui.js": "ui.js"
+  }
+}

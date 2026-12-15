@@ -19,12 +19,17 @@
 var fs            = require('fs');
 var path          = require('path');
 var crypto        = require('crypto');   // needed for MD5/SHA1; hoist to avoid late-require under Jest
-var TableStore    = require('./TableStore');
+const SecondaryIndex = require('./SecondaryIndex');
+const {Budget, bytes, limit} = require('./Budget');
+const Schema = require('./Schema');
+const Planner = require('./Planner');
 var ColumnarStore = require('./ColumnarStore');
 var WAL           = require('./WAL');
+var Durable       = require('./DurableFile');
 var Catalog       = require('./Catalog');
 var KC            = require('./KeyCodec');
 var LockManager   = require('./LockManager');
+var DeltaIndex    = require('./DeltaIndex');
 
 // ─── Legacy TableStore migration ──────────────────────────────────────────────
 
@@ -40,20 +45,29 @@ var LockManager   = require('./LockManager');
  * @param {string} newDir      Columnar directory (must already exist).
  * @param {object} schema      Catalog schema {slots:[{id,name,type,active}]}.
  */
-function _migrateLegacyTableStore(legacyPath, newDir, schema) {
+function _migrateLegacyTableStore(legacyPath, newDir, schema, options) {
     var raw;
-    try { raw = JSON.parse(fs.readFileSync(legacyPath, 'utf8')); } catch (e) { return; }
-    if (!raw || !Array.isArray(raw.entries) || !raw.entries.length) return;
+    raw = JSON.parse(options.io.read(legacyPath, 64 * 1024 * 1024));
+    if (!raw || !Array.isArray(raw.entries)) throw Error('Invalid legacy table');
     // Inflate legacy prefix-delta entries into {key, value} pairs
-    var tmp  = new ColumnarStore(newDir, schema);
+    var tmp  = new ColumnarStore(newDir, schema, options);
     var prev = '';
     for (var i = 0; i < raw.entries.length; i++) {
         var e   = raw.entries[i];
+        if (!Number.isSafeInteger(e.p) || e.p < 0 || e.p > prev.length || typeof e.k !== 'string' ||
+            !e.v || typeof e.v !== 'object') throw Error('Invalid legacy row');
         var key = prev.slice(0, e.p) + e.k;
+        if (i && key <= prev) throw Error('Unsorted legacy keys');
+        for (const [name,v] of Object.entries(e.v)) {
+            if (v?.type === 'Buffer' && Array.isArray(v.data)) e.v[name] = Buffer.from(v.data);
+        }
         tmp.set(key, e.v);
         prev = key;
     }
+    tmp._migrating = true;
+    tmp._indexDirty = true;
     tmp.flush();
+    tmp.release();
 }
 
 var Parser;
@@ -83,6 +97,17 @@ function coerce(v, colDef) {
         return Buffer.isBuffer(v) ? v : Buffer.from(String(v));
     }
     return v;
+}
+
+function normalizeRow(table, row) {
+    for (const column of table.columns) {
+        const value = coerce(row[column.name], column);
+        if (value === null && (column.notNull || table.primaryKey.includes(column.name))) {
+            throw Error('NOT NULL constraint failed: ' + table.name + '.' + column.name);
+        }
+        row[column.name] = value;
+    }
+    return row;
 }
 
 // ─── LIKE pattern → RegExp ───────────────────────────────────────────────────
@@ -137,7 +162,7 @@ function evalExpr(node, row, params, pi) {
             return typeof node.value === 'string' ? node.value.replace(/''/g, "'") : node.value;
 
         case 'origin':
-            if (node.value === '?') { var i2 = pi.i++; return params && i2 < params.length ? params[i2] : null; }
+            if (node.value === '?') { var i2 = node.paramIndex ?? pi.i++; return params && i2 < params.length ? params[i2] : null; }
             return node.value;
 
         case 'param':
@@ -753,35 +778,58 @@ function colName(c) {
 
 // ─── Engine ───────────────────────────────────────────────────────────────────
 
-function Engine(dbPath, catalog) {
+function Engine(dbPath, catalog, options) {
     this._dbPath   = dbPath;
     this._catalog  = catalog;
     this._stores   = Object.create(null); // tableName → ColumnarStore; '__idx__'+n → TableStore
     this._inTx     = false;
+    this._poisoned = false;
+    this._closed = false;
     this._txId     = null;
     this._txBuffer = null;  // [{op, table, key, row}] — WAL entries buffered during tx
     this._txUndo   = null;  // {storeKey: {key: prevRow}} — undo log for rollback
     this._savepoints = [];  // [{name, undoSnapshot, bufferLen}] — savepoint stack
-    this._lockMgr    = new LockManager();  // row-level lock manager
+    this._lockMgr    = options?.sessionOf?._lockMgr ?? new LockManager();
     this._connId     = null;               // current connection context (set by caller)
     this._lockMode   = null;               // 'X' (FOR UPDATE) | 'S' (FOR SHARE) | null
 
+    this._budget = options?.sessionOf?._budget || options?.budget || new Budget();
+    this._io = options?.sessionOf?._io || options?.io || Durable;
+    this._txBytes = 0;
+    this._statements = new Map();
+    if (options?.sessionOf) return;
+    this._deltaIndex = new DeltaIndex(this._budget.limits.maxHistoryBytes);
+
     // Open WAL and replay any committed transactions not yet flushed to column files.
-    this._wal = new WAL(path.join(dbPath, 'wal.ndjson'));
+    this._wal = new WAL(path.join(dbPath, 'wal.ndjson'),this._io);
     this._wal.open();
     var self = this;
-    var replayed = this._wal.replay(function (tableName) {
+    try {
+    var replayed = this._wal.replay(function (tableName, nextRowid) {
         // Only replay for tables that still exist in the catalog.
         if (!self._catalog.getTable(tableName)) return null;
+        if (nextRowid !== undefined) self._catalog.bumpRowid(tableName,nextRowid-1);
         return self._store(tableName);
     });
     if (replayed) {
-        // Crash recovery: rebuild derived indexes and flush the recovered state.
+        // Row counters are materialized at checkpoint, not once per row.
+        // A committed WAL may be newer than the current catalog.
+        for (const table of Object.values(this._catalog._tables)) {
+            const auto = table.columns.find(c => c.autoIncrement);
+            if (!table.autoRowid && !auto) continue;
+            const store = this._store(table.name);
+            for (const key of store._keys) {
+                const id = table.autoRowid ? KC.decodeValue(key) : store.get(key)[auto.name];
+                this._catalog.bumpRowid(table.name, id);
+            }
+        }
         this._rebuildAllIndexes();
         var stores = this._stores;
         Object.keys(stores).forEach(function (k) { stores[k].flush(); });
+        this._catalog.save();
         this._wal.checkpoint(this._wal._nextTxId - 1);
     }
+    } catch(e) { this._wal.close(); throw e; }
 }
 
 /**
@@ -789,87 +837,161 @@ function Engine(dbPath, catalog) {
  * On first access of a table still stored in the old single-file TableStore
  * format, the data is migrated transparently.
  */
-Engine.prototype._store = function (tableName) {
+Engine.prototype._store = function (tableName, creating = false) {
+    Catalog.assertName(tableName);
     if (!this._stores[tableName]) {
-        var dir = path.join(this._dbPath, 'tables', tableName);
-        fs.mkdirSync(dir, { recursive: true });
-        var tbl    = this._catalog.getTable(tableName);
+        var tbl = this._catalog.getTable(tableName);
+        if (!tbl) throw Error('Table not found: ' + tableName);
+        const options = {io: this._io, budget: this._budget, encodings: tbl.encodings};
+        var dir = path.join(this._dbPath, 'tables', tbl.storage);
+        if (tbl.manifestRequired && !creating && !fs.existsSync(path.join(dir,'index.cbor'))) {
+            throw Error('Missing v3 table manifest');
+        }
+        Durable.mkdir(dir);
         var schema = tbl ? this._catalog.getSchema(tableName) : { slots: [] };
         // One-time migration from legacy {name}.json TableStore format.
-        var legacyPath = path.join(this._dbPath, 'tables', tableName + '.json');
-        if (fs.existsSync(legacyPath) && !fs.existsSync(path.join(dir, 'index.json'))) {
-            _migrateLegacyTableStore(legacyPath, dir, schema);
-            try { fs.unlinkSync(legacyPath); } catch (e) {}
+        var legacyPath = path.join(this._dbPath, 'tables', tbl.storage + '.json');
+        if (fs.existsSync(legacyPath) && !fs.existsSync(path.join(dir, 'index.json')) && !fs.existsSync(path.join(dir, 'index.cbor')) && !fs.existsSync(path.join(dir, 'format-v3'))) {
+            _migrateLegacyTableStore(legacyPath, dir, schema, options);
+            // Retain the legacy source as an offline migration backup.
         }
-        var s = new ColumnarStore(dir, schema);
-        s.load();
+        var s = new ColumnarStore(dir, schema, options);
+        try { s.load(); if (creating) s._indexDirty = true; } catch (error) { s.release(); throw error; }
         this._stores[tableName] = s;
     }
     return this._stores[tableName];
 };
 
-/**
- * Open (or lazily create) the TableStore for a secondary index.
- * Index stores remain as single-file TableStores — they're small
- * (one column: pk) and are rebuilt from data stores on WAL replay.
- */
+// Secondary indexes are derived from committed rows and use immutable pages.
 Engine.prototype._idxStore = function (indexName) {
-    var key = '__idx__' + indexName;
-    if (!this._stores[key]) {
-        var p = path.join(this._dbPath, 'indexes', indexName + '.json');
-        fs.mkdirSync(path.dirname(p), { recursive: true });
-        var s = new TableStore(p);
-        s.load();
-        this._stores[key] = s;
+    Catalog.assertName(indexName);
+    const key = '__idx__' + indexName;
+    if (this._stores[key]) return this._stores[key];
+    const index = this._catalog.getIndex(indexName);
+    if (!index) throw Error('Index not found: ' + indexName);
+    const dir = path.join(this._dbPath, 'indexes', index.storage);
+    Durable.mkdir(dir);
+    const store = new SecondaryIndex(dir, this._io, this._budget, index.id);
+    try {
+        if (!store.load()) this._buildIndex(index, store);
+        return this._stores[key] = store;
+    } catch (error) { store.release(); throw error; }
+};
+
+Engine.prototype._buildIndex = function (index, target) {
+    const source = this._store(index.table);
+    const table = this._catalog.getTable(index.table);
+    target.clear();
+    for (const {key, value} of source.iterate()) {
+        const parts = index.columns.map(c => value[c.name]);
+        if (index.unique && !parts.includes(null)) {
+            const prefix = KC.encodeTuple(parts);
+            if (target._keys[target.lower(prefix)]?.startsWith(prefix)) throw Error('UNIQUE constraint failed: ' + index.name);
+        }
+        target.set(this._idxKey(index.columns, value, table, key), {pk:key});
     }
-    return this._stores[key];
+    target.flush();
 };
 
 Engine.prototype.flush = function () {
+    if (this._closed) throw Error('Database is closed');
+    if (this._poisoned) throw Error('Database requires reopen after ambiguous commit');
+    if (this._inTx) throw Error('Cannot flush an active transaction');
     var stores = this._stores;
     Object.keys(stores).forEach(function (k) { stores[k].flush(); });
     this._catalog.save();
 };
 
-Engine.prototype.close = function () { this.flush(); this._wal.close(); };
+Engine.prototype.close = function () {
+    if (this._closed) return;
+    try {
+        if (!this._poisoned) {
+            if (this._inTx) this.rollbackTx();
+            this.flush();
+        }
+    } finally {
+        this._closed = true;
+        for (const session of this._deltaIndex.active.keys()) session.close();
+        this._wal.close();
+    }
+};
 
 // ─── SQL preprocessor ─────────────────────────────────────────────────────────
 
 Engine.prototype._preprocessSQL = function (sql) {
-    // REAL → FLOAT  (MySQL dialect doesn't recognise REAL as a data-type keyword)
-    sql = sql.replace(/\bREAL\b/g, 'FLOAT');
-    // AUTOINCREMENT → AUTO_INCREMENT  (SQLite spells it without the underscore)
-    sql = sql.replace(/\bAUTOINCREMENT\b/gi, 'AUTO_INCREMENT');
-    return sql;
+    // Dialect aliases must not rewrite quoted SQL text or identifiers.
+    return sql.replace(/'(?:''|[^'])*'|\"(?:\"\"|[^\"])*\"|`(?:``|[^`])*`|\b(?:REAL|AUTOINCREMENT)\b/gi,
+        token => token.toUpperCase() === 'REAL' ? 'FLOAT' : token.toUpperCase() === 'AUTOINCREMENT' ? 'AUTO_INCREMENT' : token);
+};
+
+Engine.prototype._parse = function (sql) {
+    if (this._statements.has(sql)) return this._statements.get(sql);
+    let ast;
+    try { ast = _parser.astify(sql, {database:'MySQL'}); }
+    catch (error) { throw new Error('SQL parse error: ' + error.message + '\n  SQL: ' + sql.slice(0, 200)); }
+    if (Array.isArray(ast)) {
+        if (ast.length !== 1) throw Error('Expected one SQL statement');
+        ast = ast[0];
+    }
+    Planner.numberParams(ast);
+    if (ast && ['select','update','insert','delete'].includes(ast.type) && sql.length < 8192) {
+        if (this._statements.size >= 128) this._statements.delete(this._statements.keys().next().value);
+        this._statements.set(sql, ast);
+    }
+    return ast;
 };
 
 // ─── Transactions ─────────────────────────────────────────────────────────────
 
 Engine.prototype.beginTx = function () {
+    if (this._closed) throw Error('Database is closed');
+    if (this._poisoned) throw Error('Database requires reopen after ambiguous commit');
+    if (this._inTx) throw Error('Transaction is already active');
+    this._savepoints = [];
     this._txId     = this._wal.beginTx();
     this._txBuffer = [];                   // WAL records buffered for this tx
     this._txUndo   = Object.create(null);  // undo log for in-memory rollback
     this._inTx     = true;
 };
 
+Engine.prototype._charge = function (size) {
+    this._budget.allocate('transactions', size);
+    this._txBytes += size;
+};
+
 Engine.prototype.commitTx = function () {
-    // Write all mutations to WAL + fdatasync → atomic commit point on disk.
-    if (this._txBuffer && this._txBuffer.length > 0) {
-        this._wal.commit(this._txId, this._txBuffer);
-    }
-    var txId       = this._txId;
-    this._txBuffer = null;
-    this._txUndo   = null;
-    this._inTx     = false;
-    this._txId     = null;
-    // Release all row locks for the current connection
-    if (this._connId !== null) this._lockMgr.releaseAll(this._connId);
-    // Flush column files, then compact the WAL (safe now that files are durable).
-    this.flush();
-    if (txId !== null) this._wal.checkpoint(txId);
+    if (this._closed) throw Error('Database is closed');
+    if (this._poisoned) throw Error('Database requires reopen after ambiguous commit');
+    if (!this._inTx) { if (this._connId !== null) this._lockMgr.releaseAll(this._connId); return; }
+    const txId = this._txId;
+    const undo = this._txUndo;
+    const changed = this._txBuffer.length > 0;
+    let retain;
+    try { retain = changed && this._deltaIndex.preflight(undo, this._connId); }
+    catch (error) { this.rollbackTx(); throw error; }
+    try {
+        if (this._txBuffer.length) {
+            // Persist each allocation high-water mark in a checksummed row
+            // record, including the case where the last insert is deleted.
+            const last = new Map();
+            for (const entry of this._txBuffer) last.set(entry.table,entry);
+            for (const [name,entry] of last) entry.next = this._catalog.getTable(name)._nextRowid;
+            this._wal.commit(txId, this._txBuffer);
+        }
+        this._txBuffer = null; this._txUndo = null; this._inTx = false; this._txId = null; this._savepoints = [];
+        if (this._connId !== null) this._lockMgr.releaseAll(this._connId);
+        this.flush();
+        this._wal.checkpoint(txId);
+        if (changed) this._deltaIndex.record(undo, retain);
+    } catch (cause) {
+        this._poisoned = true; this._inTx = false; this._txUndo = null; this._txBuffer = null; this._savepoints = [];
+        throw Object.assign(Error('Commit outcome unknown; reopen database', {cause}), {code:'COMMIT_UNKNOWN'});
+    } finally { this._charge(-this._txBytes); }
 };
 
 Engine.prototype.rollbackTx = function () {
+    if (this._closed) throw Error('Database is closed');
+    if (this._poisoned) throw Error('Database requires reopen after ambiguous commit');
     var undo   = this._txUndo;
     var stores = this._stores;
     // Set _inTx = false BEFORE restoring so the store calls don't re-record.
@@ -880,20 +1002,13 @@ Engine.prototype.rollbackTx = function () {
     this._savepoints  = [];
     // Release all row locks for the current connection
     if (this._connId !== null) this._lockMgr.releaseAll(this._connId);
-    if (undo) {
-        Object.keys(undo).forEach(function (storeKey) {
-            var store = stores[storeKey];
-            if (!store) return;
-            var tableUndo = undo[storeKey];
-            Object.keys(tableUndo).forEach(function (key) {
-                var prev = tableUndo[key];
-                if (prev === null) {
-                    store.delete(key);
-                } else {
-                    store.set(key, prev);
-                }
-            });
-        });
+    this._charge(-this._txBytes);
+    // Every committed transaction has a durable checkpoint. Release the
+    // private dirty image in one step, including partially changed pages.
+    // Sessions resolve their base by name, so readers keep their snapshots.
+    for (const key of Object.keys(undo || {})) {
+        stores[key]?.release();
+        delete stores[key];
     }
 };
 
@@ -920,9 +1035,11 @@ Engine.prototype.savepoint = function (name) {
             });
         });
     }
+    this._charge(bytes(undoSnapshot));
     this._savepoints.push({
         name:         name,
         undoSnapshot: undoSnapshot,
+        changes: Object.create(null),
         bufferLen:    this._txBuffer ? this._txBuffer.length : 0,
         lockSnapshot: this._connId !== null ? this._lockMgr.getConnLocks(this._connId) : new Set()
     });
@@ -957,34 +1074,17 @@ Engine.prototype.rollbackToSavepoint = function (name) {
         this._txBuffer.length = sp.bufferLen;
     }
 
-    // Restore data: for every undo-log entry added after the savepoint, restore the
-    // value from the savepoint's snapshot (or delete if it wasn't in the snapshot).
-    var currentUndo = this._txUndo || Object.create(null);
-    var snapUndo    = sp.undoSnapshot;
-
-    // Temporarily disable undo recording while we restore
-    var wasInTx = this._inTx;
-    this._inTx  = false;
-
-    Object.keys(currentUndo).forEach(function (storeKey) {
+    // Restore values as of the savepoint, including rows changed before it.
+    var snapUndo = sp.undoSnapshot;
+    Object.keys(sp.changes).forEach(function(storeKey) {
         var store = stores[storeKey];
         if (!store) return;
-        var current = currentUndo[storeKey];
-        var snap    = snapUndo[storeKey] || Object.create(null);
-
-        Object.keys(current).forEach(function (key) {
-            if (key in snap) return; // was already in snapshot — leave it
-            // This key was added after the savepoint — restore the original value
-            var prev = current[key];
-            if (prev === null) {
-                store.delete(key);
-            } else {
-                store.set(key, prev);
-            }
+        Object.keys(sp.changes[storeKey]).forEach(function(key) {
+            var prev = sp.changes[storeKey][key];
+            if (prev === null) store.delete(key); else store.set(key, prev);
         });
     });
-
-    this._inTx = wasInTx;
+    sp.changes = Object.create(null);
 
     // Reset undo log to the snapshot state
     this._txUndo = Object.create(null);
@@ -1024,11 +1124,20 @@ Engine.prototype._findSavepoint = function (name) {
  */
 Engine.prototype._txRecord = function (storeKey, key) {
     if (!this._inTx || !this._txUndo) return;
+    if (!storeKey.startsWith('__idx__') && this._deltaIndex.active.size) {
+        this._lockMgr.assertWritable(this._connId, storeKey + ':' + key);
+    }
+    var store = this._stores[storeKey] || (storeKey.startsWith('__idx__') ? this._idxStore(storeKey.slice(7)) : this._store(storeKey));
+    var current = store.get(key);
+    var prev = current === undefined ? null : current;
+    this._charge(64 + bytes(key) + bytes(prev));
+    if (this._statementUndo) this._statementUndo.push([storeKey,key,prev,!Object.hasOwn(this._txUndo[storeKey]||{},key)]);
+    for (const sp of this._savepoints) {
+        if (!sp.changes[storeKey]) sp.changes[storeKey] = Object.create(null);
+        if (!(key in sp.changes[storeKey])) sp.changes[storeKey][key] = prev;
+    }
     if (!this._txUndo[storeKey]) this._txUndo[storeKey] = Object.create(null);
-    if (key in this._txUndo[storeKey]) return; // already recorded for this tx
-    var store   = this._stores[storeKey];
-    var current = store ? store.get(key) : undefined;
-    this._txUndo[storeKey][key] = (current !== undefined) ? current : null;
+    if (!(key in this._txUndo[storeKey])) this._txUndo[storeKey][key] = prev;
 };
 
 /**
@@ -1040,6 +1149,7 @@ Engine.prototype._txAppend = function (op, tableName, key, row) {
     if (!this._inTx || !this._txBuffer) return;
     var rec = { op: op, table: tableName, key: key };
     if (row !== null && row !== undefined) rec.row = row;
+    this._charge(bytes(rec));
     this._txBuffer.push(rec);
 };
 
@@ -1048,25 +1158,16 @@ Engine.prototype._txAppend = function (op, tableName, key, row) {
  * Called after WAL replay to restore index consistency.
  */
 Engine.prototype._rebuildAllIndexes = function () {
-    var self    = this;
-    var indexes = this._catalog._indexes || {};
-    Object.keys(indexes).forEach(function (idxName) {
-        var idx      = indexes[idxName];
-        var store    = self._store(idx.table);
-        var idxStore = self._idxStore(idxName);
-        var tbl      = self._catalog.getTable(idx.table);
-        if (!tbl) return;
-        idxStore.clear();
-        store.all().forEach(function (e) {
-            idxStore.set(self._idxKey(idx.columns, e.value, tbl, e.key), { pk: e.key });
-        });
-        idxStore._dirty = true;
-    });
+    for (const index of Object.values(this._catalog._indexes)) {
+        this._buildIndex(index, this._idxStore(index.name));
+    }
 };
 
 // ─── Public execute entry point ───────────────────────────────────────────────
 
 Engine.prototype.execute = function (sql, params) {
+    if (this._closed) throw Error('Database is closed');
+    if (this._poisoned) throw Error('Database requires reopen after ambiguous commit');
     params = params || [];
     sql    = sql.trim();
 
@@ -1107,12 +1208,14 @@ Engine.prototype.execute = function (sql, params) {
     // ── Intercept DROP INDEX without ON clause (SQLite style, MySQL parser requires ON)
     var dropIdxM = /^\s*DROP\s+INDEX\s+(IF\s+EXISTS\s+)?(\w+)\s*;?\s*$/i.exec(sql);
     if (dropIdxM) {
+        var owner = this._ddlEngine();
         var _ie  = !!dropIdxM[1];
         var _idn = dropIdxM[2];
-        this._catalog.dropIndex(_idn, _ie);
-        try { fs.unlinkSync(path.join(this._dbPath, 'indexes', _idn + '.json')); } catch (e) {}
-        delete this._stores['__idx__' + _idn];
-        return { rows: [], changes: 0, lastInsertRowid: null };
+        return Schema.publish(owner, () => {
+            owner._catalog.dropIndex(_idn, _ie);
+            delete owner._stores['__idx__' + _idn];
+            return Schema.result(0);
+        });
     }
 
     // ── Detect CREATE INDEX IF NOT EXISTS (unsupported in MySQL dialect) before stripping
@@ -1125,13 +1228,7 @@ Engine.prototype.execute = function (sql, params) {
     // ── Dialect preprocessing (REAL→FLOAT, AUTOINCREMENT→AUTO_INCREMENT, …)
     sql = this._preprocessSQL(sql);
 
-    var ast;
-    try {
-        ast = _parser.astify(sql, { database: 'MySQL' });
-    } catch (e) {
-        throw new Error('SQL parse error: ' + e.message + '\n  SQL: ' + sql.slice(0, 200));
-    }
-    if (Array.isArray(ast)) ast = ast[0];
+    const ast = this._parse(sql);
     if (!ast) return { rows: [], changes: 0, lastInsertRowid: null };
 
     // ── Re-inject IF NOT EXISTS flag for CREATE INDEX (was stripped for parser compatibility)
@@ -1140,16 +1237,52 @@ Engine.prototype.execute = function (sql, params) {
     }
 
     var type = (ast.type || '').toLowerCase();
-    if (type === 'create')   return this._create(ast, params);
-    if (type === 'drop')     return this._drop(ast, params);
+    if (['create', 'drop', 'alter', 'truncate', 'rename'].includes(type)) {
+        const owner = this._ddlEngine();
+        if (typeof owner['_' + type] === 'function') return Schema.publish(owner, () => owner['_' + type](ast, params));
+    }
     if (type === 'select')   return { rows: this._select(ast, params, this._lockMode), changes: 0, lastInsertRowid: null };
-    if (type === 'insert')   return this._insert(ast, params);
-    if (type === 'update')   return this._update(ast, params);
-    if (type === 'delete')   return this._delete(ast, params);
-    if (type === 'truncate') return this._truncate(ast, params);
-    if (type === 'alter')    return this._alter(ast, params);
+    if (['insert','update','delete'].includes(type)) {
+        if (this._inTx) {
+            if (this._base) return this['_'+type](ast,params); // session manages its own journal
+            const mark=this._txBuffer.length, charged=this._txBytes;
+            this._statementUndo=[];
+            try { return this['_'+type](ast, params); }
+            catch (error) {
+                if (error.code === 'SAFEDB_LIMIT') this.rollbackTx();
+                else {
+                    try {
+                        this._txBuffer.length=mark;
+                        for (const [name,key,prev,fresh] of this._statementUndo.reverse()) {
+                            const store=this._stores[name];
+                            if (prev===null) store.delete(key); else store.set(key,prev);
+                            if (fresh) delete this._txUndo[name][key];
+                        }
+                        if (!this._savepoints.length) this._charge(charged-this._txBytes);
+                    } catch (cause) {
+                        this.rollbackTx();
+                        throw Error('Statement rollback failed. Transaction aborted.',{cause});
+                    }
+                }
+                throw error;
+            } finally { this._statementUndo=null; }
+        }
+        this.beginTx();
+        try { const result = this['_'+type](ast, params); this.commitTx(); return result; }
+        catch (e) { if (this._inTx && !this._poisoned) this.rollbackTx(); throw e; }
+    }
 
     throw new Error('Unsupported SQL type: ' + ast.type);
+};
+
+Engine.prototype._ddlEngine = function () {
+    if (this._inTx) throw Error('DDL inside transaction is not supported');
+    if (this._deltaIndex.active.size) throw Error('DDL requires all database snapshots to close');
+    return this;
+};
+
+Engine.prototype._lockWrite = function (table, key) {
+    if (this._connId !== null) this._lockMgr.acquire(this._connId, table + ':' + key, 'X');
 };
 
 // ─── DDL ──────────────────────────────────────────────────────────────────────
@@ -1186,6 +1319,7 @@ Engine.prototype._create = function (ast, params) {
                     }
                 }
                 cols.push({ name: cn, type: type, notNull: nn, defaultValue: def, primaryKey: pk, autoIncrement: ai });
+                if (d.unique) constraints.push({type: 'unique', columns: [cn]});
             }
             // Table-level constraints
             else if (d.constraint_type) {
@@ -1200,11 +1334,12 @@ Engine.prototype._create = function (ast, params) {
                     constraints.push({ type: 'primary_key', columns: getCols(d.definition || d.index_columns) });
                 } else if (ct === 'unique') {
                     constraints.push({ type: 'unique', columns: getCols(d.definition || d.index_columns) });
-                }
+                } else throw Error('Unsupported table constraint ' + ct);
             }
         });
+        if (ast.query_expr || ast.as || !cols.length) throw Error('Unsupported CREATE TABLE definition');
         this._catalog.createTable(name, cols, constraints);
-        this._store(name); // pre-init
+        this._store(name,true); // publish even the empty manifest before activating the catalog
         return { rows: [], changes: 0, lastInsertRowid: null };
     }
 
@@ -1215,7 +1350,7 @@ Engine.prototype._create = function (ast, params) {
         var unique    = !!(ast.index_type === 'unique' || ast.unique);
         var idxCols   = (ast.index_columns || []).map(function (c) {
             var n = typeof c === 'string' ? c : (c.column || (c.expr && (c.expr.column || c.expr.value)) || c.value || '');
-            return { name: n, desc: !!(c.order && c.order.toUpperCase() === 'DESC') };
+            return { name: n, desc: (c.order || c.order_by || '').toUpperCase() === 'DESC' };
         });
         var ifNot2 = ast.if_not_exists;
         if (this._catalog.getIndex(idxName)) {
@@ -1223,15 +1358,8 @@ Engine.prototype._create = function (ast, params) {
             throw new Error('Index already exists: ' + idxName);
         }
         this._catalog.createIndex(idxName, tableName, idxCols, unique);
-        // Build index from existing data
-        var tbl      = this._catalog.getTable(tableName);
-        var store    = this._store(tableName);
-        var idxStore = this._idxStore(idxName);
-        var self     = this;
-        store.all().forEach(function (e) {
-            idxStore.set(self._idxKey(idxCols, e.value, tbl, e.key), { pk: e.key });
-        });
-        idxStore.flush();
+        this._catalog.validate();
+        this._idxStore(idxName);
         return { rows: [], changes: 0, lastInsertRowid: null };
     }
 
@@ -1245,12 +1373,10 @@ Engine.prototype._drop = function (ast, params) {
         var name = tblName(ast.name || ast.table);
         // ast.prefix = 'if exists' (confirmed by AST probe); ast.if_exists is undefined
         var ie = ast.if_exists || (ast.prefix && /if\s+exists/i.test(ast.prefix));
+        for (const index of this._catalog.getTableIndexes(name)) delete this._stores['__idx__' + index.name];
         this._catalog.dropTable(name, ie);
-        // Remove columnar directory (new format)
-        var storeDir = path.join(this._dbPath, 'tables', name);
-        try { fs.rmSync(storeDir, { recursive: true, force: true }); } catch (e) {}
-        // Also remove legacy single-file store if still present
-        try { fs.unlinkSync(storeDir + '.json'); } catch (e) {}
+        // Reclamation follows publication. Never delete the previous generation
+        // on the path that commits DDL.
         delete this._stores[name];
         return { rows: [], changes: 0, lastInsertRowid: null };
     }
@@ -1269,7 +1395,6 @@ Engine.prototype._drop = function (ast, params) {
         }
         var ie = ast.if_exists || (ast.prefix && /if\s+exists/i.test(ast.prefix));
         this._catalog.dropIndex(name, ie);
-        try { fs.unlinkSync(path.join(this._dbPath, 'indexes', name + '.json')); } catch (e) {}
         delete this._stores['__idx__' + name];
         return { rows: [], changes: 0, lastInsertRowid: null };
     }
@@ -1278,78 +1403,30 @@ Engine.prototype._drop = function (ast, params) {
 };
 
 Engine.prototype._truncate = function (ast) {
-    // TRUNCATE is non-transactional; refuse if inside an explicit BEGIN block.
-    if (this._inTx) throw new Error('TRUNCATE cannot be used inside a transaction; use DELETE instead.');
-    var name    = tblName(ast.name || ast.table);
-    var store   = this._store(name);
-    var indexes = this._catalog.getTableIndexes(name);
-    var self    = this;
-    store.clear();
-    store.flush();
-    // Also clear every secondary index for the table.
-    indexes.forEach(function (idx) {
-        var idxStore = self._idxStore(idx.name);
-        idxStore.clear();
-        idxStore.flush();
-    });
-    return { rows: [], changes: 0, lastInsertRowid: null };
+    return Schema.alter(this, tblName(ast.name || ast.table), [], coerce, evalExpr, true);
 };
 
-// ─── ALTER TABLE ──────────────────────────────────────────────────────────────
-
 Engine.prototype._alter = function (ast) {
-    var tableName = tblName(ast.table);
-    var tbl       = this._catalog.getTable(tableName);
-    if (!tbl) throw new Error('Table not found: ' + tableName);
-    var self = this;
-    var changes = 0;
+    return Schema.alter(this, tblName(ast.table), ast.expr || [], coerce, evalExpr);
+};
 
-    (ast.expr || []).forEach(function (op) {
-        if (op.action === 'add' && op.resource === 'column') {
-            var colName = (op.column && op.column.column) || (typeof op.column === 'string' ? op.column : null);
-            if (!colName) throw new Error('ALTER TABLE ADD COLUMN: missing column name');
+Engine.prototype._rename = function (ast) {
+    return Schema.rename(this, ast.table.map(pair => pair.map(tblName)));
+};
 
-            // If column already exists, silently skip (idempotent — matches Streams.js migration pattern)
-            var existing = tbl.columns.find(function (c) { return c.name === colName; });
-            if (existing) return;
-
-            var dataType = (op.definition && op.definition.dataType) || 'TEXT';
-            var notNull  = !!(op.nullable && op.nullable.value === 'not null');
-            var defVal   = null;
-            if (op.default_val && op.default_val.value != null) {
-                var dv = op.default_val.value;
-                if (typeof dv === 'object' && dv.value !== undefined) defVal = dv.value;
-                else defVal = dv;
-            }
-
-            var slotId = tbl._nextSlotId || (tbl.columns.length + 1);
-            tbl._nextSlotId = slotId + 1;
-
-            tbl.columns.push({
-                name:         colName,
-                type:         dataType.toUpperCase(),
-                notNull:      notNull,
-                defaultValue: defVal,
-                primaryKey:   false,
-                autoIncrement: false,
-                slotId:       slotId,
-                active:       true
-            });
-
-            // Backfill existing rows with default value
-            var store = self._store(tableName);
-            store.addColumn(slotId, defVal);
-
-            // Refresh the cached store's schema so _activeSlots picks up the new column.
-            store.updateSchema(self._catalog.getSchema(tableName));
-
-            self._catalog.save();
-            changes++;
-        }
-        // Other ALTER ops (DROP COLUMN, RENAME, etc.) can be added later.
-    });
-
-    return { rows: [], changes: changes, lastInsertRowid: null };
+Engine.prototype._changeColumnName = function (table, operation) {
+    const store = this._store(table); // Open and migrate the old schema before publishing the new one.
+    const oldName = colName(operation.old_column || operation.column);
+    const newName = operation.action === 'rename' ? colName(operation.column) : null;
+    const change = this._catalog.planColumnChange(table, oldName, newName);
+    try {
+        this._catalog.applyColumnChange(change);
+    } catch (cause) {
+        this._poisoned = true;
+        throw Object.assign(Error('Schema change outcome unknown; reopen database', {cause}), {code: 'COMMIT_UNKNOWN'});
+    }
+    store.updateSchema(this._catalog.getSchema(table));
+    return {rows: [], changes: 1, lastInsertRowid: null};
 };
 
 // ─── INSERT ───────────────────────────────────────────────────────────────────
@@ -1361,6 +1438,9 @@ Engine.prototype._insert = function (ast, params) {
 
     var suppliedCols = (ast.columns || []).map(colName);
     if (!suppliedCols.length) suppliedCols = tbl.columns.map(function (c) { return c.name; });
+    if (new Set(suppliedCols).size !== suppliedCols.length ||
+        suppliedCols.some(name => !this._catalog.getColumn(tableName, name))) throw Error('Invalid insert column');
+    if (!Array.isArray(ast.values)) throw Error('Unsupported INSERT source');
 
     // Detect INSERT IGNORE (prefix = "ignore into") and ON DUPLICATE KEY UPDATE
     var isIgnore      = /ignore/i.test(ast.prefix || '');
@@ -1374,6 +1454,7 @@ Engine.prototype._insert = function (ast, params) {
 
     (ast.values || []).forEach(function (valRow) {
         var vals = Array.isArray(valRow) ? valRow : (valRow.value || []);
+        if (vals.length !== suppliedCols.length) throw Error('Column count mismatch');
         var row  = Object.create(null);
 
         // Fill defaults
@@ -1400,14 +1481,7 @@ Engine.prototype._insert = function (ast, params) {
             }
         }
 
-        // Coerce types
-        tbl.columns.forEach(function (col) {
-            if (row[col.name] !== null && row[col.name] !== undefined) {
-                row[col.name] = coerce(row[col.name], col);
-            } else if (col.notNull && !col.autoIncrement && !tbl.autoRowid) {
-                throw new Error('NOT NULL constraint failed: ' + tableName + '.' + col.name);
-            }
-        });
+        normalizeRow(tbl, row);
 
         // Build primary key
         var pk = tbl.autoRowid
@@ -1430,23 +1504,7 @@ Engine.prototype._insert = function (ast, params) {
                     updatedRow[colTarget] = val;
                 });
 
-                // Remove old secondary index entries before update
-                indexes.forEach(function (idx) {
-                    var oldIdxKey = self._idxKey(idx.columns, existingRow, tbl, pk);
-                    self._txRecord('__idx__' + idx.name, oldIdxKey);
-                    self._idxStore(idx.name).delete(oldIdxKey);
-                });
-
-                self._txRecord(tableName, pk);
-                store.set(pk, updatedRow);
-                self._txAppend('set', tableName, pk, updatedRow);
-
-                // Re-add secondary index entries
-                indexes.forEach(function (idx) {
-                    var newIdxKey = self._idxKey(idx.columns, updatedRow, tbl, pk);
-                    self._txRecord('__idx__' + idx.name, newIdxKey);
-                    self._idxStore(idx.name).set(newIdxKey, { pk: pk });
-                });
+                self._replaceRow(tbl, store, indexes, pk, existingRow, updatedRow);
 
                 changes++;
                 return; // next row
@@ -1467,9 +1525,7 @@ Engine.prototype._insert = function (ast, params) {
         }
 
         // Acquire exclusive lock on the new row
-        if (self._connId !== null) {
-            self._lockMgr.acquire(self._connId, tableName + ':' + pk, 'X');
-        }
+        self._lockWrite(tableName, pk);
 
         self._txRecord(tableName, pk);
         store.set(pk, row);
@@ -1539,10 +1595,9 @@ Engine.prototype._checkUnique = function (tableName, tbl, store, newRow, newPk, 
         if (c.type !== 'unique') return;
         var key = KC.encodeTuple(c.columns.map(function (cn) { return newRow[cn]; }));
         // Linear scan for duplicate (will be replaced by unique index lookup)
-        var all = store.all();
-        for (var i = 0; i < all.length; i++) {
-            if (all[i].key === oldPk) continue; // skip the row being replaced
-            var existingKey = KC.encodeTuple(c.columns.map(function (cn) { return all[i].value[cn]; }));
+        for (const entry of store.entries()) {
+            if (entry.key === oldPk) continue; // skip the row being replaced
+            var existingKey = KC.encodeTuple(c.columns.map(function (cn) { return entry.value[cn]; }));
             if (existingKey === key) {
                 // Check for NULLs — UNIQUE ignores NULLs
                 var hasNull = c.columns.some(function (cn) { return newRow[cn] === null || newRow[cn] === undefined; });
@@ -1562,12 +1617,11 @@ Engine.prototype._checkUnique = function (tableName, tbl, store, newRow, newPk, 
         // Build the value-only prefix (without pk) to scan index entries
         var valPrefix = KC.encodeTuple(colNames.map(function (cn) { return newRow[cn]; }));
         var idxStore = self._idxStore(idx.name);
-        var all = idxStore.all();
-        for (var j = 0; j < all.length; j++) {
-            var entryPk = all[j].value.pk;
+        for (const entry of idxStore.entries(valPrefix,Planner.successor(valPrefix))) {
+            var entryPk = entry.value.pk;
             if (entryPk === newPk || entryPk === oldPk) continue;
             // The stored key is encodeTuple([...colValues, pk]); check value prefix
-            if (all[j].key.indexOf(valPrefix) === 0) {
+            if (entry.key.indexOf(valPrefix) === 0) {
                 throw new Error('UNIQUE constraint failed: ' + tableName + '.' + colNames.join(', '));
             }
         }
@@ -1576,7 +1630,48 @@ Engine.prototype._checkUnique = function (tableName, tbl, store, newRow, newPk, 
 
 // ─── SELECT ───────────────────────────────────────────────────────────────────
 
+const helpers = {evaluate: evalExpr, prefix: prefixRow, alias: exprAlias, aggregates: extractAggrExprs, hasAggr};
+
+Engine.prototype.iterate = function*(sql, params) {
+    if (this._closed || this._poisoned) throw Error('Database unavailable');
+    this._checkUsable?.();
+    if (this._base) this._statementSequence = !this._inTx || this.isolation === 'READ COMMITTED'
+        ? this._versions.sequence : this._snapshot;
+    const ast = this._parse(this._preprocessSQL(sql));
+    if (ast.type !== 'select') throw Error('Only SELECT can be iterated');
+    const base = this._base || this;
+    const sequence = base._deltaIndex.sequence;
+    const revision = this._catalog._revision;
+    const journal = this._journal || this._txBuffer;
+    const mark = journal?.length;
+    const rows = Planner.select(this, ast, params, null, helpers) || this._select(ast, params, null);
+    for (const row of rows) {
+        yield row;
+        if (this._closed || base._closed || base._poisoned || sequence !== base._deltaIndex.sequence ||
+            revision !== this._catalog._revision || journal !== (this._journal || this._txBuffer) ||
+            journal?.length !== mark) throw Error('Iterator invalidated by transaction or schema change');
+    }
+};
+
+Engine.prototype.metadata = function (sql, params, dbName, visible) {
+    const ast = this._parse(sql);
+    if (ast.type !== 'select' || ast.from?.length !== 1 || ast.from[0].db?.toLowerCase() !== 'information_schema' ||
+        ast._next || ast.with || ast.into?.position) throw Error('Unsupported metadata statement');
+    const source = ast.from[0];
+    let rows = require('./Metadata').rows(this._catalog,dbName,visible,source.table.toUpperCase())
+        .map(row => prefixRow(row, source.as || source.table));
+    if (ast.where) rows = rows.filter(row => evalExpr(ast.where,row,params,{i:0}));
+    if (ast.groupby || hasAggr(ast.columns)) rows = this._groupRows(rows,ast,params,{i:0});
+    else {
+        if (ast.orderby) rows = this._orderBy(rows,ast.orderby,params,{i:0});
+        rows = this._project(rows,ast.columns,params,{i:0});
+    }
+    return Planner.bounded(rows,this._budget.limits.maxResultBytes);
+};
+
 Engine.prototype._select = function (ast, params, lockMode) {
+    const stream = Planner.select(this, ast, params, lockMode, helpers);
+    if (stream) return Planner.bounded(stream, this._budget.limits.maxResultBytes);
     var pi   = { i: 0 };
     var self = this;
 
@@ -1957,28 +2052,13 @@ Engine.prototype._update = function (ast, params) {
     var pi      = { i: 0 };
     var self    = this;
 
-    // Determine how many params the SET clause consumes so that
-    // WHERE params start at the right offset.
-    // In SQL: UPDATE t SET v = ? WHERE k = ?  →  params = [v_val, k_val]
-    // SET params come first (index 0..setCount-1), WHERE params after (setCount..).
-    var setParamCount = 0;
-    (ast.set || []).forEach(function (s) {
-        setParamCount += _countParams(s.value);
-    });
-
-    var whereStart = setParamCount; // WHERE params start after SET params
-    var candidates = ast.where
-        ? store.all().filter(function (e) { pi.i = whereStart; return evalExpr(ast.where, e.value, params, pi); })
-        : store.all().slice();
+    const candidates = Planner.bounded(Planner.matching(this, tableName, ast.where, params, evalExpr),
+        this._budget.limits.maxTransactionBytes);
 
     var changes = 0;
 
     // Acquire exclusive row locks on all candidate rows before modifying any
-    if (self._connId !== null) {
-        candidates.forEach(function (entry) {
-            self._lockMgr.acquire(self._connId, tableName + ':' + entry.key, 'X');
-        });
-    }
+    candidates.forEach(function (entry) { self._lockWrite(tableName, entry.key); });
 
     candidates.forEach(function (entry) {
         var old = entry.value;
@@ -1987,37 +2067,47 @@ Engine.prototype._update = function (ast, params) {
         pi.i = 0; // SET params start at index 0
         (ast.set || []).forEach(function (s) {
             var cn = colName(s.column);
+            if (!self._catalog.getColumn(tableName,cn)) throw Error('Unknown update column');
             row[cn] = evalExpr(s.value, row, params, pi);
         });
 
-        tbl.columns.forEach(function (col) {
-            if (row[col.name] !== null && row[col.name] !== undefined)
-                row[col.name] = coerce(row[col.name], col);
-        });
-
-        // Check unique
-        self._checkUnique(tableName, tbl, store, row, entry.key, entry.key);
-
-        // Remove old index entries
-        indexes.forEach(function (idx) {
-            var oldIdxKey = self._idxKey(idx.columns, old, tbl, entry.key);
-            self._txRecord('__idx__' + idx.name, oldIdxKey);
-            self._idxStore(idx.name).delete(oldIdxKey);
-        });
-
-        self._txRecord(tableName, entry.key);
-        store.set(entry.key, row);
-        self._txAppend('set', tableName, entry.key, row);
-
-        indexes.forEach(function (idx) {
-            var newIdxKey = self._idxKey(idx.columns, row, tbl, entry.key);
-            self._txRecord('__idx__' + idx.name, newIdxKey);
-            self._idxStore(idx.name).set(newIdxKey, { pk: entry.key });
-        });
+        self._replaceRow(tbl, store, indexes, entry.key, old, row);
         changes++;
     });
 
     return { rows: [], changes: changes, lastInsertRowid: null };
+};
+
+Engine.prototype._replaceRow = function (table, store, indexes, oldKey, previous, row) {
+    const name = table.name;
+    normalizeRow(table, row);
+    const newKey = table.autoRowid ? oldKey : KC.encodeTuple(table.primaryKey.map(column => row[column]));
+    this._lockWrite(name, oldKey);
+    if (newKey !== oldKey) {
+        this._lockWrite(name, newKey);
+        if (store.get(newKey) !== undefined) throw Error('UNIQUE constraint failed: ' + name);
+        const autoColumn = table.columns.find(column => column.autoIncrement);
+        if (autoColumn) this._catalog.bumpRowid(name, row[autoColumn.name]);
+    }
+    this._checkUnique(name, table, store, row, newKey, oldKey);
+    for (const index of indexes) {
+        const key = this._idxKey(index.columns, previous, table, oldKey);
+        this._txRecord('__idx__' + index.name, key);
+        this._idxStore(index.name).delete(key);
+    }
+    this._txRecord(name, oldKey);
+    if (newKey !== oldKey) {
+        this._txRecord(name, newKey);
+        store.delete(oldKey);
+        this._txAppend('delete', name, oldKey, null);
+    }
+    store.set(newKey, row);
+    this._txAppend('set', name, newKey, row);
+    for (const index of indexes) {
+        const key = this._idxKey(index.columns, row, table, newKey);
+        this._txRecord('__idx__' + index.name, key);
+        this._idxStore(index.name).set(key, {pk: newKey});
+    }
 };
 
 // ─── DELETE ───────────────────────────────────────────────────────────────────
@@ -2032,17 +2122,11 @@ Engine.prototype._delete = function (ast, params) {
     var pi      = { i: 0 };
     var self    = this;
 
-    var _delWhereStart = pi.i;
-    var candidates = ast.where
-        ? store.all().filter(function (e) { pi.i = _delWhereStart; return evalExpr(ast.where, e.value, params, pi); })
-        : store.all().slice();
+    const candidates = Planner.bounded(Planner.matching(this, tableName, ast.where, params, evalExpr),
+        this._budget.limits.maxTransactionBytes);
 
     // Acquire exclusive row locks before deleting
-    if (self._connId !== null) {
-        candidates.forEach(function (entry) {
-            self._lockMgr.acquire(self._connId, tableName + ':' + entry.key, 'X');
-        });
-    }
+    candidates.forEach(function (entry) { self._lockWrite(tableName, entry.key); });
 
     candidates.forEach(function (entry) {
         indexes.forEach(function (idx) {

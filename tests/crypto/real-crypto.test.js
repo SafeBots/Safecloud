@@ -11,12 +11,12 @@
 const nodeCrypto = require('crypto');
 const path = require('path');
 const Module = require('module');
-const { p256 } = require('@noble/curves/p256');
-const { sha256 } = require('@noble/hashes/sha256');
+const { p256 } = require('@noble/curves/nist.js');
+const { sha256 } = require('@noble/hashes/sha2.js');
 
 const CRYPTO_JS = require('path').resolve(__dirname, '_Q_Crypto.js');
 const DATA_JS   = require('path').resolve(__dirname, '_Q_Data.js');
-const OC_JS     = process.env.OPENCLAIM_SRC || require('path').resolve(__dirname, '../../../Q/Crypto/OpenClaim.js');
+const OC_JS     = process.env.OPENCLAIM_SRC || require('path').resolve(__dirname, '../../classes/Q/Crypto/OpenClaim.js');
 
 // ── Load the REAL server modules ──
 const origLoad = Module._load;
@@ -130,7 +130,7 @@ const check = (n, c) => { c ? (pass++, console.log('  \u2713 ' + n)) : (fail++, 
   const withKey = Object.assign({}, bClaim, { key: [signerKey], sig: [] });
   const bCanon = OC.canonicalize(withKey);
   const bDigest = sha256(Buffer.from(bCanon, 'utf8'));
-  const bSig = p256.sign(bDigest, browserSk).normalizeS();
+  const bSig = p256.Signature.fromBytes(p256.sign(bDigest, browserSk, {prehash:false,lowS:true}));
   const bRaw = new Uint8Array(64);
   bRaw.set(Buffer.from(bSig.r.toString(16).padStart(64, '0'), 'hex'), 0);
   bRaw.set(Buffer.from(bSig.s.toString(16).padStart(64, '0'), 'hex'), 32);
@@ -150,10 +150,10 @@ const check = (n, c) => { c ? (pass++, console.log('  \u2713 ' + n)) : (fail++, 
     Crypto.internalKeypair({ secret, format: 'EIP712' }, (err, kp) => err ? rej(err) : res(kp));
   });
   // Browser derivation
-  const { secp256k1 } = require('@noble/curves/secp256k1');
-  const { keccak_256 } = require('@noble/hashes/sha3');
+  const { secp256k1 } = require('@noble/curves/secp256k1.js');
+  const { keccak_256 } = require('@noble/hashes/sha3.js');
   const k256mat = Buffer.concat([Buffer.from('q.crypto.k256.private-key'), Buffer.from(secret)]);
-  let k = 0n; for (const b of keccak_256(k256mat)) k = (k << 8n) | BigInt(b); k %= secp256k1.CURVE.n;
+  let k = 0n; for (const b of keccak_256(k256mat)) k = (k << 8n) | BigInt(b); k %= secp256k1.Point.Fn.ORDER;
   const browserK256Pub = secp256k1.getPublicKey(Uint8Array.from(Buffer.from(k.toString(16).padStart(64, '0'), 'hex')), false);
   check('secp256k1 pubkey: REAL server == browser',
     Buffer.from(serverK256.publicKey).toString('hex') === Buffer.from(browserK256Pub).toString('hex'));

@@ -1,4 +1,8 @@
-# Self-Hosted Safecloud Deployment
+# Self-Hosted Safecloud Deployment (historical design)
+
+> **Safecloud 5 operators** — Start with [the Jet quick start](quickstart-jet.md), [operator access](jet-portal.md), [private groups and public discovery](jet-swarms.md) and [optional managed DNS](jet-registration.md). The historical profile below has different defaults. The 5.0 standalone Jet starts on loopback with public aggregate visibility. Public group participation, website access, managed naming and dashboard privacy are separate choices. [Publisher licenses](quickstart-author.md) concern the use of a work by a website.
+
+> **5.0 public-network pilot:** see [Running public Jets and Drops](public-network.md) for DNS, HTTPS, the four bootstrap URLs, the separate UDP DHT, and opt-in statistics. The legacy public file-routing and licensed directory descriptions below are design targets, not verified production behavior.
 
 A self-hosted Safecloud instance runs your own Jet with your own Drops, independent of the public Safecloud network. Your data stays on your infrastructure, encrypted with keys you control, with no dependency on Safebots or any external service.
 

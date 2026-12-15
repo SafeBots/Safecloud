@@ -1,0 +1,9 @@
+/**
+ * @safescript 2.1
+ * @needs state: State
+ * @needs input: Input
+ */
+return {
+    state: {credit: state.credit - input.amount, charged: state.charged + input.amount},
+    result: {charged: input.amount}
+};

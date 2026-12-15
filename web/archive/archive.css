@@ -1,0 +1,176 @@
+/* Shared, scoped file browser for the Client, Jet and public website. */
+.sc-files {
+  --sf-ink:#132f4f;--sf-text:#445d77;--sf-blue:#1159b5;--sf-line:#d3e1f0;
+  --sf-panel:#f0f6fd;--sf-mint:#087568;
+  color-scheme:light;container-type:inline-size;min-width:0;position:relative;
+  background:#fff;color:var(--sf-ink);font:400 15px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+  border-radius:20px;padding:clamp(16px,2.35vw,30px);overflow-wrap:anywhere;scroll-margin-top:90px;
+  text-align:left;letter-spacing:normal;box-shadow:0 8px 32px #0623500b;border:1px solid var(--sf-line);
+}
+#files.panel {padding:0;border:none;background:transparent;box-shadow:none}
+.sc-files *,.sc-files *::before,.sc-files *::after {box-sizing:border-box}
+.sc-files [hidden] {display:none!important}
+.sc-files :is(h2,h3,p,div,label,small,strong,button,select) {
+  letter-spacing:normal;max-width:100%;min-width:0;text-transform:none;text-wrap:wrap;
+}
+.sc-files h2,.sc-files h3 {margin:0;line-height:1.26;font-weight:685;color:var(--sf-ink)}
+.sc-files h2 {font-size:clamp(21px,2.4cqw,27px)}
+.sc-files p,.panel .sc-files p {color:var(--sf-text);font-size:15px;line-height:1.55;margin:0}
+.sc-files small {display:block;color:var(--sf-text);font-size:13px;line-height:1.5;margin-top:2px;font-weight:450}
+.sc-files .sc-note,.panel .sc-files .sc-note {font-size:13px;color:var(--sf-text);line-height:1.5;margin:5px 0}
+.sc-files :is(button,input,textarea,select) {
+  font:inherit;color:inherit;margin:0;min-width:0;max-width:100%;border:1px solid #94aecb;border-radius:9px;
+  background:#fff;padding:9px 11px;box-shadow:none;line-height:1.4;
+}
+.sc-files a {color:#114d9d;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.sc-files :is(input,select,textarea) {display:block;width:100%;font-size:16px;line-height:1.4;font-weight:450;min-height:44px}
+.sc-files input[type=file] {height:auto;position:static;opacity:1;left:auto}
+.sc-files textarea {resize:vertical;font:15px/1.5 ui-monospace,monospace}
+.sc-files input[type=checkbox] {width:18px;height:18px;min-height:0;flex:none;accent-color:var(--sf-blue);padding:0}
+.sc-files select {padding-right:20px;text-overflow:ellipsis}
+.sc-files label {display:grid;gap:6px;color:var(--sf-ink);font-size:14px;font-weight:635}
+.sc-files .sc-icon {display:inline-block;width:19px;height:19px;flex:none;pointer-events:none}
+.sc-files button {
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;flex-shrink:1;
+  font-size:14px;font-weight:630;min-height:43px;padding:10px 15px;cursor:pointer;
+  text-align:center;border:1px solid var(--sf-blue);color:#fff;background:var(--sf-blue);
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;outline-offset:3px;
+}
+.sc-files button:hover:not(:disabled) {background:#0c468e;border-color:#0c468e}
+.sc-files button:active:not(:disabled) {transform:translateY(1px)}
+.sc-files button:disabled {opacity:.6;cursor:default}
+.sc-files .sc-alt,.sc-files .sc-warn {background:#fff;color:#0f539b;border-color:#aac5e0}
+.sc-files .sc-warn {color:#982e29;border-color:#e4aca8}
+.sc-files .sc-alt:hover:not(:disabled),.sc-files .sc-quiet:hover:not(:disabled) {border-color:#82aee2;background:#e0edfe;color:#133f7b}
+.sc-files .sc-warn:hover:not(:disabled) {border-color:#ca7368;background:#ffebe8}
+.sc-files :is(button,a,select,input,textarea):focus-visible {outline:3px solid #1674ca;outline-offset:3px}
+.sc-files .sc-quiet {border-color:transparent;background:none;color:#14539c;padding:5px 7px;min-height:35px}
+.sc-files .sc-top,.sc-files .sc-line,.sc-files .sc-actions,.sc-files .sc-success {
+  display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:space-between;
+}
+.sc-files .sc-actions {justify-content:flex-start}
+.sc-files .sc-top {margin-bottom:19px}
+.sc-files .sc-switch {display:flex;flex-wrap:wrap;gap:3px;padding:4px;background:#edf4fc;border-radius:12px}
+.sc-files .sc-switch button {background:transparent;color:#445d77;border-color:transparent;min-height:37px;padding:7px 15px}
+.sc-files .sc-switch button[aria-pressed=true] {background:#fff;color:#0b529b;border-color:#d5e3f2;box-shadow:0 1px 4px #1d457514}
+.sc-files .sc-switch button:hover:not(:disabled) {color:#15477b;border-color:#c8ddf4;background:#f9fcff}
+.sc-files :is(.sc-work,.sc-open) {display:grid;grid-template-columns:minmax(0,1.74fr) minmax(290px,1fr);gap:22px;align-items:start}
+.sc-files .sc-zone {height:100%;display:grid;align-items:stretch}
+.sc-files .sc-zone.sc-hover {outline:3px solid #14877a;outline-offset:-2px;border-radius:16px}
+.sc-files .sc-empty,.sc-files .sc-summary {
+  min-height:357px;border:1.6px dashed #93b7e1;border-radius:16px;display:flex;flex-direction:column;
+  align-items:center;text-align:center;justify-content:center;gap:13px;
+  padding:clamp(18px,3cqw,38px);background:linear-gradient(136deg,#f8fcff,#eff6ff);
+}
+.sc-files .sc-empty .sc-actions {justify-content:center;margin:7px 0 0}
+.sc-files :is(.sc-empty,.sc-summary) p {max-width:41ch}
+.sc-files .sc-folder-art {max-width:55%;height:auto;display:block}
+.sc-files .sc-options {
+  display:grid;gap:13px;padding:clamp(16px,2.1cqw,24px);border:1px solid var(--sf-line);background:#f8fbff;border-radius:16px;
+}
+.sc-files .sc-options h2 {font-size:20px}
+.sc-files .sc-options .sc-quiet {font-size:13px;padding:2px 6px;min-height:29px}
+.sc-files .sc-options .sc-line {margin-bottom:5px}
+.sc-files .sc-options label+label,.sc-files .sc-options p+label {margin-top:10px}
+.sc-files .sc-options .sc-check,.sc-files .sc-source {
+  display:flex;align-items:center;gap:9px;font-size:14px;cursor:pointer;font-weight:470;
+}
+.sc-files .sc-options .sc-primary {width:100%;min-height:47px}
+.sc-files .sc-network {border-top:1px solid var(--sf-line);border-bottom:1px solid var(--sf-line);padding:10px 0}
+.sc-files .sc-network .sc-alt {margin-top:8px;min-height:38px;padding:7px 10px}
+.sc-files [data-id="offer"] {background:#e1f3f1;border-radius:10px;padding:12px;margin-top:10px}
+.sc-files .sc-pay {display:block;margin:10px 0;color:#07574d}
+.sc-files .sc-progress,.sc-files .sc-message,.sc-files .sc-success {
+  border-radius:12px;background:#e5f1ff;color:#153f68;margin:0 0 16px;padding:13px 16px;
+  scroll-margin:98px 0 34px;
+}
+.sc-files .sc-message.sc-error {color:#892c26;background:#fff0ec;border:1px solid #ffc8b7}
+.sc-files .sc-success {background:#e2f6ed;color:#125c4a}
+.sc-files .sc-success>div:first-child {flex:1 1 300px}
+.sc-files .sc-success p {color:#174f48;font-size:14px}
+.sc-files progress {width:100%;height:12px;display:block;margin:5px 0 9px;accent-color:#127f70}
+.sc-files .sc-crumbs {display:flex;gap:2px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.sc-files .sc-crumbs button {overflow-wrap:anywhere}
+.sc-files .sc-crumbs button:last-child {font-weight:680;color:var(--sf-ink)}
+.sc-files .sc-list,.sc-files .sc-sources {max-height:410px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sc-files .sc-list {border:1px solid var(--sf-line);border-radius:12px}
+.sc-files .sc-list>.sc-note {padding:10px}
+.sc-files .sc-row,.sc-files .sc-source,.sc-files .sc-sync-row {border-bottom:1px solid var(--sf-line);padding:9px 8px}
+.sc-files :is(.sc-row,.sc-source,.sc-sync-row):last-child {border:0}
+.sc-files .sc-row {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px}
+.sc-files .sc-row span,.sc-files .sc-bottom,.sc-files .sc-line small {font-size:13px;color:var(--sf-text)}
+.sc-files .sc-item {
+  background:transparent;border:1px solid transparent;color:var(--sf-ink);text-align:left;
+  font-weight:560;justify-content:flex-start;padding:6px;min-height:38px;overflow-wrap:anywhere;white-space:normal;
+}
+.sc-files .sc-item svg {color:#3679b4}
+.sc-files .sc-dir svg {color:#1264b1;fill:#c2e1ff}
+.sc-files .sc-item:hover:not(:disabled) {background:#e9f4ff;border-color:transparent;color:#154c94}
+.sc-files .sc-more svg {stroke-width:3}
+.sc-files .sc-bottom {margin-top:12px}
+.sc-files .sc-collection {display:grid;gap:16px}
+.sc-files .sc-source:has(input:checked) {background:#e7f2ff}
+.sc-files .sc-source strong {font-size:14px;font-weight:615}
+.sc-files .sc-source:hover {background:#f0f7ff}
+.sc-files .sc-source {padding:12px}
+.sc-files .sc-source span {min-width:0;overflow-wrap:anywhere}
+.sc-files dialog {
+  color:var(--sf-ink);width:min(530px,94vw);border-radius:18px;border:1px solid var(--sf-line);
+  box-shadow:0 25px 110px #00153060;padding:0;max-height:88dvh;overscroll-behavior:contain;background:#fff;margin:auto;
+}
+.sc-files dialog::backdrop {background:#071830b5;backdrop-filter:blur(4px)}
+.sc-files .sc-modal {padding:clamp(16px,3vw,27px);display:grid;gap:16px}
+.sc-files .sc-modal .sc-line h2 {max-width:80%;font-size:21px;overflow-wrap:anywhere}
+.sc-files .sc-diff {max-height:40dvh;overflow:auto}
+.sc-files .sc-sync-row {display:grid;align-items:center;gap:8px;grid-template-columns:minmax(0,1fr) minmax(147px,38%)}
+.sc-files .sc-sync-row select {font-size:14px}
+@container (max-width: 748px) {
+  .sc-files :is(.sc-work,.sc-open) {grid-template-columns:minmax(0,1fr);gap:15px}
+  .sc-files .sc-empty,.sc-files .sc-summary {min-height:0;padding:24px 15px}
+  .sc-files .sc-folder-art {width:130px}
+  .sc-files .sc-actions button {padding:10px 12px}
+  .sc-files .sc-options {gap:12px}
+  .sc-files .sc-quiet {min-height:40px}
+  .sc-files .sc-empty p {font-size:14px}
+  .sc-files .sc-top {margin-bottom:15px}
+}
+@container (max-width: 435px) {
+  .sc-files .sc-switch {width:100%;display:grid;grid-template-columns:auto 1.5fr}
+  .sc-files .sc-switch button {font-size:13px;padding:8px 7px;gap:5px}
+  .sc-files .sc-empty .sc-actions {display:grid;grid-template-columns:1fr;width:100%}
+  .sc-files .sc-actions button {flex:1 1 auto}
+  .sc-files .sc-sync-row {grid-template-columns:1fr}
+  .sc-files .sc-row {padding:5px;gap:3px}
+  .sc-files .sc-row span {font-size:12px}
+  .sc-files .sc-switch .sc-icon {width:16px;height:16px}
+}
+@media (prefers-reduced-motion:reduce){.sc-files button {transition:none}}
+body.sc-standalone {margin:0;color:#163352;background:#edf4fb;min-height:100vh;font:16px/1.6 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.sc-standalone .sc-shell {margin:auto;width:min(1140px,93%)}
+.sc-standalone header {color:#fff;background:radial-gradient(circle at 87% 80%,#164c88,transparent 48%),linear-gradient(110deg,#071a34,#103460)}
+.sc-standalone .sc-bar {display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:16px 0 28px}
+.sc-standalone header a {color:#e6f4ff;text-decoration:none;font-size:15px;font-weight:580}
+.sc-standalone header .sc-brand {display:flex;align-items:center;gap:9px;margin-right:auto;font-weight:710;font-size:23px}
+.sc-standalone header a:hover {text-decoration:underline;text-underline-offset:5px}
+.sc-standalone header h1 {font-size:clamp(31px,4.5vw,47px);letter-spacing:normal;line-height:1.18;margin:0 0 10px}
+.sc-standalone header p {color:#d6e9ff;font-size:17px;max-width:64ch;margin:0;padding-bottom:64px}
+.sc-standalone main.sc-shell {margin-top:-33px;padding-bottom:35px}
+.sc-standalone footer {color:#47647c;font-size:14px;padding:0 0 40px}
+@media(max-width:540px){.sc-standalone .sc-bar {padding:15px 0 22px;gap:9px 16px}.sc-standalone header .sc-brand{width:100%}}
+
+
+.sc-files .sc-first {height:100%;align-content:center}
+.sc-files .sc-choices {display:grid;gap:9px}
+.sc-files .sc-choice {
+  gap:13px;justify-content:flex-start;background:white;border-color:#c4d7ec;
+  color:var(--sf-ink);padding:12px 15px;text-align:left;font-size:15px;line-height:1.4;
+}
+.sc-files .sc-choice[aria-pressed=true] {border-color:#3683d9;box-shadow:0 0 0 1px #3683d9;background:#e8f3ff}
+.sc-files .sc-choice:hover:not(:disabled) {background:#eaf5ff;color:var(--sf-ink);border-color:#6399d3}
+.sc-files .sc-choice .sc-icon {width:24px;height:24px;color:#197bbd}
+.sc-files .sc-choice[data-place=file] .sc-icon {color:#137469}
+.sc-files .sc-choice[data-place=jet] .sc-icon {color:#6950c1}
+.sc-files .sc-choice[aria-pressed=true]::after {
+  content:"";margin-left:auto;width:12px;height:12px;border-radius:50%;background:#146dc4;flex:none;box-shadow:0 0 0 2px white,0 0 0 3px #4589c8;
+}
+.sc-files .sc-first .sc-note {margin:0}

@@ -2,10 +2,10 @@
 const nodeCrypto = require('crypto');
 const path = require('path');
 const Module = require('module');
-const { p256 } = require('@noble/curves/p256');
-const { secp256k1 } = require('@noble/curves/secp256k1');
-const { sha256 } = require('@noble/hashes/sha256');
-const { keccak_256 } = require('@noble/hashes/sha3');
+const { p256 } = require('@noble/curves/nist.js');
+const { secp256k1 } = require('@noble/curves/secp256k1.js');
+const { sha256 } = require('@noble/hashes/sha2.js');
+const { keccak_256 } = require('@noble/hashes/sha3.js');
 
 const hex = u8 => Buffer.from(u8).toString('hex');
 let pass=0, fail=0;
@@ -26,7 +26,7 @@ function deriveP256(secret){
 }
 function deriveK256(secret){
   const m=Buffer.concat([Buffer.from('q.crypto.k256.private-key'),Buffer.from(secret)]);
-  let k=0n; for(const b of keccak_256(m)) k=(k<<8n)|BigInt(b); k%=secp256k1.CURVE.n;
+  let k=0n; for(const b of keccak_256(m)) k=(k<<8n)|BigInt(b); k%=secp256k1.Point.Fn.ORDER;
   return Uint8Array.from(Buffer.from(k.toString(16).padStart(64,'0'),'hex'));
 }
 function canonicalize(o){let b='';(function s(o){if(o===null||typeof o!=='object'){b+=JSON.stringify(o);return;}if(Array.isArray(o)){b+='[';o.forEach((e,i)=>{if(i)b+=',';s(e);});b+=']';return;}const k=Object.keys(o).filter(x=>o[x]!==undefined).sort();b+='{';k.forEach((x,i)=>{if(i)b+=',';b+=JSON.stringify(x)+':';s(o[x]);});b+='}';})(o);return b;}
@@ -65,7 +65,7 @@ console.log('      canonical: '+canon);
 console.log('      sha256   : '+hex(digest));
 
 // browser-style sig (noble, raw r||s, low-S)
-const bSig = p256.sign(digest, p256sk).normalizeS();
+const bSig = p256.Signature.fromBytes(p256.sign(digest, p256sk, {prehash:false,lowS:true}));
 const bRaw = new Uint8Array(64);
 bRaw.set(Buffer.from(bSig.r.toString(16).padStart(64,'0'),'hex'),0);
 bRaw.set(Buffer.from(bSig.s.toString(16).padStart(64,'0'),'hex'),32);
@@ -83,7 +83,7 @@ const sDER = nodeCrypto.sign('sha256', Buffer.from(canon,'utf8'), pk);
 function derToRaw(der){der=Buffer.from(der);let o=2;o++;let rl=der[o++];let r=der.slice(o,o+rl);o+=rl;o++;let sl=der[o++];let s=der.slice(o,o+sl);const pad=b=>{while(b.length>32&&b[0]===0)b=b.slice(1);return Buffer.concat([Buffer.alloc(32-b.length,0),b]);};return Buffer.concat([pad(r),pad(s)]);}
 let sRaw = new Uint8Array(derToRaw(sDER));
 // node may produce high-S; normalize to low-S for comparison (browser always low-S)
-const n = p256.CURVE.n;
+const n = p256.Point.Fn.ORDER;
 let sVal = BigInt('0x'+hex(sRaw.slice(32)));
 if (sVal > n/2n){ sVal = n - sVal; const s2=Buffer.from(sVal.toString(16).padStart(64,'0'),'hex'); sRaw = new Uint8Array(Buffer.concat([Buffer.from(sRaw.slice(0,32)),s2])); }
 console.log('      server  raw r||s: '+hex(sRaw));

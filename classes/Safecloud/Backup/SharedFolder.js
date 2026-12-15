@@ -210,6 +210,8 @@ SharedFolder.prototype.rekey = function () {
  * @param  {Buffer} [iv]  12 bytes; random if omitted
  * @return {Buffer}  iv (12) + ciphertext + authTag (16)
  */
+// This implementation carries the IV in its encrypted envelope.
+SharedFolder.prototype.packedIV = true;
 SharedFolder.prototype.encrypt = function (plaintext, key, iv) {
     if (!iv) { iv = nodeCrypto.randomBytes(12); }
     var cipher = nodeCrypto.createCipheriv('aes-256-gcm', key, iv);

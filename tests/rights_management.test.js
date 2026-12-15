@@ -240,6 +240,10 @@ test('register and retrieve publisher', function () {
     assert.ok(got, 'publisher found');
     assert.strictEqual(got.pubKeyHex, pubHex);
     assert.deepStrictEqual(got.allowedOrigins, origins);
+    var replacement = ['https://other.example.com'];
+    var hash2 = crypto.createHash('sha256').update([pid, pubHex, ts, JSON.stringify(replacement)].join('|')).digest();
+    rm.registerPublisher({publisherId:pid,pubKeyHex:pubHex,allowedOrigins:replacement,ts:ts,sig:ed25519Sign(pair.privateKey,hash2)});
+    assert.deepStrictEqual(rm.getPublisher(pid).allowedOrigins, replacement);
 });
 
 test('unknown publisher returns null', function () {
@@ -390,7 +394,38 @@ test('read full chain', function () {
     assert.strictEqual(entries.length, 2);
     assert.strictEqual(entries[0].entryType, 'grant');
     assert.strictEqual(entries[1].entryType, 'accept');
-    assert.strictEqual(entries[1].prevHash.length, 64);
+    assert.ok(entries.every(e=>e.sig.length>20));
+    assert.strictEqual(entries[1].prevHash, crypto.createHash('sha256').update(entries[0].sig).digest('hex'));
+});
+
+test('delegation, domain lookup, metering and revocation remain consistent after reopen', function () {
+    var Delegation = require('../classes/Safecloud/Delegation');
+    var d = new Delegation(rm._db);
+    var opts = {authorPubHex:rawPubHex(makeEd25519().publicKey),domains:['Page.Example.com','reader.example.com'],
+        limits:[{minutes:3,per:'day'},{minutes:4,per:'month'}],label:'reader',claim:{test:true}};
+    var entry = d.create(opts);
+    assert.ok(entry.id>0);
+    assert.strictEqual(d.findByOrigin('https://page.example.com').length,1);
+    var charge = {quantity:'minutes',amount:1.5};
+    assert.strictEqual(d.checkAndConsume(entry.id,charge).allowed,true);
+    assert.strictEqual(d.checkAndConsume(entry.id,charge).allowed,true);
+    rm.close();
+    rm.open(path.join(DB_DIR,'rights.db'));
+    d = new Delegation(rm._db);
+    assert.strictEqual(d.checkAndConsume(entry.id,charge).reason,'limit_exceeded');
+    assert.strictEqual(d.checkAndConsume(entry.id,{quantity:'minutes',amount:-1}).allowed,false);
+    assert.strictEqual(d.revoke(entry.id),true);
+    assert.strictEqual(d.findByOrigin('https://reader.example.com').length,0);
+    assert.strictEqual(d.checkAndConsume(entry.id,charge).allowed,false);
+    // Simulate failure after writing the parent and first domain.
+    var prepare = rm._db.prepare, pending=2;
+    rm._db.prepare = function (sql) {
+        if (/INSERT INTO delegation_domains/.test(sql) && !--pending) throw Error('domain failure');
+        return prepare.call(this,sql);
+    };
+    try { assert.throws(()=>d.create(opts),/domain failure/); } finally { rm._db.prepare=prepare; }
+    assert.strictEqual(rm._db.prepare('SELECT * FROM delegations').all().length,1);
+    assert.strictEqual(rm._db.prepare('SELECT * FROM delegation_domains').all().length,2);
 });
 
 test('pagination via afterId', function () {

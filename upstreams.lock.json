@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "dependencies": {
+    "intercloud": {
+      "repository": "https://github.com/Intercoin/Intercloud.git",
+      "path": "upstream/intercloud",
+      "revision": "8445dc90e20cbf07bda2fb252c11e021a53f1262",
+      "tree": "a1b4b6845c4dbc2232c492b2593ad68e9a8bb673"
+    },
+    "safescript": {
+      "repository": "https://github.com/SafeScript/safescript.git",
+      "path": "upstream/safescript",
+      "revision": "d135ed18360f6ad2b6661e6d3565e3e2eacef4f6",
+      "tree": "638243d318cfa2d60bf5e7a3f472863a1c12e1a5"
+    },
+    "safescript-php": {
+      "repository": "https://github.com/SafeScript/safescript-php.git",
+      "path": "upstream/safescript-php",
+      "revision": "10992d73af7f5de88893909d68d97a0ff24a44e3",
+      "tree": "10a36d227af6becf2ef1bde52c772c05c85e3c13"
+    },
+    "qbix-platform": {
+      "repository": "https://github.com/Qbix/Platform.git",
+      "path": "upstream/qbix-platform",
+      "revision": "2157bd4e302d4f5864be14d34e553b96f43e867f",
+      "tree": "5c76a147ff92fd822997f532e52a3d7b4738fa78"
+    }
+  }
+}

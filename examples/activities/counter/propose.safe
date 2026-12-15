@@ -1,0 +1,7 @@
+/**
+ * @safescript 2.1
+ * @needs input: Input
+ * @needs reads: Reads
+ */
+const total = reads.before + input.delta;
+return {state: {count: total}, result: {count: total}};

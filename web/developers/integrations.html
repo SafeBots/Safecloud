@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Choose the interface your application already speaks. Keep the Client close to private data and make trust and credentials explicit.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/integrations.html">
+<title>Connect existing tools · Safecloud 5 Developers</title>
+<meta property="og:title" content="Connect existing tools · Safecloud 5 Developers">
+<meta property="og:description" content="Choose the interface your application already speaks. Keep the Client close to private data and make trust and credentials explicit.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/integrations.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Connect existing tools · Safecloud 5 Developers">
+<meta name="twitter:description" content="Choose the interface your application already speaks. Keep the Client close to private data and make trust and credentials explicit.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html">SafeScript</a><a href="intercloud.html">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html" aria-current="page">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html">Domains &amp; passkeys</a><a href="swarms.html">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Integrations</div><h1>Connect existing tools</h1><span class="pill info"><i></i>Source integration</span><p>Choose the interface your application already speaks. Keep the Client close to private data and make trust and credentials explicit.</p></div>
+
+<div class="cards"><a class="card" href="mysql.html"><span class="icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></svg></span><h3>PHP and SQL</h3><p>Connect a local PDO application to a named private SafeDB tenant.</p><span class="action">Use MySQL<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span></a><a class="card" href="s3.html"><span class="icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></svg></span><h3>S3-compatible objects</h3><p>Store receipts by prefix with an expiring local signing credential.</p><span class="action">Use the object API<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span></a><a class="card" href="git.html"><span class="icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg></span><h3>Git snapshots</h3><p>Verify a generated Git object pack and recover a file by revision.</p><span class="action">Inspect history<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span></a><a class="card" href="ipfs.html"><span class="icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 0-10A6.5 6.5 0 0 1 19 10a4 4 0 1 1-1 8Z"/></svg></span><h3>IPFS and IPNS</h3><p>Test pinning and name publication with an isolated Kubo node.</p><span class="action">Work with CIDs<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span></a><a class="card" href="docker.html"><span class="icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9h12v3a6 6 0 0 1-12 0ZM9 3v6m6-6v6m-3 9v4"/></svg></span><h3>Docker and OCI</h3><p>Exercise the registry adapter with encrypted layers and exact digests.</p><span class="action">Check an image<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span></a><a class="card" href="trust.html"><span class="icon"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13a5 5 0 1 0-4-4L3 17v4h4v-3h3v-3Z"/></svg></span><h3>Trust environments</h3><p>Choose between local, operator-trusted and confidential execution.</p><span class="action">Compare trust paths<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></span></a></div>
+<h2 id="checkout"><a href="#checkout">Follow a complete integration</a></h2>
+<p>A local application issues an order through PDO and commits it. A different account reads the order and signs an S3 upload within the <code>checkout/</code> prefix. The test retrieves the same bytes, exercises pagination, kills the object service and confirms revocation after restart.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>npm run test:checkout</code></pre></div>
+<p>This is a two-step workflow. If the object store is down, retry the receipt operation for the committed order without repeating the purchase. The local MySQL and S3 roles use separate credentials and encryption domains.</p>
+
+<a class="next" href="mysql.html"><span>Next guide</span><strong>MySQL &amp; SafeDB <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

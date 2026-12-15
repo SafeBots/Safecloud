@@ -1,141 +1,110 @@
-# Building Safecloud from Source
+# Build Safecloud 5.0
 
-This guide covers how to build and run Safecloud Jet in each of its three modes: as a Node.js process, as a standalone binary, and as a Qbix platform plugin.
+Use [desktop downloads](docs/desktop.md) to run the packaged Client. Build from a Git checkout for development, release work or inspection of the pinned source.
 
----
+## Get a complete checkout
 
-## Quick start: Node.js
+To upgrade the existing [SafeBots repository](https://github.com/SafeBots/Safecloud) from 4.8, follow the [merge guide](MERGE_README.md). The overlay uses your checkout’s existing history. Run `node merge-5.cjs` there once, then `git submodule update --init --depth 1`.
 
-Node.js 22 or later is required.
+For the original full archive, use these steps.
 
-```bash
-git clone https://github.com/Qbix/safecloud.git
-cd safecloud
-npm install
-mkdir -p local
-node bin/jet.js
+Extract the **Safecloud-5.0.zip** release asset with hidden files and Unix permissions intact. Open its inner `Safecloud` directory. It has the full reachable Git history and four initialized submodules. The Qbix Users and Streams plugin sources are included for reference. Three upstream Users icon links are stored as text for portability. No workstation remotes, hook files, dependency installs or operator data are copied into the source package.
+
+The custom ZIP preserves Git executable bits and sets `core.filemode=false` and `core.autocrlf=false` inside its checkouts. This keeps Windows extractions clean and preserves pinned file contents. On Unix, use an extractor that restores permissions, such as `unzip`. If you change an executable bit while developing from the ZIP, stage it explicitly with `git update-index --chmod=+x path/to/script` or enable mode tracking with `git config --local core.filemode true` on a filesystem that supports it.
+
+You can also clone your repository with Git. Use the commit for the version you intend to build. GitHub's automatic “Source code (zip)” archive omits Git metadata and submodules. A Git checkout, including one updated with the merge ZIP, supports the full build. Put Windows checkouts in a short path such as `C:\src\Safecloud` and disable automatic line-ending conversion **before** cloning.
+
+```sh
+git clone -c core.autocrlf=false https://github.com/OWNER/Safecloud.git
+cd Safecloud
+git submodule update --init --depth 1
 ```
 
-The Jet starts on port 8080. On first run it generates a wallet and writes the private key to `local/app.json`. Back that file up immediately.
+Use Git, [Node 22.21.1](https://nodejs.org/dist/v22.21.1/) for the host architecture and its bundled npm. On Linux install Python 3, a C++ toolchain, OpenSSL, util-linux and xdg-utils. Native dependency installation may need local compilation. Use Visual Studio Build Tools with C++ on Windows and Xcode Command Line Tools on macOS. See [verification](docs/verification.md) for the extended test prerequisites.
 
----
-
-## Standalone binary (Node SEA)
-
-The release workflow in `.github/workflows/release.yml` handles this automatically for tagged releases. To build a binary locally:
-
-**Prerequisites**
-- Node.js 22+
-- npm (for esbuild and postject)
-
-```bash
-# 1. Install all dev dependencies (includes esbuild and postject)
-npm install
-
-# 2. Bundle bin/jet.js and all its require()s into one CommonJS file
-npm run build:bundle
-# → produces bin/jet-bundle.cjs
-
-# 3. Generate the SEA blob from the bundle
-npm run build:sea
-# → produces sea-prep.blob
-
-# 4. Copy the Node binary and inject the blob
-cp "$(which node)" ./safecloud-jet-local
-npx postject ./safecloud-jet-local NODE_SEA_BLOB sea-prep.blob \
-    --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
-chmod +x ./safecloud-jet-local
-
-# 5. Run it
-./safecloud-jet-local
+```sh
+git status --short
+node --version
+npm ci
+npm ci --prefix upstream/intercloud
+npm run deps:verify
+npm run build:runtime
+npm run build:intercloud
+npm run check:docs
+npx --no-install playwright install chromium
 ```
 
-On macOS you must strip and re-sign the binary after injection:
+On a clean Linux runner use `npx --no-install playwright install --with-deps chromium` so the browser also gets its system libraries. An existing Chromium executable can be selected with `SAFECLOUD_CHROMIUM`. The two npm installs are separate because Intercloud owns its own dependency graph. Keep the [revision lock](upstreams.lock.json) and every gitlink together. Do not run npm install inside the other submodules.
 
-```bash
-codesign --remove-signature ./safecloud-jet-local
-npx postject ./safecloud-jet-local NODE_SEA_BLOB sea-prep.blob \
-    --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
-codesign --sign - ./safecloud-jet-local
+## Try the code
+
+```sh
+npm run client
 ```
 
-### How it works
+This opens a private Client tab. **Quit** ends the local service. For a separate headless Jet use `npm run jet -- --port 8080` and visit `http://127.0.0.1:8080/Safecloud/`. The developer guides are at `/developers/`. Check [Jet operations](docs/install.md) before changing interface or service settings.
 
-`bin/jet.js` is a self-contained entry point that does not depend on the full Qbix platform. It sets up a minimal Q shim (config, Express server, socket.io, event emitter) and intercepts `require('Q')` and `require('Q/*')` via `Module._load`. When the Jet loads and those requires are hit, the interceptor routes them to the vendored copies under `classes/Q/`. `esbuild` then bundles the whole thing — entry point, vendored classes, and npm dependencies — into a single CommonJS file that Node SEA embeds in the binary.
-
----
-
-## Docker
-
-```bash
-# Build image
-docker build -t safecloud-jet:local .
-
-# Run
-docker run -d \
-  -p 8080:8080 \
-  -v ./local:/app/local \
-  -v ./chunks:/var/safecloud/chunks \
-  safecloud-jet:local
+```sh
+npm run test:5
+npm run test:desktop
+npm run test:release
+npm run test:desktop-apps
+npm run test:docs
 ```
 
-See `docs/install.md` for docker-compose examples and a full configuration reference.
+For an automated acceptance run with evidence see [VERIFICATION.md](VERIFICATION.md). The [examples](docs/examples.md) cover local applications, signed publishing, collaboration, storage and payment.
 
----
+## Native desktop and server packages
 
-## As a Qbix plugin
+`npm run build:native` uses the exact version in [.node-version](.node-version). It compiles the pinned browser runtimes and Activity packages, injects the Jet and Client payloads into separate Node single-executable applications and starts both binaries. Jet embeds the target builds of sodium-native and udx-native. It loads both with `--check-addons`. Output is in `dist/native`. Keep the two programs together.
 
-Safecloud can run as a first-class Qbix Platform plugin instead of standalone. In this mode Qbix's own Q object is used, and the vendored `classes/Q/` files are ignored.
+Build and package on the corresponding operating system and processor. Run the commands from the repository root. Start with a fresh output directory. Desktop deliverables appear under `dist-desktop`.
 
-**Prerequisites**
-- A working [Qbix Platform](https://github.com/Qbix/Platform) installation
-- Qbix's `NODE_PATH` set to include its `classes/` directory
+### Linux x64 or ARM64
 
-**Install the plugin**
-
-```bash
-cd /path/to/qbix/APP/plugins
-git clone https://github.com/Qbix/safecloud.git Safecloud
-cd /path/to/qbix
-php Q install Safecloud
-npm install --prefix plugins/Safecloud --omit=dev
+```sh
+npm run build:native
+target=linux-$(node -p process.arch)
+bash build/desktop/package-linux.sh dist/native/safecloud-jet dist/native/safecloud-client "$target"
 ```
 
-**Wire up in app.json** (Qbix application config)
+The script extracts into a temporary home, compares files, starts a real optional Jet and tests xdg-open with an isolated Chromium. Set `SAFECLOUD_MENU_TEST=1` to exercise the actual desktop entry using GIO on a machine with TCP 17643 free. Install `desktop-file-utils` and `libglib2.0-bin` for this check. The [Docker image](docs/install.md#docker) uses the Linux Jet from this build.
 
-```json
-{
-    "Q": {
-        "plugins": ["Safecloud"]
-    }
-}
+### macOS Apple Silicon or Intel
+
+Use macOS 13 or later. The two native Jet libraries set this minimum on both processor architectures.
+
+```sh
+npm run build:native
+target=macos-$(node -p process.arch)
+bash build/desktop/package-macos.sh dist/native/safecloud-jet dist/native/safecloud-client "$target"
 ```
 
-**Start Qbix normally** — the platform calls `Jets.listen()` via its plugin lifecycle. Safecloud's `Jets.js` uses `Q.listen()`, `Q.require('Users')`, and `Q.Config.get(...)` from the real Qbix Q object.
+Xcode builds the AppKit menu launcher. The script verifies architectures, signs ad hoc, creates a ZIP with `ditto`, extracts it and exercises the packaged Client and Jet. A GitHub-hosted Mac also uses LaunchServices to open the app. Use Developer ID and notarization before public distribution.
 
-### Why no conflict between plugin and standalone
+### Windows x64
 
-When Qbix sets `NODE_PATH` to its `classes/` directory, `require('Q/Data')` resolves to Qbix's `Q/Data.js`. Safecloud's vendored copy at `classes/Q/Data.js` is never loaded because it is not on the resolution path — it lives inside the safecloud plugin directory, not in a `NODE_PATH` location. The two paths are strictly separate; whichever context you run in, the right files are used automatically.
+Use Windows PowerShell or PowerShell 7 with Windows SDK SignTool, .NET Framework 4.x and NSIS 3 with amd64-unicode support.
 
----
-
-## Running tests
-
-```bash
-# Unit tests (no server required)
-npm test
-
-# Integration tests (require a running Jet, see tests/README.md)
-npm run test:integration
+```powershell
+npm run build:native
+.\build\desktop\package-windows.ps1
 ```
 
----
+The script compiles the GUI launcher, packages a per-user installer and portable ZIP and runs the binary tests. Installation, Start menu and uninstallation checks run on a disposable GitHub-hosted Windows runner. See [signing](docs/release-signing.md) to sign the inner programs and uninstaller before signing Setup.
 
-## Versioning and releases
+## Source release
 
-Tag a commit `vX.Y.Z` and push — the GitHub Actions workflow builds binaries for all five targets, attests provenance, and publishes a GitHub Release automatically.
+The release packager needs the full parent history, all four top-level submodules and the two pinned nested plugins. The latter are optional for normal builds. Use a clean committed tree on Linux with Python 3.11+ and Git.
 
-```bash
-git tag v1.2.3
-git push origin v1.2.3
+```sh
+git -C upstream/qbix-platform submodule update --init --depth 1 -- platform/plugins/Users platform/plugins/Streams
+python3 scripts/package-source.py dist/Safecloud-5.0.zip
+unzip -tq dist/Safecloud-5.0.zip
 ```
+
+It reconstructs clean repositories from the reviewed commits, verifies their Git object stores, builds relocatable submodule pointers, checks archive integrity and excludes local state. See [GitHub publication](docs/release-signing.md) for tag and workflow rules.
+
+## Existing Qbix deployments
+
+These checks target the standalone Jet and Client. The Qbix plugin entry point uses the host platform's `Q` service and lifecycle. Standalone identity enrollment, ACL checks and the encrypted Client database have their own trust boundaries. Validate integration and upgrades in the host application before relying on its login, user mapping or plugin hooks. The presence of bundled Qbix source alone does not validate that configuration.

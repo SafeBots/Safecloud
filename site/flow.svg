@@ -1,0 +1,44 @@
+<svg viewBox="0 0 780 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:780px">
+        <defs>
+          <marker id="a4" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#3B82F6"/>
+          </marker>
+        </defs>
+        <!-- Stage boxes -->
+        <rect x="10"  y="35" width="110" height="50" rx="8" fill="#26262c" stroke="#3B82F6" stroke-width="1.5"/>
+        <text x="65"  y="57" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">File</text>
+        <text x="65"  y="72" text-anchor="middle" fill="#9090a0" font-size="10" font-family="system-ui">plaintext</text>
+
+        <rect x="145" y="35" width="110" height="50" rx="8" fill="#26262c" stroke="#3B82F6" stroke-width="1.5"/>
+        <text x="200" y="57" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">Chunkify</text>
+        <text x="200" y="72" text-anchor="middle" fill="#9090a0" font-size="10" font-family="system-ui">N-ary Merkle</text>
+
+        <rect x="280" y="35" width="110" height="50" rx="8" fill="#26262c" stroke="#3B82F6" stroke-width="1.5"/>
+        <text x="335" y="57" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">Encrypt</text>
+        <text x="335" y="72" text-anchor="middle" fill="#9090a0" font-size="10" font-family="system-ui">AES-256-GCM</text>
+
+        <rect x="415" y="35" width="110" height="50" rx="8" fill="#26262c" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="470" y="57" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">Jet</text>
+        <text x="470" y="72" text-anchor="middle" fill="#9090a0" font-size="10" font-family="system-ui">verify + route</text>
+
+        <rect x="550" y="35" width="110" height="50" rx="8" fill="#26262c" stroke="#4CAF50" stroke-width="1.5"/>
+        <text x="605" y="57" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" font-family="system-ui">Drop ×N</text>
+        <text x="605" y="72" text-anchor="middle" fill="#9090a0" font-size="10" font-family="system-ui">IndexedDB store</text>
+
+        <rect x="685" y="35" width="85" height="50" rx="8" fill="#16161a" stroke="#E8A020" stroke-width="1.5"/>
+        <text x="727" y="57" text-anchor="middle" fill="#E8A020" font-size="10" font-weight="700" font-family="system-ui">On-chain</text>
+        <text x="727" y="72" text-anchor="middle" fill="#E8A020" font-size="10" font-family="system-ui">settlement</text>
+
+        <line x1="121" y1="60" x2="143" y2="60" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#a4)"/>
+        <line x1="256" y1="60" x2="278" y2="60" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#a4)"/>
+        <line x1="391" y1="60" x2="413" y2="60" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#a4)"/>
+        <line x1="526" y1="60" x2="548" y2="60" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#a4)"/>
+        <line x1="661" y1="60" x2="683" y2="60" stroke="#4CAF50" stroke-width="1.5" marker-end="url(#a4)"/>
+
+        <text x="65"  y="103" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">Cloud</text>
+        <text x="200" y="103" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">Cloud</text>
+        <text x="335" y="103" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">Cloud (local)</text>
+        <text x="470" y="103" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">Jet server</text>
+        <text x="605" y="103" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">Drop browser</text>
+        <text x="727" y="103" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">EVM contract</text>
+      </svg>

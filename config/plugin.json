@@ -12,7 +12,9 @@
             }
         },
         "handlersBeforeEvent": {
-            "Q/responseExtras": ["Safecloud/before/Q_responseExtras"]
+            "Q/responseExtras": [
+                "Safecloud/before/Q_responseExtras"
+            ]
         },
         "javascript": {
             "Safecloud": {
@@ -57,7 +59,9 @@
             "address": null
         },
         "cors": {
-            "allowedOrigins": ["*"]
+            "allowedOrigins": [
+                "*"
+            ]
         },
         "admin": {
             "sessionDurationHours": 8
@@ -67,6 +71,17 @@
         },
         "wallet": {
             "privateKey": null
+        },
+        "secureStreams": {
+            "enabled": false,
+            "allowAnonymousRead": false
+        },
+        "jetRegistration": {},
+        "jetDirectory": {
+            "enabled": false
+        },
+        "networkStats": {
+            "enabled": false
         },
         "swarm": {
             "enabled": false,
@@ -131,6 +146,13 @@
                 "rclonePath": "rclone",
                 "timeout": 30000
             }
+        },
+        "ui": {
+            "mode": "jet"
+        },
+        "apps": {
+            "enabled": false,
+            "allowedApps": {}
         }
     }
 }

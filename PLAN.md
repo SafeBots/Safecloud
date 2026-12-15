@@ -1,3 +1,5 @@
+> **Historical design**. The current [Safecloud 5 roadmap](Safecloud-5.0-roadmap.md) and [verification report](VERIFICATION.md) supersede this 4.x plan.
+
 # Safecloud 4.1 Implementation Plan
 
 ## What 4.0 adds (vs 3.8)

@@ -288,81 +288,78 @@ var emptyDecap = false;
 try { CryptoAgility.hybridDecapsulate([], []); } catch (e) { emptyDecap = true; }
 check('hybridDecapsulate rejects empty encapsulations', emptyDecap);
 
-// ─── PQ schemes (skip if @noble/post-quantum not installed) ─────────────────
+// The PQ dependency is locked in this repository. A missing export or a
+// failed operation must fail this suite, including the hybrid test.
+var mlDsa65 = require('@noble/post-quantum/ml-dsa.js').ml_dsa65;
+var mlKem768 = require('@noble/post-quantum/ml-kem.js').ml_kem768;
+var slhDsa = require('@noble/post-quantum/slh-dsa.js').slh_dsa_sha2_256f;
 
-section('PQ schemes (optional — skipped if @noble/post-quantum not installed)');
+// ML-DSA-65
+section('ML-DSA-65 sign/verify');
+var mlKp = CryptoAgility.generateKeyPair('ml-dsa-65');
+check('ml-dsa-65 publicKey size', mlKp.publicKey.length === 1952);
+check('ml-dsa-65 privateKey size', mlKp.privateKey.length === 4032);
 
-var pqAvailable = false;
-try {
-    require('@noble/post-quantum/ml-dsa');
-    pqAvailable = true;
-} catch (e) {
-    console.log('  (skipping PQ tests — @noble/post-quantum not installed)');
+var mlSig = CryptoAgility.sign(testData, mlKp.privateKey, 'ml-dsa-65');
+check('ml-dsa-65 signature produced', Buffer.isBuffer(mlSig.signature));
+check('ml-dsa-65 verify valid', CryptoAgility.verify(testData, mlSig.signature, mlKp.publicKey, 'ml-dsa-65'));
+check('ml-dsa-65 verify rejects tampered', !CryptoAgility.verify(tampered, mlSig.signature, mlKp.publicKey, 'ml-dsa-65'));
+
+// Hybrid with Ed25519 + ML-DSA-65
+section('Hybrid Ed25519 + ML-DSA-65');
+var hybridSigs = CryptoAgility.hybridSign(testData, [
+    { privateKey: ed1.privateKey, scheme: 'ed25519' },
+    { privateKey: mlKp.privateKey, scheme: 'ml-dsa-65' }
+]);
+check('hybrid produces two signatures', hybridSigs.signatures.length === 2);
+
+// Verify with only ML-DSA key (ed25519 key doesn't match)
+var mlOnly = CryptoAgility.hybridVerify(testData, hybridSigs.signatures, [
+    { publicKey: ed3.publicKey, scheme: 'ed25519' },   // wrong ed25519 key
+    { publicKey: mlKp.publicKey, scheme: 'ml-dsa-65' } // correct ml-dsa key
+]);
+check('hybridVerify accepts if only ml-dsa-65 valid', mlOnly);
+
+section('ML-KEM-768 encapsulate/decapsulate');
+var kemKp = CryptoAgility.generateKeyPair('ml-kem-768');
+check('ml-kem-768 publicKey size', kemKp.publicKey.length === 1184);
+
+var kemEnc = CryptoAgility.encapsulate(kemKp.publicKey, 'ml-kem-768');
+check('ml-kem-768 encapsulate returns sharedSecret', Buffer.isBuffer(kemEnc.sharedSecret));
+check('ml-kem-768 encapsulate returns ciphertext', Buffer.isBuffer(kemEnc.ciphertext));
+
+var kemDec = CryptoAgility.decapsulate(kemEnc.ciphertext, kemKp.privateKey, 'ml-kem-768');
+check('ml-kem-768 decapsulate matches', kemDec.equals(kemEnc.sharedSecret));
+
+check('ML-KEM-768 SDK decapsulates Safecloud ciphertext',
+    kemEnc.sharedSecret.equals(mlKem768.decapsulate(kemEnc.ciphertext, kemKp.privateKey)));
+var external = mlKem768.encapsulate(kemKp.publicKey);
+check('Safecloud decapsulates ML-KEM-768 SDK ciphertext',
+    CryptoAgility.decapsulate(external.cipherText, kemKp.privateKey, 'ml-kem-768').equals(external.sharedSecret));
+check('ML-KEM-768 sizes match registry',
+    kemKp.privateKey.length === CryptoAgility.SCHEMES['ml-kem-768'].privKeySize &&
+    kemEnc.ciphertext.length === CryptoAgility.SCHEMES['ml-kem-768'].ctSize);
+
+section('Signature interoperability with the pinned FIPS 204 and 205 interfaces');
+function testSignature(scheme, implementation, keys, result) {
+    var info = CryptoAgility.getSchemeInfo(scheme);
+    check(scheme + ' keys match registry',
+        keys.publicKey.length === info.pubKeySize && keys.privateKey.length === info.privKeySize);
+    check(scheme + ' signature matches registry', result.signature.length === info.sigSize);
+    check(scheme + ' pinned implementation verifies Safecloud signature',
+        implementation.verify(result.signature, testData, keys.publicKey));
+    var sig = implementation.sign(testData, keys.privateKey);
+    check(scheme + ' Safecloud verifies standard signature',
+        CryptoAgility.verify(testData, sig, keys.publicKey, scheme));
+    check(scheme + ' rejects changed message',
+        !CryptoAgility.verify(tampered, sig, keys.publicKey, scheme));
+    check(scheme + ' rejects truncated signature',
+        !CryptoAgility.verify(testData, sig.subarray(1), keys.publicKey, scheme));
 }
-
-if (pqAvailable) {
-    // ML-DSA-65
-    section('ML-DSA-65 sign/verify');
-    var mlKp = CryptoAgility.generateKeyPair('ml-dsa-65');
-    check('ml-dsa-65 publicKey size', mlKp.publicKey.length === 1952);
-    check('ml-dsa-65 privateKey size', mlKp.privateKey.length === 4032);
-
-    var mlSig = CryptoAgility.sign(testData, mlKp.privateKey, 'ml-dsa-65');
-    check('ml-dsa-65 signature produced', Buffer.isBuffer(mlSig.signature));
-    check('ml-dsa-65 verify valid', CryptoAgility.verify(testData, mlSig.signature, mlKp.publicKey, 'ml-dsa-65'));
-    check('ml-dsa-65 verify rejects tampered', !CryptoAgility.verify(tampered, mlSig.signature, mlKp.publicKey, 'ml-dsa-65'));
-
-    // Hybrid with Ed25519 + ML-DSA-65
-    section('Hybrid Ed25519 + ML-DSA-65');
-    var hybridSigs = CryptoAgility.hybridSign(testData, [
-        { privateKey: ed1.privateKey, scheme: 'ed25519' },
-        { privateKey: mlKp.privateKey, scheme: 'ml-dsa-65' }
-    ]);
-    check('hybrid produces two signatures', hybridSigs.signatures.length === 2);
-
-    // Verify with only ML-DSA key (ed25519 key doesn't match)
-    var mlOnly = CryptoAgility.hybridVerify(testData, hybridSigs.signatures, [
-        { publicKey: ed3.publicKey, scheme: 'ed25519' },   // wrong ed25519 key
-        { publicKey: mlKp.publicKey, scheme: 'ml-dsa-65' } // correct ml-dsa key
-    ]);
-    check('hybridVerify accepts if only ml-dsa-65 valid', mlOnly);
-
-    // ML-KEM-768
-    try {
-        require('@noble/post-quantum/ml-kem');
-        section('ML-KEM-768 encapsulate/decapsulate');
-        var kemKp = CryptoAgility.generateKeyPair('ml-kem-768');
-        check('ml-kem-768 publicKey size', kemKp.publicKey.length === 1184);
-
-        var kemEnc = CryptoAgility.encapsulate(kemKp.publicKey, 'ml-kem-768');
-        check('ml-kem-768 encapsulate returns sharedSecret', Buffer.isBuffer(kemEnc.sharedSecret));
-        check('ml-kem-768 encapsulate returns ciphertext', Buffer.isBuffer(kemEnc.ciphertext));
-
-        var kemDec = CryptoAgility.decapsulate(kemEnc.ciphertext, kemKp.privateKey, 'ml-kem-768');
-        check('ml-kem-768 decapsulate matches', kemDec.equals(kemEnc.sharedSecret));
-    } catch (e) {
-        console.log('  (skipping ML-KEM-768 — not available: ' + e.message + ')');
-    }
-} else {
-    // Verify graceful errors for PQ schemes when library not installed
-    var mlDsaError = false;
-    try { CryptoAgility.generateKeyPair('ml-dsa-65'); } catch (e) {
-        mlDsaError = e.message.indexOf('not available') !== -1;
-    }
-    check('ml-dsa-65 throws descriptive error when lib missing', mlDsaError);
-
-    var mlKemError = false;
-    try { CryptoAgility.generateKeyPair('ml-kem-768'); } catch (e) {
-        mlKemError = e.message.indexOf('not available') !== -1;
-    }
-    check('ml-kem-768 throws descriptive error when lib missing', mlKemError);
-
-    var sphincsError = false;
-    try { CryptoAgility.generateKeyPair('sphincs-sha2-256f'); } catch (e) {
-        sphincsError = e.message.indexOf('not available') !== -1;
-    }
-    check('sphincs throws descriptive error when lib missing', sphincsError);
-}
+testSignature('ml-dsa-65', mlDsa65, mlKp, mlSig);
+var hashScheme = 'sphincs-sha2-256f';
+var hashKp = CryptoAgility.generateKeyPair(hashScheme);
+testSignature(hashScheme, slhDsa, hashKp, CryptoAgility.sign(testData, hashKp.privateKey, hashScheme));
 
 // ─── Summary ────────────────────────────────────────────────────────────────
 

@@ -1,0 +1,6 @@
+/**
+ * @safescript 2.1
+ * @env jet
+ * @needs publicStore: PublicStore
+ */
+return { count: publicStore.get("count") || 0 };

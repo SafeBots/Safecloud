@@ -1,0 +1,6 @@
+/**
+ * @safescript 2.1
+ * @needs state: State
+ * @needs context: Context
+ */
+return state.held === 1 && context.actor === "activity:wallet";

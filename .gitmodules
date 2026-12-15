@@ -1,0 +1,14 @@
+[submodule "upstream/intercloud"]
+	path = upstream/intercloud
+	url = https://github.com/Intercoin/Intercloud.git
+	# npm ci creates an untracked node_modules tree in this submodule.
+	ignore = untracked
+[submodule "upstream/safescript"]
+	path = upstream/safescript
+	url = https://github.com/SafeScript/safescript.git
+[submodule "upstream/qbix-platform"]
+	path = upstream/qbix-platform
+	url = https://github.com/Qbix/Platform.git
+[submodule "upstream/safescript-php"]
+	path = upstream/safescript-php
+	url = https://github.com/SafeScript/safescript-php.git

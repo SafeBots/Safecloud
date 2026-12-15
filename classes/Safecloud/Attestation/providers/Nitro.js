@@ -53,10 +53,20 @@ function verify(doc, trustedRoot, opts) {
     if (!leafDER) throw new Error('nitro: attestation payload missing "certificate"');
 
     // 2. Build chain: leaf first, then intermediates, root last.
+    if (!Array.isArray(cabundle) || cabundle.length>8 || !cabundle.every(Buffer.isBuffer)) throw Error('nitro: bad cabundle');
+    // NSM returns root-first issuers. The certificate verifier walks from
+    // leaf toward an independently pinned root.
+    if (cabundle.length && cabundle[0].equals(trustedRoot)) cabundle=cabundle.slice().reverse();
     var chain = [leafDER].concat(cabundle);
+    if (opts.strict && (cabundle.length<1 || !cabundle.at(-1).equals(trustedRoot) ||
+        parsed.protectedHeaders[1]!==-35 || parsed.signature.length!==96 ||
+        payload.digest!=='SHA384' || !Number.isSafeInteger(payload.timestamp)))
+        throw Error('nitro: unsupported attestation profile');
 
     // 3. Verify cert chain against the trusted Nitro root.
-    var leafKey = certchain.verifyCertChain(chain, trustedRoot);
+    var leafKey = certchain.verifyCertChain(chain, trustedRoot, {strict:opts.strict===true});
+    if (opts.strict && leafKey.asymmetricKeyDetails?.namedCurve!=='secp384r1')
+        throw Error('nitro: expected P-384 signing identity');
 
     // 4. Verify COSE_Sign1 signature using the leaf's public key.
     cose.verifyCOSESign1(doc, leafKey);
@@ -86,6 +96,7 @@ function verify(doc, trustedRoot, opts) {
 
     return {
         provider:   'nitro',
+        publicKey: payload.public_key || null,
         moduleId,
         timestamp:  payload['timestamp'],
         pcrs,

@@ -1,148 +1,44 @@
-# Safecloud
+# Safecloud 5 documentation
 
-Decentralized, encrypted, pay-per-chunk streaming and storage. Creators keep
-90%. Infrastructure can't read what it serves. Viewers are private by default.
+Start with [desktop installation](desktop.md), [the build guide](../BUILDING.md) or [a runnable example](examples.md). For the interactive version, open `web/developers/index.html` or use the [portal on your Jet](developer-portal.md).
 
-Four roles, each turnkey:
+## Use the system
 
-| Role | What they do | Setup |
-|------|-------------|-------|
-| **Viewer** | Watches content | Click a link. Nothing to install. |
-| **Drop** | Stores & serves encrypted chunks, earns | Open a page, tap a passkey. |
-| **Jet** | Routes chunks, verifies & settles payments | `npm run jet`, fund one address. |
-| **Author** | Uploads content, sets revenue split | Upload, share the link. |
+| Goal | Guide |
+|---|---|
+| Back up files, run Tally or Pocket, control the optional Jet and Drop | [Desktop](desktop.md) |
+| Launch a browser Drop and choose a quota | [Volunteer storage](quickstart-drop.md) |
+| Operate the visitor page and approve remote administrators | [Start a Jet](quickstart-jet.md) and [Jet management](jet-portal.md) |
+| Prepare for a browser Drop's change of address | [Save or copy a Drop](drop-continuity.md) and [configure the Jet](drop-continuity-operator.md) |
+| Use passkeys on two independently reachable domains | [Encrypted account continuity](account-continuity.md) |
+| Choose public or private peer discovery and alternate addresses | [Jet swarms](jet-swarms.md) |
+| Give a publisher a license with daily playback and spending allowances | [Authors and publishers](quickstart-author.md) |
+| Request priority, upload a file and recover it by receipt | [Storage reservations](reservations.md) |
+| Start a headless Jet or Docker service | [Install and operate a Jet](install.md) |
+| Manage Jet names, HTTPS, directory signatures and cached listings | [Registration](jet-registration.md) and [network statistics](public-network.md) |
+| Integrate PHP through local MySQL or store encrypted receipts with SigV4 | [Client databases](client-databases.md) and [private S3](s3-client.md) |
+| Understand the storage engine, migration, durability and replication gates | [SafeDB v2](safedb-v2.md) |
+| Explore Git, IPFS, OCI and object storage | [Integration guide](../web/developers/integrations.html) and [interoperability tests](verification.md) |
 
-Onboarding pages (open in a browser): `web/onboard-viewer.html`,
-`web/onboard-drop.html`, `web/onboard-jet.html`. Per-role quickstarts:
-the `GetStarted/` guides (Jet, Drop, Author, Publisher). Running a live demo without a blockchain:
-`docs/demo.md`.
+## Build an application
 
----
+| Goal | Guide |
+|---|---|
+| Sign in with a passkey, send messages or edit shared Yjs text | [Browser SDK and Daybook](browser-sdk.md) |
+| Compare Qbix Streams and the Jet, or connect an editor | [Tier 1 comparison](streams-compatibility.md) and [Editors integration](editors-integration.md) |
+| Verify an author and the order of a Stream's messages | [Stream proofs](stream-proofs.md) |
+| Implement and replay a method | [SafeScript Activities](activities.md) |
+| Publish a package, admit a deployment and launch an isolated browser app | [Applications](applications.md) |
+| Journal scheduled HTTPS effects and authenticated replies | [External effects](effects.md) |
+| Select owner, operator or attested private execution | [Provider trust and the Nitro hardware gate](provider-trust.md) |
+| Price requests, settle claims or share a sponsor budget | [Compute payments](compute-payments.md) |
+| Interpret voter participation and payments | [Watcher accounting](watcher-accounting.md) |
+| Maintain an earlier Jet HTTP handler | [Compatibility guide](../SafeScript.md) and [handler billing](app-compute.md) |
 
-## Two run modes
+## Verify a release
 
-Safecloud runs in one of two modes, chosen entirely by config — no code
-change, no rebuild.
-
-### Signature-only mode (demo / pilot — no blockchain)
-
-Micropayments are cryptographic: every payment is a signed EIP-712 token,
-verified with no chain, no gas, no deployed contract. Only *settlement*
-(cashing tokens out) touches a blockchain, and settlement is fire-and-forget
-— it simply doesn't run until you configure a chain.
-
-In this mode: viewers watch, sponsors pay, Drops accumulate real signed
-watermarks, dashboards show live earnings. The only thing that doesn't happen
-is on-chain cash-out (dashboards show "—" for the claimed figure).
-
-```json
-{ "Safecloud": {
-    "requirePayment": true,
-    "sponsor": { "enabled": true, "maxWeiPerViewer": "100000" },
-    "sponsorUrl": "/Safecloud/sponsor/token"
-} }
-```
-
-That's the whole config. `npm run jet`, and everything works except
-cash-out. See `docs/demo.md` for the full runbook.
-
-### On-chain mode (production)
-
-Add the deployed contract addresses and settlement begins automatically.
-
-```json
-{ "Safecloud": {
-    "requirePayment": true,
-    "safebux":      { "address": "0x…", "perChunkWei": "500" },
-    "openclaiming": { "address": "0x…" },
-    "jet": { "settleIntervalSec": 900, "minInfraBp": 500 }
-} }
-```
-
-Deploy checklist: `docs/deploy.md`.
-
----
-
-## The three config flags that matter
-
-- **`requirePayment`** — gates *who paid*. A valid payment token (or sponsor
-  token) is required to fetch content. Uploads are never gated by this.
-- **`requireGrants`** — gates *who may see* (access control for private
-  content). Off by default: public content needs no grants even with
-  `requirePayment: true`.
-- **`sponsor.enabled`** — lets this server sign payment tokens on behalf of
-  its viewers (the web2 bridge). Viewers then watch without wallets, and are
-  invisible on-chain.
-
-These are independent. Public paid content: `requirePayment: true`,
-`requireGrants: false`. Private free content: the reverse. Both, or neither.
-
----
-
-## How the money works
-
-- **Consumption** (streaming): viewer (or their sponsor) pays. Creator keeps
-  **90%**, enforced on-chain — infrastructure literally cannot collect its
-  share without paying the creator in the same transaction. Infra ~8%,
-  protocol ~2%.
-- **Storage** (backup/archive): the owner pays to store their own data. No
-  creator royalty — 100% to infrastructure.
-
-Same hardware serves both. Chunks are encrypted and indistinguishable, so
-Jets and Drops can't cherry-pick lucrative content — they can only set a
-price.
-
-## Privacy
-
-- **Viewers**: sponsored viewing is anonymous — the sponsor is the payer,
-  and the viewer resolves only to an opaque channel number only the sponsor
-  can decode. Self-payers get per-content payment identities
-  (compartmentalization, not full anonymity — see the privacy note in
-  `GetStarted/Author.md`).
-- **Drops**: fully anonymous — passkey-derived address, outbound-only, host
-  ciphertext they can't read.
-- **Authors**: pseudonymous on-chain; identified by their content and
-  cash-out in practice.
-- **Jets**: pseudonymous wallet; a reachable domain/IP is the visible part.
-
-## Testing
-
-```bash
-npm run test:everything
-```
-- Unit + integration suites (**394 assertions**) — no chain, no browser needed
-- `npm run test:evm` — compiles `OpenClaiming.sol`, deploys to a local EVM,
-  and settles real signed tokens including partial micropayment accumulation,
-  expired/insufficient-balance rejection, and nonce-collision recovery
-  (**31 assertions**), proving the plugin's EIP-712 format is byte-identical
-  to the deployed contract's
-
-A headless-browser E2E suite (`qbix-e2e-tests.zip`) runs separately against
-real Chromium with Playwright:
-
-- Real Qbix crypto modules (`internalKeypair`, `sign`, `verify`, `OpenClaim`)
-  executing in the browser, cross-verified against Node
-- The real `sw.js` Service Worker decrypting encrypted segments
-- Encrypted multi-track video playback with live track switching
-  (320×240 → 640×480) through MediaSource
-- Socket.io Jet↔Drop chunk transfer (Jet only ever holds ciphertext)
-- WebRTC peer-to-peer streaming through the SW decrypt path → MSE → real
-  playback
-- IndexedDB schema validation (all 5 stores, indexes, token dedup, redeemed
-  lifecycle)
-
-Run with `./run-all.sh` in the E2E directory (requires Playwright, ffmpeg,
-openssl).
-
-## Status
-
-All roles turnkey. Signature-only mode runs today with zero blockchain.
-On-chain mode needs two contracts deployed (`contracts/OpenClaiming.sol`,
-`contracts/Safebux.sol`) and their addresses in config.
-
-The Jet is 100% Node.js — no PHP in the runtime path. The PHP crypto files
-(`EVM.php`, `EIP712.php`) exist for the broader Qbix platform's server-side
-verification; a Jet-only deployment doesn't need them.
-
-Deployment sequence with verification gates: `NEXT-STEPS.md`.
-Contract deploy details: `docs/deploy.md`.
+- The [roadmap](../Safecloud-5.0-roadmap.md) maps all 32 gates to implementations and tests.
+- The [verification guide](verification.md) gives prerequisites and commands. The report (`../verification/5.0-update/report.md` in the full archive) states the measured results and environments. Check the [remaining gates](../TODO.md) before public operation.
+- [Sign the desktop packages](signing-guide.md) includes the full release-owner checklist, with Apple Developer ID, SSL.com and Linux commands.
+- [Build, publish and sign](release-signing.md) describes GitHub Actions, Developer ID and notarization, Windows Authenticode and Linux OpenPGP.
+- The [implementation notes](implementation/) and [earlier reference](../REFERENCE.md) give historical design context. The current guides above define the tested deployment profiles.

@@ -1,0 +1,24 @@
+{
+  "name": "pocket",
+  "types": {
+    "book": {
+      "initial": {
+        "title": "My notebook"
+      },
+      "methods": {
+        "rename": {
+          "WHEN": "pass.safe",
+          "VALIDATE": "validate.safe",
+          "PROPOSE": "rename.safe",
+          "REQUIRE": "pass.safe",
+          "EMIT": "empty.safe"
+        }
+      }
+    }
+  },
+  "assets": {
+    "index.html": "index.html",
+    "pocket.css": "pocket.css",
+    "pocket.js": "pocket.js"
+  }
+}

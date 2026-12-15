@@ -2,10 +2,10 @@
 /**
  * PriorityContract — storage priority auctions for Safecloud Jets.
  *
- * Orgs bid for priority storage slots on Jets using a pseudonymous
- * priorityId that is unlinkable to their public identity. Drops present
- * a priority proof when registering CID ranges, and the Jet protects
- * prioritized CIDs from eviction.
+ * Two policies live here. The browser Drop data path uses allocateFair
+ * with signed storage requests, operator grants and per-Drop byte limits
+ * in Reservations.js. The older in-memory auction below models a separate
+ * bid policy. Winning a simulated bid does not authorize an upload.
  *
  * Priority ID derivation (client-side):
  *   priorityId = SHA-256(orgMasterSecret ∥ "storage-priority" ∥ networkId)
@@ -20,20 +20,6 @@
  *   2. REVEAL — after the auction window, org reveals { priorityId, amount, nonce }
  *   3. ACCEPT — Jet accepts bids up to its capacity, highest first
  *   4. CONTRACT — winning bids become active contracts with start/end times
- *
- * Capacity reservation model:
- *   Reservations are guarantees, not partitions. All data — priority or not —
- *   shares the same physical storage on every drop. Non-priority data may
- *   temporarily occupy space that is reserved by a contract. When a prioritized
- *   org stores data and a drop is full, the Jet evicts non-priority data to
- *   make room. The reservation guarantees that the org's data can always grow
- *   up to capacityGB across the Jet's drops, because lower-priority data will
- *   be evicted before higher-priority data.
- *
- *   Eviction order (most evictable first):
- *     1. Non-priority data (global pool — first to go when space is needed)
- *     2. Data from expired contracts (reservation lapsed, no longer protected)
- *     3. Data from lowest-bid active contracts (least valuable reservations)
  *
  * Config:
  *   Safecloud.priority.auctionWindowMs   — sealed-bid window (default: 3600000 = 1 hour)
@@ -170,6 +156,9 @@ PriorityContract.submitSealedBid = function (bid) {
     if (!bid || !bid.hash || !bid.capacityGB || !bid.durationDays) {
         return { ok: false, error: 'Missing required fields: hash, capacityGB, durationDays' };
     }
+    if (!Number.isFinite(bid.capacityGB) || bid.capacityGB <= 0) {
+        return { ok: false, error: 'Invalid storage demand' };
+    }
     if (_config.durations.indexOf(bid.durationDays) === -1) {
         return { ok: false, error: 'Invalid duration. Allowed: ' + _config.durations.join(', ') };
     }
@@ -215,7 +204,7 @@ PriorityContract.revealBid = function (reveal) {
         return { ok: false, error: 'Hash mismatch — bid preimage does not match sealed hash' };
     }
     // Check minimum bid
-    if (Number(reveal.amountWei) < _config.minBidPerDayGBWei) {
+    if (!Number.isSafeInteger(Number(reveal.amountWei)) || Number(reveal.amountWei) < _config.minBidPerDayGBWei) {
         return { ok: false, error: 'Bid below minimum: ' + _config.minBidPerDayGBWei + ' wei/day/GB' };
     }
     sealed.revealed   = true;
@@ -235,7 +224,8 @@ PriorityContract.revealBid = function (reveal) {
  */
 PriorityContract.runAuction = function (options) {
     options = options || {};
-    var availableGB = options.availableGB || Infinity;
+    var availableGB = options.availableGB === undefined ? Infinity : options.availableGB;
+    if (typeof availableGB !== 'number' || !(availableGB>=0)) throw Error('Invalid priority capacity');
 
     // Collect all revealed, unprocessed bids
     var revealed = [];
@@ -245,7 +235,9 @@ PriorityContract.runAuction = function (options) {
     });
 
     // Sort by amount descending (highest bidder wins)
-    revealed.sort(function (a, b) { return b.amountWei - a.amountWei; });
+    revealed.sort(function (a, b) {
+        return b.amountWei - a.amountWei || (a.priorityId < b.priorityId ? -1 : a.priorityId > b.priorityId ? 1 : 0);
+    });
 
     var accepted = [];
     var rejected = [];
@@ -724,6 +716,31 @@ function _serializeByPriority() {
     });
     return out;
 }
+
+// Integer max-min allocation for operator-approved capacity. Fill small
+// requests first, divide the balance among the remaining distinct holders
+// and assign indivisible leftover bytes by stable public-key order.
+PriorityContract.allocateFair = function (offers,available) {
+    if (!Array.isArray(offers) || !Number.isSafeInteger(available) || available<0) throw Error('Invalid storage pool');
+    const result=new Map();
+    const order=offers.map(({id,bytes})=>{
+        if (typeof id!=='string' || !id || result.has(id) || !Number.isSafeInteger(bytes) || bytes<0)
+            throw Error('Invalid or duplicate reservation holder');
+        result.set(id,0);
+        return {id,bytes};
+    }).sort((a,b)=>a.bytes-b.bytes || (a.id<b.id?-1:1));
+    for (let i=0;i<order.length;i++) {
+        const x=order[i], count=order.length-i;
+        const share=Math.floor(available/count);
+        if (x.bytes<=share) {result.set(x.id,x.bytes);available-=x.bytes;continue;}
+        const extra=available-share*count;
+        order.slice(i).sort((a,b)=>a.id<b.id?-1:1).forEach((item,index)=>{
+            result.set(item.id,share+(index<extra?1:0));
+        });
+        break;
+    }
+    return result;
+};
 
 // ── Exports ──────────────────────────────────────────────────────────────────
 

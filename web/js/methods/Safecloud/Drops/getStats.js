@@ -16,7 +16,10 @@
  *   storedChunks  {Number}  total chunks written
  *   storedBytes   {Number}  usedBytes (current storage footprint)
  *   storedMB      {Number}  usedBytes / 1048576
- *   safebuxEarned {Number}  estimated SBUX at 0.02 per MB served
+ *   writtenBytes {Number}   session writes, including the initialization vector and tag
+ *   safebuxEarned {Number}  legacy estimate at the Jet rate for every MiB served
+ *   estimatedSafebux {Number} session estimate for matching token-bearing reads only
+ * Both Safebux fields are estimates. Neither is evidence of payment.
  *   dropId        {String|null}
  *   evmAddress    {String|null}
  *   prollyRoot    {String|null}
@@ -34,8 +37,12 @@ Q.exports(function (Q, _) {
             servedChunks:  s.servedChunks  || 0,
             storedChunks:  s.storedChunks  || 0,
             storedBytes:   storedBytes,
+            protectedBytes:s.protectedBytes || 0,
+            evictedChunks: s.evictedChunks || 0,
             storedMB:      storedBytes / 1048576,
+            writtenBytes:  s.writtenBytes || 0,
             safebuxEarned: s.safebuxEarned || 0,
+            estimatedSafebux: s.estimatedSafebux || 0,
             dropId:        s.dropId        || null,
             evmAddress:    s.evmAddress    || null,
             prollyRoot:    s.prollyRoot    || null,

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Choose the public group or use your own discovery servers and approved peers. A website address and group membership are separate decisions.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/swarms.html">
+<title>Connect independent Jets · Safecloud 5 Developers</title>
+<meta property="og:title" content="Connect independent Jets · Safecloud 5 Developers">
+<meta property="og:description" content="Choose the public group or use your own discovery servers and approved peers. A website address and group membership are separate decisions.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/swarms.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Connect independent Jets · Safecloud 5 Developers">
+<meta name="twitter:description" content="Choose the public group or use your own discovery servers and approved peers. A website address and group membership are separate decisions.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html">SafeScript</a><a href="intercloud.html">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html">Domains &amp; passkeys</a><a href="swarms.html" aria-current="page">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Run Safecloud</div><h1>Connect independent Jets</h1><span class="pill good"><i></i>Controlled network</span><p>Choose the public group or use your own discovery servers and approved peers. A website address and group membership are separate decisions.</p></div>
+
+<figure class="flow"><figcaption>Where a write goes</figcaption><div class="steps"><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg></span><strong>Client</strong><small>Encrypts each piece</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a5 5 0 1 1 0-10A6.5 6.5 0 0 1 19 10a4 4 0 1 1-1 8Z"/></svg></span><strong>Jet</strong><small>Routes by address</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></svg></span><strong>Drop</strong><small>Stores ciphertext</small></div></div></figure>
+<h2 id="public"><a href="#public">Use the shared public group</a></h2>
+<p>The public directory and reports use <code>safecloud-public-v1</code>. The optional storage topic uses <code>safecloud:jet:v1</code>. A new server stays on loopback with peering disabled. Public Jets can opt into peer discovery, managed naming and aggregate reporting independently.</p>
+<p>Public HTTPS entry points are planned at <code>jet1.safecloud.network</code> through <code>jet4.safecloud.network</code>. The separate marketing website is <code>safecloud.tech</code>. A website outage leaves independently reachable Jets available. DNS, TLS, discovery and the actual storage servers still need to work.</p>
+<h2 id="private"><a href="#private">Run a private group</a></h2>
+<p>Run discovery on a LAN or VPN address you control. This UDP process uses only the bootstrap addresses you provide. Run the key command in each Jet's own data directory. Compare and exchange the printed public keys over an authenticated channel. Keep each seed private.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Discovery host</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Discovery host"><code>safecloud-jet --swarm-bootstrap 10.20.0.10:49737</code></pre></div>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Each Jet</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Each Jet"><code>safecloud-jet --swarm-key</code></pre></div>
+<p>Merge the following into <code>local/app.json</code>. Replace the address with your discovery host and the placeholder with the other Jet’s 64-character public key. Configure the other Jet with your key and the same group ID. Keep both HTTPS listeners private.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>local/app.json</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="local/app.json"><code>{
+  &quot;Safecloud&quot;: {
+    &quot;network&quot;: {
+      &quot;mode&quot;: &quot;private&quot;
+    },
+    &quot;swarm&quot;: {
+      &quot;enabled&quot;: true,
+      &quot;privateMesh&quot;: true,
+      &quot;networkId&quot;: &quot;private:film-cooperative&quot;,
+      &quot;bootstrap&quot;: [
+        {
+          &quot;host&quot;: &quot;10.20.0.10&quot;,
+          &quot;port&quot;: 49737
+        }
+      ],
+      &quot;trustedPeers&quot;: [
+        &quot;OTHER_JET_PUBLIC_KEY&quot;
+      ],
+      &quot;shareCiphertext&quot;: true
+    },
+    &quot;requirePayment&quot;: false,
+    &quot;requireGrants&quot;: false
+  }
+}</code></pre></div>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>safecloud-jet --port 8090 --manage</code></pre></div>
+<p>Verify the group and connected count in the operator dashboard. No default public seeds, directory entries or public status reports are used in this mode. A private Jet without an explicit group stays standalone.</p>
+<h2 id="clients"><a href="#clients">Choose the Client’s fallback addresses</a></h2>
+<p>Stop the Client. Place this file in its data directory with the real Jet origins and restart it. The Network tab checks those addresses in order. The first reachable server is offered to the user. Verify the origin with the operator.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>private-network.json</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="private-network.json"><code>{
+  &quot;networkId&quot;: &quot;private:film-cooperative&quot;,
+  &quot;jets&quot;: [
+    &quot;https://screen.example.org&quot;,
+    &quot;https://studio.example.net&quot;
+  ]
+}</code></pre></div>
+<h2 id="pieces"><a href="#pieces">Read through a second Jet</a></h2>
+<p>A Jet stores its own root index. An uploaded free encrypted piece can be offered to peers only with explicit sharing enabled. The reader must allow peer lookup and supply its raw CID. Peer requests stop after one hop. The serving Jet checks the group and the piece address. The browser verifies and decrypts the result. This profile excludes private database records, streams, grants and paid transfers.</p>
+<aside class="notice "><strong>Availability</strong><p>A peer read still depends on a live source and a connected Drop. Keep an independent backup. A second web address also needs independent DNS and a valid certificate.</p></aside>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>node tests/roadmap/private-swarm.cjs</code></pre></div>
+<span class="path">Private bootstrap, peer limits and outage behavior <code>docs/jet-swarms.md</code></span>
+
+<a class="next" href="authors.html"><span>Next guide</span><strong>Author licenses <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

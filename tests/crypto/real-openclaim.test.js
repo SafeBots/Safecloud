@@ -3,13 +3,13 @@
 const nodeCrypto = require('crypto');
 const path = require('path');
 const Module = require('module');
-const { p256 } = require('@noble/curves/p256');
-const { secp256k1 } = require('@noble/curves/secp256k1');
-const { sha256 } = require('@noble/hashes/sha256');
-const { keccak_256 } = require('@noble/hashes/sha3');
+const { p256 } = require('@noble/curves/nist.js');
+const { secp256k1 } = require('@noble/curves/secp256k1.js');
+const { sha256 } = require('@noble/hashes/sha2.js');
+const { keccak_256 } = require('@noble/hashes/sha3.js');
 
 // Point at the server OpenClaim.js; override with OPENCLAIM_SRC env var.
-const SRC = process.env.OPENCLAIM_SRC || require('path').resolve(__dirname, '../../../Q/Crypto/OpenClaim.js');
+const SRC = process.env.OPENCLAIM_SRC || require('path').resolve(__dirname, '../../classes/Q/Crypto/OpenClaim.js');
 
 // ---- RFC 8785 canonicalize (ported from Data/canonicalize.js) ----
 function canonicalize(object){
@@ -50,7 +50,7 @@ Q.Crypto.internalKeypair = function({secret, format}){
       resolve({format:'es256',curve:'p256',hashAlg:'sha256',privateKey:sk,publicKey:p256.getPublicKey(sk,false)});
     } else {
       const material=Buffer.concat([Buffer.from('q.crypto.k256.private-key'),Buffer.from(secret)]);
-      let k=0n; for(const b of keccak_256(material)) k=(k<<8n)|BigInt(b); k%=secp256k1.CURVE.n;
+      let k=0n; for(const b of keccak_256(material)) k=(k<<8n)|BigInt(b); k%=secp256k1.Point.Fn.ORDER;
       const sk=Uint8Array.from(Buffer.from(k.toString(16).padStart(64,'0'),'hex'));
       const pub=secp256k1.getPublicKey(sk,false);
       const address='0x'+Buffer.from(keccak_256(pub.slice(1)).slice(-20)).toString('hex');
@@ -114,7 +114,7 @@ const check=(n,c)=>{c?(pass++,console.log('  \u2713 '+n)):(fail++,console.log(' 
   const withKey = Object.assign({}, bClaim, { key:[signerKey], sig:[] });
   const bCanon = OC.canonicalize(withKey);
   const bDigest = sha256(Buffer.from(bCanon,'utf8'));
-  const bSig = p256.sign(bDigest, kp.privateKey).normalizeS();
+  const bSig = p256.Signature.fromBytes(p256.sign(bDigest, kp.privateKey, {prehash:false,lowS:true}));
   const bRaw = new Uint8Array(64);
   bRaw.set(Buffer.from(bSig.r.toString(16).padStart(64,'0'),'hex'),0);
   bRaw.set(Buffer.from(bSig.s.toString(16).padStart(64,'0'),'hex'),32);

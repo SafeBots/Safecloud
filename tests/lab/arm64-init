@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+export PATH=/usr/bin:/bin HOME=/home/guest NODE_NO_WARNINGS=1
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /dev/shm /dev/pts
+mount -t tmpfs tmpfs /dev/shm
+mount -t devpts devpts /dev/pts
+chmod 1777 /tmp
+ip link set lo up
+hostname safecloud-arm
+echo "Testing on $(uname -m) $(uname -r)"
+cd /home/guest
+chown -R 1000:1000 /home/guest
+if /usr/bin/setpriv --reuid=1000 --regid=1000 --clear-groups --no-new-privs node test.cjs; then
+    echo SC_ARM64_PASS
+else
+    echo SC_ARM64_FAIL
+fi
+poweroff -f

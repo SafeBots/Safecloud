@@ -370,8 +370,7 @@ async function run() {
     let browser;
 
     try {
-        const { chromium } = require('playwright');
-        browser = await chromium.launch({ headless: true });
+        browser = await require('./browser-launcher.cjs').launch();
         const ctx  = await browser.newContext();
         const page = await ctx.newPage();
 

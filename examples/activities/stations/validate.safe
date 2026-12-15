@@ -1,0 +1,8 @@
+/**
+ * @safescript 2.1
+ * @needs state: State
+ * @needs input: Input
+ */
+return input.sha256 === state.record.sha256 && input.cid === state.record.cid &&
+    input.bytes === state.record.bytes && typeof input.checkedAt === "number" &&
+    input.checkedAt > state.lastVerified;

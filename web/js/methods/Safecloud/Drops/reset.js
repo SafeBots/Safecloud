@@ -18,6 +18,7 @@ Q.exports(function (Q, _) {
             });
         }).then(function () {
             // Reset all inventory state; preserve identity state
+            _._state.protectedBytes=0;
             // Clear sessionStorage wipe-detection hint so next init() doesn't
             // false-positive as an external wipe
             try { sessionStorage.removeItem('Q.Safecloud.Drops.lastRoot'); } catch(e) {}

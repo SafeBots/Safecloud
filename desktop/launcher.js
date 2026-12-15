@@ -483,7 +483,9 @@ function _handleTrayAction(action) {
 
 // ─── CLI entry point ─────────────────────────────────────────────────────────
 
-if (require.main === module) {
+if (require.main === module && !process.argv.includes("--legacy-launcher")) {
+    require("../bin/client.js");
+} else if (require.main === module) {
     var args = process.argv.slice(2);
     var options = {};
 

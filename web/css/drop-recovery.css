@@ -1,0 +1,48 @@
+.recovery { margin-top:20px; overflow-wrap:anywhere }
+#resume { max-width:680px; margin:44px auto }
+#resume h1 { font-size:clamp(1.8rem,4vw,2.45rem) }
+#resume label { display:block; margin-top:20px }
+#resume input {
+    margin-top:9px; width:100%; min-width:0; font-size:1rem; min-height:46px;
+    color:var(--ink); background:#06182f; border:1px solid #6393c2;
+    border-radius:12px; padding:11px 13px;
+}
+#resume input::placeholder { color:#a3b9d5; opacity:1 }
+#resume input[aria-invalid=true] { border-color:var(--gold) }
+#resume .actions { margin:14px 0 19px }
+#resume .actions:empty { margin-top:0 }
+#resume button { overflow-wrap:anywhere; border-radius:15px; max-width:100% }
+.recovery h2 { font-size:1.35rem }
+.recovery h3 { font-size:1.03rem; margin-top:26px }
+.recovery p { max-width:78ch; font-size:.925rem }
+.recovery p.note { font-size:.84rem }
+.recovery .actions { gap:10px; flex-wrap:wrap }
+.recovery .address { font-weight:600; color:var(--sky); font-size:.92rem; overflow-wrap:anywhere }
+.recovery button { min-height:42px }
+#linkStatus, #rejoinResult { color:var(--mint) }
+.recovery [data-error] { color:var(--gold) !important }
+.recovery .address-row {
+    background:#05152a8f; border:1px solid var(--line); border-radius:15px;
+    padding:18px 19px; margin-top:13px; min-width:0;
+}
+.recovery .address-row .row { gap:8px 16px }
+.recovery .address-row .row>div { display:flex; flex-wrap:wrap; gap:9px }
+.recovery .address-row p { font-variant-numeric:tabular-nums; font-size:.86rem }
+.recovery iframe { width:100%; min-height:350px; border:0; background:#061329; border-radius:12px; margin-top:14px }
+.recovery-widget { padding:16px; overflow-wrap:anywhere }
+.recovery-widget main { min-height:0; max-width:700px; margin:auto }
+.recovery-widget .widget-head { display:flex; flex-wrap:wrap; gap:10px; align-items:center }
+.recovery-widget h1 { font-size:1.4rem }
+.recovery-widget p { font-size:.92rem }
+.recovery-widget button { margin:14px 8px 0 0 }
+#origin { color:var(--sky); font-size:.91rem }
+#peer { color:var(--mint) }
+.recovery [aria-pressed="true"] { color:var(--mint); border-color:var(--mint) }
+#verifiedJet { margin:0 0 16px; color:var(--mint); overflow-wrap:anywhere }
+@media(max-width:600px) {
+    .recovery .address-row { padding:15px 12px }
+    .recovery iframe { min-height:485px }
+    .recovery-widget { padding:5px }
+    .recovery-widget main { padding:15px 10px }
+    .recovery .actions>* { text-align:center; width:100% }
+}

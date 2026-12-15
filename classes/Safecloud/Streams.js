@@ -1323,41 +1323,11 @@ function listen(app, io, configStore, AdminAuth) {
             res.json({ slots: { registered: AdminAuth.isRegistered(), version: '1.0' } });
         });
 
-        // GET /Streams/admin/register-options — WebAuthn create challenge (unauthenticated)
-        adminRouter.get('/register-options', function (req, res) {
-            if (AdminAuth.isRegistered()) {
-                return res.status(409).json({ slots: { error: 'Admin passkey already registered. Use /admin/login-options.' } });
-            }
-            var origin = _getOrigin(req);
-            var rpId   = new (require('url').URL)(origin).hostname;
-            var challenge = AdminAuth.generateChallenge();
-            res.json({ slots: {
-                challenge: challenge,
-                rp:        { name: 'Safecloud Jet', id: rpId },
-                user:      { id: Buffer.from('admin').toString('base64url'), name: 'admin', displayName: 'Jet Admin' },
-                pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-                authenticatorSelection: { userVerification: 'preferred', residentKey: 'preferred' },
-                timeout: 60000
-            }});
-        });
-
-        // POST /Streams/admin/register — store passkey (unauthenticated, one-time)
-        adminRouter.post('/register', function (req, res) {
-            if (AdminAuth.isRegistered()) {
-                return res.status(409).json({ slots: { error: 'Admin passkey already registered' } });
-            }
-            var origin = _getOrigin(req);
-            var rpId   = new (require('url').URL)(origin).hostname;
-            var result = AdminAuth.verifyRegistration(req.body, origin, rpId);
-            if (!result.ok) return res.status(400).json({ slots: { error: result.error } });
-            console.log('[AdminAuth] Admin passkey registered, credId:', result.credentialId);
-            res.json({ slots: { ok: true, credentialId: result.credentialId } });
-        });
-
+        // Passkeys are enrolled only by the launcher or provisioned by the operator.
         // GET /Streams/admin/login-options — WebAuthn get challenge (unauthenticated)
         adminRouter.get('/login-options', function (req, res) {
             if (!AdminAuth.isRegistered()) {
-                return res.status(404).json({ slots: { error: 'No admin passkey registered. Visit /admin.html to register.' } });
+                return res.status(404).json({ slots: { error: 'No legacy credential. Use the launcher to manage the Jet.' } });
             }
             var challenge = AdminAuth.generateChallenge();
             res.json({ slots: { challenge: challenge, timeout: 60000 } });

@@ -11,10 +11,10 @@
  * hybridSign produces one signature per scheme, hybridVerify accepts if ANY
  * signature is valid, so old and new clients interoperate during a transition.
  *
- * PQ schemes (ML-DSA-65, ML-KEM-768, SPHINCS+) use @noble/post-quantum
- * via lazy import. If not installed, those schemes throw a descriptive error
- * rather than failing silently. Ed25519 and ECDH-P256 use Node's built-in
- * crypto module and are always available.
+ * The pinned @noble/post-quantum package provides ML-DSA-65, ML-KEM-768
+ * and SLH-DSA. Safecloud's "sphincs-sha2-256f" scheme selects the standard
+ * FIPS 205 SLH-DSA-SHA2-256f interface. Pre-standard SPHINCS+ formats are
+ * outside this profile. Ed25519 and ECDH-P256 use Node's crypto module.
  *
  * @module Safecloud/CryptoAgility
  */
@@ -30,9 +30,9 @@ var _sphincs = null;
 function _loadMlDsa() {
     if (_mlDsa) { return _mlDsa; }
     try {
-        _mlDsa = require('@noble/post-quantum/ml-dsa');
+        _mlDsa = require('@noble/post-quantum/ml-dsa.js');
     } catch (e) {
-        throw new Error('ml-dsa-65 not available (install @noble/post-quantum)');
+        throw new Error('ml-dsa-65 not available (check the locked @noble/post-quantum installation)', { cause: e });
     }
     return _mlDsa;
 }
@@ -40,9 +40,9 @@ function _loadMlDsa() {
 function _loadMlKem() {
     if (_mlKem) { return _mlKem; }
     try {
-        _mlKem = require('@noble/post-quantum/ml-kem');
+        _mlKem = require('@noble/post-quantum/ml-kem.js');
     } catch (e) {
-        throw new Error('ml-kem-768 not available (install @noble/post-quantum)');
+        throw new Error('ml-kem-768 not available (check the locked @noble/post-quantum installation)', { cause: e });
     }
     return _mlKem;
 }
@@ -50,9 +50,9 @@ function _loadMlKem() {
 function _loadSphincs() {
     if (_sphincs) { return _sphincs; }
     try {
-        _sphincs = require('@noble/post-quantum/sphincs');
+        _sphincs = require('@noble/post-quantum/slh-dsa.js');
     } catch (e) {
-        throw new Error('sphincs-sha2-256f not available (install @noble/post-quantum)');
+        throw new Error('sphincs-sha2-256f not available (check the locked @noble/post-quantum installation)', { cause: e });
     }
     return _sphincs;
 }
@@ -71,7 +71,7 @@ var SCHEMES = {
     },
     'sphincs-sha2-256f': {
         type: 'sign', family: 'hash', pqSafe: true,
-        pubKeySize: 32, privKeySize: 64, sigSize: 49856
+        pubKeySize: 64, privKeySize: 128, sigSize: 49856
     },
 
     // KEMs
@@ -150,7 +150,7 @@ CryptoAgility.generateKeyPair = function (scheme) {
 
     if (scheme === 'sphincs-sha2-256f') {
         var sphincs = _loadSphincs();
-        var sKeys = sphincs.sphincs_sha2_256f.keygen();
+        var sKeys = sphincs.slh_dsa_sha2_256f.keygen();
         return {
             publicKey: Buffer.from(sKeys.publicKey),
             privateKey: Buffer.from(sKeys.secretKey),
@@ -188,13 +188,13 @@ CryptoAgility.sign = function (data, privateKey, scheme) {
 
     if (scheme === 'ml-dsa-65') {
         var mlDsa = _loadMlDsa();
-        var mlSig = mlDsa.ml_dsa65.sign(privateKey, buf);
+        var mlSig = mlDsa.ml_dsa65.sign(buf, privateKey);
         return { signature: Buffer.from(mlSig), scheme: scheme };
     }
 
     if (scheme === 'sphincs-sha2-256f') {
         var sphincs = _loadSphincs();
-        var sSig = sphincs.sphincs_sha2_256f.sign(privateKey, buf);
+        var sSig = sphincs.slh_dsa_sha2_256f.sign(buf, privateKey);
         return { signature: Buffer.from(sSig), scheme: scheme };
     }
 
@@ -231,7 +231,7 @@ CryptoAgility.verify = function (data, signature, publicKey, scheme) {
     if (scheme === 'ml-dsa-65') {
         var mlDsa = _loadMlDsa();
         try {
-            return mlDsa.ml_dsa65.verify(publicKey, buf, signature);
+            return mlDsa.ml_dsa65.verify(signature, buf, publicKey);
         } catch (e) {
             return false;
         }
@@ -240,7 +240,7 @@ CryptoAgility.verify = function (data, signature, publicKey, scheme) {
     if (scheme === 'sphincs-sha2-256f') {
         var sphincs = _loadSphincs();
         try {
-            return sphincs.sphincs_sha2_256f.verify(publicKey, buf, signature);
+            return sphincs.slh_dsa_sha2_256f.verify(signature, buf, publicKey);
         } catch (e) {
             return false;
         }
@@ -283,7 +283,7 @@ CryptoAgility.encapsulate = function (recipientPubKey, scheme) {
         var result = mlKem.ml_kem768.encapsulate(recipientPubKey);
         return {
             sharedSecret: Buffer.from(result.sharedSecret),
-            ciphertext: Buffer.from(result.ciphertext),
+            ciphertext: Buffer.from(result.cipherText),
             scheme: scheme
         };
     }

@@ -1,359 +1,132 @@
-# Safecloud Jet — Installation Guide
+# Install and operate a Safecloud 5 Jet
 
-A Jet is the server-side component of a Safecloud deployment. It coordinates
-encrypted chunk storage, payment settlement, and peer-to-peer Drop networking.
-
-Three installation paths are available:
-
-| Path | Best for |
-|------|----------|
-| [Binary release](#binary-release) | Production servers, VPS, Raspberry Pi — zero Node.js dependency |
-| [npm / Node.js](#npm--nodejs) | Developers, Qbix plugin operators |
-| [Docker](#docker) | Containerised deployments, Kubernetes |
-
----
+For the browser-based desktop application, start with [Install the Client](desktop.md). That package includes its own optional local Jet. A **headless Jet** is a separate server process. It routes storage, serves the Jet portal and can host explicitly enabled public services. An operator who starts a Jet does not receive any Client's tenant keys.
 
 ## Binary release
 
-Standalone binaries are published for each tagged release on
-[GitHub Releases](https://github.com/Qbix/safecloud/releases).
+Use the [release workflow](../.github/workflows/release.yml) output for the operating system and processor. Downloads named `safecloud-jet-linux-x64`, `safecloud-jet-linux-arm64`, `safecloud-jet-macos-arm64`, `safecloud-jet-macos-x64` and `safecloud-jet-windows-x64.exe` contain the server. The desktop installer is a different file. Pick the release explicitly. Beta downloads can be prereleases.
 
-No Node.js, no npm, no build step required.
+Verify the producing repository, commit, workflow and SHA-256 as described in [Release and signing](release-signing.md). Signing changes the file hash. For owner-signed releases use the new signed manifest. Avoid running servers as an administrator.
 
-### Supported platforms
+### Quick start on Linux x64
 
-| Binary | OS | Architecture |
-|--------|----|--------------|
-| `safecloud-jet-linux-x64`        | Linux  | x86-64 |
-| `safecloud-jet-linux-arm64`      | Linux  | ARM64 (Raspberry Pi 5, AWS Graviton) |
-| `safecloud-jet-macos-x64`        | macOS  | Intel |
-| `safecloud-jet-macos-arm64`      | macOS  | Apple Silicon (M1/M2/M3/M4) |
-| `safecloud-jet-windows-x64.exe`  | Windows | x86-64 |
+For the Linux downloads, use glibc 2.33 or later, libstdc++ from GCC 11 or later and the full util-linux package. Start in the folder containing the verified download. Change the filename for an ARM64 machine. The working directory must be writable and private.
 
-### Quick start (Linux x64)
+```sh
+install -d -m 700 "$HOME/safecloud-jet"
+install -m 755 safecloud-jet-linux-x64 "$HOME/safecloud-jet/safecloud-jet"
+cd "$HOME/safecloud-jet"
+./safecloud-jet --version
+./safecloud-jet --check-addons
+./safecloud-jet --port 8080
+```
 
-```bash
-# 1. Download the binary for your platform
-curl -LO https://github.com/Qbix/safecloud/releases/latest/download/safecloud-jet-linux-x64
-chmod +x safecloud-jet-linux-x64
+The equivalent Windows command in a private service directory is `.\safecloud-jet-windows-x64.exe --port 8080`. On macOS 13 or later grant the Unix executable permission, verify the publisher signature and notarization, then use the Unix commands above. See [Build from source](../BUILDING.md) for a development checkout.
 
-# 2. Create a working directory
-mkdir -p ~/safecloud-jet/local
-cd ~/safecloud-jet
+## Health check
 
-# 3. (Optional) Create a config file
-cat > local/app.json <<'EOF'
+See [Jet swarms and independent discovery](jet-swarms.md) to use a private group, enable the public storage topic or prepare a second domain. See [Jet administration](jet-portal.md) to control dashboard visibility and operator passkeys.
+
+A new server listens on `127.0.0.1:8080`. It creates a private wallet file named `jet-wallet.json` beside the selected configuration file if no key exists. It does not need an account with funds for local tests. Protect the whole directory against other accounts. Keep the wallet and any service credentials out of source control. Retain consistent offline backups.
+
+```sh
+curl --fail http://127.0.0.1:8080/Safecloud/health
+curl --fail http://127.0.0.1:8080/Safecloud/api/status
+```
+
+Open [the local Jet portal](http://127.0.0.1:8080/Safecloud/), [browser Drop](http://127.0.0.1:8080/Drop) or [developer guides](http://127.0.0.1:8080/developers/). A Jet does not automatically start a browser. The desktop Client does. Health, signing readiness and reported capacity say nothing about recoverable replicas, payment or trust in an operator.
+
+## Configuration reference
+
+The default file is `local/app.json` under the working directory. To switch service directories set `SAFECLOUD_DIR`. To select a file use `--config /absolute/path/to/app.json`. An explicit `SAFECLOUD_CONFIG` takes precedence. An absent implicit file uses defaults. An explicit missing file or malformed configuration stops startup.
+
+```json
 {
-    "Safecloud": {
-        "storage": {
-            "backend": "filesystem",
-            "filesystem": {
-                "storageDir": "/var/safecloud/chunks"
-            }
-        }
-    },
-    "Q": {
-        "node": {
-            "port": 8080
-        }
-    }
+  "Safecloud": {
+    "node": { "host": "127.0.0.1", "port": 8080 },
+    "ui": { "mode": "jet" },
+    "swarm": { "enabled": false },
+    "storage": { "backend": "indexeddb" },
+    "requirePayment": false,
+    "apps": { "enabled": false }
+  }
 }
-EOF
-mkdir -p /var/safecloud/chunks
-
-# 4. Start the Jet
-./safecloud-jet-linux-x64
 ```
 
-On first start the Jet generates a wallet, prints the address, and writes
-the private key to `local/app.json`. **Back up that file immediately.**
+`--port` takes precedence over `SAFECLOUD_PORT`, then `Safecloud.node.port` and `Q.node.port`. Port 0 requests an available port. An explicit host under `Safecloud.node` or `Q.node` takes priority over `SAFECLOUD_HOST`. Bind to a non-loopback address only in an intentionally isolated network or after reviewing the public service configuration. The default storage mode routes requests to registered Drops. It provides no capacity by itself. For private application data see [Client SQL](client-databases.md) and [Client S3](s3-client.md).
 
-### Verify build provenance
+### HTTPS
 
-Every binary is signed with GitHub's OIDC-based provenance attestation and
-recorded in GitHub's transparency log. Verify before running:
+The preferred managed-name setup runs Caddy in front of a Jet on loopback. Use [Jet registration](jet-registration.md) and [network operations](public-network.md) for DNS, WebSockets, bootstrap and telemetry. The local ACME exercise uses a test authority. A public installation requires owned DNS, a trusted certificate and a deployment review.
 
-```bash
-gh attestation verify safecloud-jet-linux-x64 \
-    --repo Qbix/safecloud
+For a manually provisioned direct HTTPS listener, merge the following top-level `Q` section into the configuration. The files must be readable by the service account. `Q.node.https.ca` optionally accepts a CA file. The Jet requires TLS 1.2 or newer. Missing paths, unreadable files and invalid key material stop startup. Disable direct TLS by omitting the field or setting it to `false` only when the chosen deployment uses HTTP on the internal side.
+
+```json
+{
+  "Q": {
+    "node": {
+      "https": {
+        "key": "/etc/safecloud/privkey.pem",
+        "cert": "/etc/safecloud/fullchain.pem"
+      }
+    }
+  }
+}
 ```
 
-### SHA-256 checksums
+Keep private desktop, app management, identity enrollment and tenant SQL listeners separate. The trusted standalone Streams, witness and beacon pilots have tighter loopback requirements. Never proxy a private pilot to the public internet.
 
-A `checksums.txt` file is published alongside each release. Verify:
+## Docker
 
-```bash
-sha256sum -c checksums.txt --ignore-missing
+Build a Linux native binary for the same architecture as the Docker engine first. The image consumes only that executable. The runtime is Debian, runs as UID 1000 and uses the embedded browser assets and native libraries. Run the following in a prepared Linux checkout.
+
+```sh
+npm run build:native
+npm run test:image
+docker build -t safecloud-jet:5.0 .
+docker run -d --init --name safecloud-jet --cap-drop=ALL --security-opt=no-new-privileges \
+  -p 127.0.0.1:8080:8080 \
+  -v safecloud-local:/app/local \
+  -v safecloud-chunks:/var/safecloud/chunks \
+  safecloud-jet:5.0
+docker inspect --format '{{.State.Health.Status}}' safecloud-jet
 ```
 
-### CLI flags
+The container uses `SAFECLOUD_HOST=0.0.0.0` internally. The example publishes only on host loopback. Isolate its Docker network from untrusted containers. Keep that internal bind when overriding the config for this pattern. If you change the internal port, set `SAFECLOUD_PORT` and the port mapping together. The default health check expects local HTTP. Supply an appropriate HTTPS health check for a direct TLS server. Use the same volumes after upgrades. Bind mounts must be writable by UID 1000. Building the image does not publish it to any registry.
 
-```
-safecloud-jet-linux-x64 [options]
+### Optional systemd service
 
-Options:
-  --config <path>   Path to app.json config file
-                    (default: ./local/app.json or $SAFECLOUD_CONFIG)
-  --port <n>        Listen port (overrides config, default 8080)
-                    (also $SAFECLOUD_PORT)
-```
-
-### Running as a systemd service
+For the native server, place the executable at `/usr/local/bin/safecloud-jet` owned by the administrator. Create an unprivileged account named `safecloud`. The following service uses the state directory provided by systemd. Put configuration and wallet backups in protected storage outside the installation path.
 
 ```ini
-# /etc/systemd/system/safecloud-jet.service
 [Unit]
 Description=Safecloud Jet
-After=network-online.target
-Wants=network-online.target
+After=network.target
 
 [Service]
-Type=simple
 User=safecloud
-WorkingDirectory=/opt/safecloud-jet
-ExecStart=/opt/safecloud-jet/safecloud-jet-linux-x64
+Group=safecloud
+StateDirectory=safecloud
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/safecloud
+UMask=0077
+ExecStart=/usr/local/bin/safecloud-jet --port 8080
 Restart=on-failure
-RestartSec=5
-
-# Harden the service
-NoNewPrivileges=true
-PrivateTmp=true
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectHome=yes
 ProtectSystem=strict
-ReadWritePaths=/opt/safecloud-jet/local /var/safecloud/chunks
 
 [Install]
 WantedBy=multi-user.target
 ```
 
-```bash
-sudo useradd -r -s /usr/sbin/nologin safecloud
-sudo mkdir -p /opt/safecloud-jet/local /var/safecloud/chunks
-sudo chown -R safecloud: /opt/safecloud-jet /var/safecloud/chunks
-sudo cp safecloud-jet-linux-x64 /opt/safecloud-jet/
-sudo systemctl daemon-reload
-sudo systemctl enable --now safecloud-jet
-```
+Save as `/etc/systemd/system/safecloud-jet.service`, reload the service manager and enable the service. Check its journal and health before connecting peers. The release tests cover the binary and Docker paths. Validate the sample unit on the destination distribution.
 
----
+## Upgrade and recovery
 
-## npm / Node.js
+Stop writers and take a consistent backup before switching binaries. Retain configuration, wallet, credentials, keys, data and the latest independently trusted heads. Keep the previous executable separately. Validate a restore away from the running service. Launch the replacement, compare the reported Jet identity to the expected one and test retrieval.
 
-Node.js 22 or later is required.
+For standalone Streams, read the [offline migration procedure](safedb-v2.md#current-controlled-streams-migration-operation) first. Stop all previous versions, retain the SQLite file and its journals, run the explicit migration and then enable `backend: "safedb"`. Test new messages and old signed receipts. A cutover marker prevents an accidental fallback. Never simply remove the marker or roll back a live writer. For a tenant Client database, use the [encrypted recovery and writer-fencing procedure](client-databases.md). A local commit may precede remote publication.
 
-```bash
-# 1. Clone or install the package
-git clone https://github.com/Qbix/safecloud.git
-cd safecloud
-npm install --omit=dev
-
-# 2. Create config (same app.json format as above)
-mkdir -p local
-cat > local/app.json <<'EOF'
-{
-    "Safecloud": {
-        "storage": {
-            "backend": "filesystem",
-            "filesystem": { "storageDir": "./chunks" }
-        }
-    }
-}
-EOF
-
-# 3. Start
-node bin/jet.js
-
-# Or via npm script
-npm run jet
-```
-
----
-
-## Docker
-
-```bash
-# Pull and run (filesystem backend, port 8080)
-docker run -d \
-  --name safecloud-jet \
-  -p 8080:8080 \
-  -v /opt/safecloud-jet/local:/app/local \
-  -v /var/safecloud/chunks:/var/safecloud/chunks \
-  ghcr.io/qbix/safecloud-jet:latest
-```
-
-### Build from source
-
-```bash
-git clone https://github.com/Qbix/safecloud.git
-cd safecloud
-docker build -t safecloud-jet:local .
-docker run -d \
-  -p 8080:8080 \
-  -v ./local:/app/local \
-  -v ./chunks:/var/safecloud/chunks \
-  safecloud-jet:local
-```
-
-### docker-compose example
-
-```yaml
-version: '3.8'
-services:
-  jet:
-    image: ghcr.io/qbix/safecloud-jet:latest
-    restart: unless-stopped
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./local:/app/local         # contains app.json + generated wallet
-      - chunks:/var/safecloud/chunks
-    environment:
-      SAFECLOUD_PORT: "8080"
-    healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8080/Safecloud/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-
-volumes:
-  chunks:
-```
-
----
-
-## Configuration reference
-
-Configuration is read from `local/app.json` (or the path given by `--config`).
-All keys are optional; sensible defaults are used when omitted.
-
-### Core settings
-
-```json
-{
-    "Q": {
-        "node": {
-            "host": "0.0.0.0",
-            "port": 8080,
-            "https": false
-        }
-    },
-    "Safecloud": {
-        "jet": {
-            "privateKey": null,
-            "address":    null,
-            "settleIntervalSec": 900
-        },
-        "safebux": {
-            "address": null,
-            "chainId": "eip155:56"
-        },
-        "requirePayment": false,
-        "storage": {
-            "backend": "filesystem",
-            "filesystem": {
-                "storageDir": "/var/safecloud/chunks"
-            }
-        }
-    }
-}
-```
-
-### Storage backends
-
-See [storage-backends.md](storage-backends.md) for full documentation on all
-supported backends (filesystem, S3, WebDAV, Arweave, Filecoin, rclone).
-
-### HTTPS
-
-```json
-{
-    "Q": {
-        "node": {
-            "https": {
-                "key":  "/etc/letsencrypt/live/example.com/privkey.pem",
-                "cert": "/etc/letsencrypt/live/example.com/fullchain.pem"
-            }
-        }
-    }
-}
-```
-
-### Wallet
-
-On first start the Jet auto-generates an Ethereum wallet and saves the private
-key to `local/app.json` (mode 600). To use an existing key:
-
-```json
-{
-    "Safecloud": {
-        "jet": {
-            "privateKey": "0x<64-hex-chars>",
-            "address":    "0x<40-hex-chars>"
-        }
-    }
-}
-```
-
-**Never commit `local/app.json` to version control.**
-
----
-
-## Health check
-
-```bash
-curl http://localhost:8080/Safecloud/health
-# → {"ok":true,"drops":0,"chunks":0}
-```
-
-## Dashboard
-
-```
-http://localhost:8080/Safecloud/dashboard
-```
-
-A minimal operator dashboard showing connected Drops, chunk counts, and
-settlement status.
-
----
-
-## Upgrading
-
-### Binary
-
-Download the new binary from the releases page, verify the checksum and
-provenance attestation, then replace the old binary and restart the service.
-No data migration is needed — chunk storage and `local/app.json` are
-unchanged between patch and minor releases.
-
-### npm / Docker
-
-```bash
-git pull && npm install --omit=dev    # from source
-docker pull ghcr.io/qbix/safecloud-jet:latest  # Docker
-```
-
----
-
-## Troubleshooting
-
-**Port already in use**
-```
-Error: listen EADDRINUSE: address already in use :::8080
-```
-Change the port: `--port 9090` or set `SAFECLOUD_PORT=9090`.
-
-**Cannot parse local/app.json**
-The config file may contain unsupported JSONC syntax. Validate with:
-```bash
-node -e "JSON.parse(require('fs').readFileSync('local/app.json','utf8'))"
-```
-
-**Wallet not generated**
-Ensure `local/` exists and is writable by the Jet process:
-```bash
-mkdir -p local && chmod 700 local
-```
-
-**"Users plugin not available"**
-This message appears at startup in standalone mode — it is informational.
-The Jet creates its own socket.io server and does not depend on the Qbix
-Users plugin.
+If a launch fails, check the selected architecture, executable bit, working-directory permissions, port, configuration path and certificate files. A second process using the same database can hold its writer lock. Resolve the live writer before trying recovery.

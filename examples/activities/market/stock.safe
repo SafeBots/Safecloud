@@ -1,0 +1,7 @@
+/**
+ * @safescript 2.1
+ * @needs proposal: Proposal
+ */
+const s = proposal.state;
+return s.free >= 0 && s.sold >= 0 && s.held >= 0 && s.held <= 1
+    && s.free + s.sold + s.held === 3;

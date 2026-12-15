@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs input: Input
+ */
+return {state:{state:"cancelled",number:0},result:input.verdict};

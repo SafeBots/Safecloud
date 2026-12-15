@@ -1,5 +1,7 @@
 # Q.Safecloud.Client — Implementation Design Document
 
+This document describes the original design. For Safecloud 5, see the guide to [the Client and its browser API](../../docs/browser-sdk.md) and the [verified features and limits](../../Safecloud-5.0-roadmap.md).
+
 ## Table of Contents
 
 - [Part 1 — Key Design Decisions](#part-1--key-design-decisions)
@@ -19,9 +21,20 @@
   - [1.14 HLS, service worker, and player integration](#114-hls-service-worker-and-player-integration)
   - [1.15 Versioned trees — multiple renditions](#115-versioned-trees--multiple-renditions)
 - [Part 2 — Jets, Drops and platform interface](#part-2--jets-drops-and-platform-interface)
-- [Part 3 — _internal.js helpers](#part-3--_internaljs-helpers)
+  - [`Q.Safecloud.Jets.put(subtree, options, callback)`](#qsafecloudjetsputsubtree-options-callback)
+  - [`Q.Safecloud.Jets.get(subtree, options, callback)`](#qsafecloudjetsgetsubtree-options-callback)
+- [Part 3 — `_internal.js` helpers](#part-3--_internaljs-helpers)
+  - [`_.LABELS`](#_labels)
+  - [`_.deriveByPath(parentKey, linkPath, tipContext)`](#_derivebypathparentkey-linkpath-tipcontext--promiseobject)
+  - [`_.deriveSubtreeKey(encryptionRoot, linkPath)`](#_derivesubtreekeyencryptionroot-linkpath--promiseobject)
+  - [`_.deriveByAccessPath(accessRoot, linkPath, grantContext)`](#_derivebyaccesspathaccessroot-linkpath-grantcontext--promiseobject)
+  - [All chunk helpers unchanged](#all-chunk-helpers-unchanged)
+  - [`_.buildManifest(p)` — updated fields](#_buildmanifestp--updated-fields)
 - [Part 4 — Ergonomic public API](#part-4--ergonomic-public-api)
-- [Part 5 — Power API and internals](#part-5--power-api-and-internals)
+- [Part 5 — Power API](#part-5--power-api)
+  - [`store(file, options, callback)` — updated](#storefile-options-callback--updated)
+  - [`grant(manifest, rootKey, options, callback)` — updated signature](#grantmanifest-rootkey-options-callback--updated-signature)
+  - [`fetch(manifest, capability, options, callback)` — updated](#fetchmanifest-capability-options-callback--updated)
 - [Part 6 — Implementation Order](#part-6--implementation-order)
 - [Part 7 — What is NOT in Cloud.js](#part-7--what-is-not-in-cloudjs)
 
@@ -510,7 +523,7 @@ LABELS.chunkKey(i)         = 'safecloud.chunk.key.' + i
 LABELS.chunkIV(i)          = 'safecloud.chunk.iv.' + i
 ```
 
-### `_.deriveByPath(parentKey, linkPath, tipContext)` → Promise<Object>
+### `_.deriveByPath(parentKey, linkPath, tipContext)` → `Promise<Object>`
 
 New core helper. Chains `Q.Crypto.delegate` once per segment in `linkPath`.
 
@@ -528,12 +541,12 @@ The first segment uses `LABELS.track(segment)` / `LABELS.accessTrack(segment)`.
 All deeper segments use `LABELS.node(segment)` / `LABELS.accessNode(segment)`.
 This distinction allows Jets to identify track-level vs subtree-level grants.
 
-### `_.deriveSubtreeKey(encryptionRoot, linkPath)` → Promise<Object>
+### `_.deriveSubtreeKey(encryptionRoot, linkPath)` → `Promise<Object>`
 
 Wraps `_.deriveByPath(encryptionRoot, linkPath, '{}')`.
 Used at upload time when rootCid is not yet known.
 
-### `_.deriveByAccessPath(accessRoot, linkPath, grantContext)` → Promise<Object>
+### `_.deriveByAccessPath(accessRoot, linkPath, grantContext)` → `Promise<Object>`
 
 Same as `_.deriveByPath` but uses `LABELS.accessTrack` and `LABELS.accessNode`.
 Used when producing access tree grants.

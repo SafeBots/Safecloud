@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs input: Input
+ */
+return [{channel:"post",payload:{order:input.order}}];

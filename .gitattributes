@@ -1,0 +1,5 @@
+# Ship the exact upstream text. The SEA builder validates its SHA-256.
+build/legal/node-*.txt -text -whitespace
+tests/activities/fixtures/nitro/*.cose binary
+*.sh text eol=lf
+examples/video/fixture/clip/*.webm binary

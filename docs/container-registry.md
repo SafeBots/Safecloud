@@ -1,5 +1,7 @@
 # Container Registry — Encrypted Docker/OCI Image Hosting
 
+> **5.0 status** · The local HTTP adapter, encrypted filesystem-backed layers and exact OCI manifest bytes have interoperability tests with Skopeo. Run `SAFECLOUD_SKOPEO="$(command -v skopeo)" npm run test:formats` with Git, tar and Skopeo installed. The isolated test uses a synthetic, non-executable layer. Its repository index is process-local. The architecture below describes planned integration. The desktop and public Jet do not provide a hosted production registry or durable image tags by default. Use explicit authorization and independent image verification for any deployment.
+
 ## Architecture
 
 The Safecloud binary (local or remote mode) acts as an OCI Distribution Spec v2 container registry. Docker, Podman, and any OCI-compliant client push and pull images through standard HTTP calls to `/v2/`. The binary handles authentication, encryption, and storage — the client sees a normal registry.

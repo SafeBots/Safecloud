@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A Jet can answer at several addresses. Each site uses its own browser credentials and needs explicit approval.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/domains.html">
+<title>Keep access across domains · Safecloud 5 Developers</title>
+<meta property="og:title" content="Keep access across domains · Safecloud 5 Developers">
+<meta property="og:description" content="A Jet can answer at several addresses. Each site uses its own browser credentials and needs explicit approval.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/domains.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Keep access across domains · Safecloud 5 Developers">
+<meta name="twitter:description" content="A Jet can answer at several addresses. Each site uses its own browser credentials and needs explicit approval.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html">SafeScript</a><a href="intercloud.html">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html" aria-current="page">Domains &amp; passkeys</a><a href="swarms.html">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Run Safecloud</div><h1>Keep access across domains</h1><span class="pill good"><i></i>Browser tested</span><p>A Jet can answer at several addresses. Each site uses its own browser credentials and needs explicit approval.</p></div>
+
+<h2 id="names"><a href="#names">Use two independent addresses</a></h2>
+<p>A public Jet can use a managed name such as <code>foo-bar-jet.safecloud.network</code> and an independent domain such as <code>jet.example.org</code>. Managed registration needs a deployed registrar, a trusted key and verified HTTPS. A Jet can operate entirely on its own domain.</p>
+<ol>
+<li>Set up DNS and a trusted certificate for each hostname. Test the listener and WebSocket upgrades. Use independent DNS if one address must work when the other zone fails.</li>
+<li>Open <strong>Manage Jet → Domains and operator passkeys</strong>. Add the exact HTTPS origin. Listing it for visitors is optional.</li>
+<li>Choose <strong>Create passkey</strong> on that domain. Compare the public enrollment fingerprint with your setup screen. Approve the matching record from the owner's manager.</li>
+<li>Sign in to the operator page from both domains. Keep the manager link private and enroll a second authorized key before retiring the old one.</li>
+</ol>
+<aside class="notice "><strong>Avoid accidental ownership</strong><p>A DNS entry, a public visit or a newly created passkey alone grants no administrator access. A remote operator can only make explicitly allowed changes.</p></aside>
+<h2 id="vault"><a href="#vault">Link a user account separately</a></h2>
+<p>Enable the account vault in <code>Safecloud.identity</code> and list the exact HTTPS origins. An initial empty <code>users</code> array allows public record creation without granting sign-in. App accounts and operator rights have separate lists.</p>
+<ol>
+<li>Open <strong>App account</strong> at <code>/Safecloud/account/</code> on each address. Enter the same account and owned stream. Create a passkey and save each public record.</li>
+<li>The operator confirms the fingerprints, approves both records and their read scope in the account configuration, then restarts the Jet.</li>
+<li>Sign in on both sites. Create a vault on the first. Get a linking code on the second. Confirm the exact destination and code on the first, then finish linking on the second.</li>
+<li>Save an encrypted test note on one address and open that file on the other. Repeat with the first name offline. Keep separate data backups. Both names need access to the same Jet and stored key records.</li>
+</ol>
+<p>Applications that enable the account vault can enroll independent passkeys on approved origins. Each credential uses its own WebAuthn PRF output and HKDF-derived key to wrap a shared vault key. An authorized, short-lived transfer links another credential using ephemeral ECDH. The server stores encrypted wraps. Complete pairing while an enrolled credential is available.</p>
+<p>Use a browser and authenticator with PRF support. A missing extension stops vault enrollment. Linking passkeys does not move a Drop’s IndexedDB database.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>node tests/roadmap/jet-origins.cjs</code></pre></div>
+<p>Run the integration check with Chromium and OpenSSL. It uses temporary HTTPS names and verifies access with the first origin unavailable after a restart.</p>
+<span class="path">Account pairing and recovery limits <code>docs/account-continuity.md</code></span>
+<span class="path">Managed naming, registrar and Caddy rollout <code>docs/jet-registration.md</code></span>
+<h2 id="drop-recovery"><a href="#drop-recovery">Recover a browser Drop</a></h2>
+<p>Each browser profile keeps a separate IndexedDB database for each origin. The origin includes the scheme, hostname and port. If you control DNS, you can point the original hostname at a replacement server with valid HTTPS and the same Jet state. Changing a path leaves the origin intact. A different hostname opens separate storage.</p>
+<p><strong>Optional beta.</strong> Configure <code>Safecloud.dropContinuity</code> with the exact HTTPS origins and permitted transfer directions. Keep the Jet’s recovery signing key on the server and back it up securely. The operator can authorize a new address without giving the old site’s passkey to the new one.</p>
+<ol>
+<li><strong>Before an outage</strong>, open the original <code>/Drop</code> and choose <strong>Save recovery page</strong>. Wait for confirmation before bookmarking the page. Safecloud verifies the public files it stores and records the Jet’s public key. Check which destinations you approve for copies.</li>
+<li>Open a Drop at the approved destination with that site’s own passkey and a sufficient storage limit. A signed notice from the Jet can arrive at launch or later. The saved page checks the exact destination and a fresh signed challenge against the original key before sharing data.</li>
+<li>If the embedded page needs a user gesture, choose <strong>Allow access to this Drop</strong>. Even if the browser grants Storage Access, it may keep IndexedDB separate. If the original inventory is missing from the frame, open <code>/Drop/recover</code> at the original address in a top-level window.</li>
+<li>Choose <strong>Copy encrypted chunks</strong>. Keep the pages open as the copy runs. Use <strong>Pause copies</strong> to interrupt it and resume later. The destination verifies the chunks within its quota. The operation keeps the originals and gives the new copies ordinary storage priority. Passkeys, PRF secrets and reservation rights stay behind.</li>
+</ol>
+<aside class="notice "><strong>Keep an independent backup</strong><p>A browser can suspend a tab or remove the recovery page or its data. If your settings remain, save the page again while the original site is available. Persistent storage can reduce eviction. It cannot restore lost data or protect an address that someone else now controls. Never use a former domain after it changes hands.</p></aside>
+<p>See the <a href="https://github.com/SafeBots/Safecloud/blob/HEAD/docs/drop-continuity.md">Drop recovery guide on GitHub</a> for setup and browser limits.</p>
+
+<a class="next" href="swarms.html"><span>Next guide</span><strong>Public &amp; private groups <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

@@ -113,7 +113,7 @@ function ContainerRegistry(options) {
     this.governanceVerifier = options.governanceVerifier || null;
 
     // Internal state
-    this._repositories = {};  // name → { tags: {tag→digest}, manifests: {digest→obj} }
+    this._repositories = Object.create(null);  // name → { tags: {tag→digest}, manifests: {digest→obj} }
     this._layers       = {};  // digest → { chunkCids: [], size, uploadedAt }
     this._uploads      = {};  // uuid → { name, chunks: [Buffer], startedAt }
     this._mirrorLocks  = {};  // digest → Promise (prevents duplicate upstream fetches)
@@ -285,7 +285,7 @@ ContainerRegistry.prototype._checkAuth = function _checkAuth(req, res) {
 
 ContainerRegistry.prototype._ensureRepo = function _ensureRepo(name) {
     if (!this._repositories[name]) {
-        this._repositories[name] = { tags: {}, manifests: {} };
+        this._repositories[name] = { tags: Object.create(null), manifests: Object.create(null), bytes: Object.create(null) };
     }
     return this._repositories[name];
 };
@@ -303,7 +303,9 @@ ContainerRegistry.prototype._handleManifestGet = function _handleManifestGet(res
     }
 
     // 4.7: governance check — verify org approved this digest
-    var body = JSON.stringify(manifest);
+    // OCI digests cover the original bytes, including insignificant JSON whitespace.
+    var repo = this._repositories[name];
+    var body = repo.bytes[repo.tags[ref] || ref] || JSON.stringify(manifest);
     var digest = 'sha256:' + _sha256(Buffer.from(body));
     if (self.governanceVerifier) {
         var approved = self.governanceVerifier(name, digest);
@@ -330,7 +332,9 @@ ContainerRegistry.prototype._handleManifestHead = function _handleManifestHead(r
         _emptyResponse(res, 404);
         return true;
     }
-    var body = JSON.stringify(manifest);
+    // OCI digests cover the original bytes, including insignificant JSON whitespace.
+    var repo = this._repositories[name];
+    var body = repo.bytes[repo.tags[ref] || ref] || JSON.stringify(manifest);
     var digest = 'sha256:' + _sha256(Buffer.from(body));
     _emptyResponse(res, 200, {
         'Content-Type': manifest.mediaType || 'application/vnd.oci.image.manifest.v1+json',
@@ -392,7 +396,12 @@ ContainerRegistry.prototype._mirrorFromUpstream = function _mirrorFromUpstream(r
                 }
 
                 var digest = 'sha256:' + _sha256(body);
+                if (ref.startsWith('sha256:') && ref !== digest) {
+                    _jsonResponse(res, 502, { errors: [{code:'DIGEST_INVALID',message:'Incorrect upstream manifest digest'}] });
+                    return;
+                }
                 var repo = self._ensureRepo(name);
+                repo.bytes[digest] = Buffer.from(body);
                 repo.manifests[digest] = manifest;
                 if (ref.indexOf('sha256:') !== 0) {
                     repo.tags[ref] = digest;
@@ -523,7 +532,12 @@ ContainerRegistry.prototype._handleManifestPut = function _handleManifestPut(res
     }
 
     var digest = 'sha256:' + _sha256(body);
+    if (ref.startsWith('sha256:') && ref !== digest) {
+        _jsonResponse(res, 400, { errors: [{code:'DIGEST_INVALID',message:'Incorrect manifest digest'}] });
+        return;
+    }
     var repo = this._ensureRepo(name);
+    repo.bytes[digest] = Buffer.from(body);
     repo.manifests[digest] = manifest;
 
     // If ref is a tag (not a digest), store the tag→digest mapping
@@ -553,6 +567,7 @@ ContainerRegistry.prototype._handleManifestDelete = function _handleManifestDele
 
     if (repo.manifests[digest]) {
         delete repo.manifests[digest];
+        delete repo.bytes[digest];
         // Remove any tags pointing to this digest
         var tagKeys = Object.keys(repo.tags);
         for (var i = 0; i < tagKeys.length; i++) {
@@ -718,7 +733,7 @@ ContainerRegistry.prototype._fetchLayer = function _fetchLayer(digest) {
                 var ck = self.sharedFolder.deriveChunkKey
                     ? self.sharedFolder.deriveChunkKey(fileKey, idx)
                     : { key: fileKey, iv: crypto.randomBytes(12) };
-                return self.sharedFolder.decrypt(encData, ck.key || ck, ck.iv);
+                return self.sharedFolder.decrypt(encData, ck.key || ck, self.sharedFolder.packedIV ? undefined : ck.iv);
             }
             return encData;
         });

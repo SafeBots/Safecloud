@@ -218,6 +218,11 @@ window.SafecloudData = {
 })(window);
 `;
 
-const outPath = path.join(__dirname, 'browser_tests.bundle.js');
-fs.writeFileSync(outPath, bundle);
-console.log('Bundle written to', outPath, '(' + bundle.length + ' bytes)');
+module.exports = bundle;
+if (require.main === module) {
+    const dir = path.resolve(__dirname, '../dist');
+    fs.mkdirSync(dir, {recursive:true});
+    const outPath = path.join(dir, 'browser_tests.bundle.js');
+    fs.writeFileSync(outPath, bundle);
+    console.log('Bundle written to', outPath, '(' + bundle.length + ' bytes)');
+}

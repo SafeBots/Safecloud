@@ -1,0 +1,6 @@
+[
+  {"station":"alder","minute":0,"temperatureCentiC":1410},
+  {"station":"birch","minute":0,"temperatureCentiC":1605},
+  {"station":"alder","minute":30,"temperatureCentiC":1435},
+  {"station":"birch","minute":30,"temperatureCentiC":1630}
+]

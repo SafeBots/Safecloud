@@ -1,51 +1,32 @@
-# Run a Jet (5 minutes)
+# Start a Jet
 
-A Jet routes encrypted chunks between Drops and viewers, verifies payment
-tokens, and settles micropayments on-chain. Permissionless — no registration.
+A Jet connects Clients to Drops and can serve applications. A new standalone Jet shows public aggregate statistics on its listener. The listener defaults to this computer. Public visibility, network membership and managed DNS are separate choices.
 
-**Two modes** (config only, no code change): *signature-only* runs with no
-blockchain — payments are verified cryptographically, settlement is simply
-skipped (great for demos and pilots; see `docs/demo.md`). *On-chain* adds
-contract addresses and settlement activates (see `docs/deploy.md`). The
-steps below are the same for both.
+## From the desktop Client
 
-## Steps
+1. Open **Network → Start Jet**. Choose **Open Jet** for the visitor page. A visitor can [launch a browser Drop](quickstart-drop.md) without operator rights.
+2. Choose **Manage Jet** from the Client. This opens a separate local management page. Save the statistics preference, review a reservation or approve an administrator’s public passkey record there. Protect the private launch link. No website visitor can claim the Jet.
+3. Stop the Jet in **Network** or choose **Quit** to stop the Client and the optional services. The local Jet remembers the visitor port for this profile so an existing browser Drop can reconnect.
 
-1. **Install** (Node 18+):
-   ```
-   git clone <your-qbix-app> && cd <app> && npm install
-   ```
-2. **Start**:
-   ```
-   node server.js
-   ```
-   On first start the Jet **generates its own wallet**, saves it to
-   `local/app.json` (mode 600), and prints the address. Back that file up.
-3. **Fund** the printed address with **~0.01 BNB** (settlement gas).
-4. **Verify**: open `https://your-host/Safecloud/health` — you should see
-   `"signing": true` and your address. Dashboard: `/Safecloud/dashboard`.
+## From a terminal
 
-## Config you may want (`local/app.json`)
+Use the standalone Jet package for your operating system, or follow [the source build](../BUILDING.md) first. Run one of these commands from a dedicated writable directory or the source root respectively.
 
-```json
-{ "Safecloud": {
-    "requirePayment": true,
-    "requireGrants": false,
-    "safebux":      { "address": "0x…", "perChunkWei": "500" },
-    "openclaiming": { "address": "0x…" },
-    "sponsor": { "enabled": true, "maxWeiPerViewer": "100000" },
-    "sponsorUrl": "/Safecloud/sponsor/token",
-    "jet": { "minInfraBp": 500, "settleIntervalSec": 900 }
-} }
+```sh
+safecloud-jet --port 8090 --manage
+# Source checkout
+node bin/jet.js --port 8090 --manage
 ```
 
-- `requirePayment` — require a payment/sponsor token to fetch content
-- `requireGrants` — require an access grant (private content); off = public
-- `sponsor.enabled` — this server signs tokens for its viewers (web2 bridge)
-- `minInfraBp` — reject policies paying infra less than this (bps of 10000)
-- `settleIntervalSec` — auto-settlement cadence (0 disables)
-- Omit `safebux`/`openclaiming` entirely → signature-only (no-chain) mode
-- Faucet (testnet only): `"faucet": { "enabled": true, "wei": "1000000" }`
+Open `http://localhost:8090/` for the visitor page. Open the separate private link printed by the terminal to manage this run. Only the visitor listener belongs behind a public HTTPS proxy. Keep the manager on the host, keep its link out of shared logs and back up the Jet’s configuration and state before upgrades.
 
-Earnings are one call away: `receivedTotal(safebux, jetAddress)` on
-OpenClaiming — the dashboard shows it.
+Use `--dashboard private` to restrict statistics for this run. Both public and private visitor pages still offer **Launch a Drop**. To run your own independent group, configure peer keys, discovery and access separately. A private graph alone does not restrict access to the network.
+
+- [Operator controls and HTTPS addresses](jet-portal.md)
+- [Private groups and public discovery](jet-swarms.md)
+- [Optional names under safecloud.network](jet-registration.md)
+- [Separate passkeys and encrypted account access](account-continuity.md)
+- [Storage requests and priority](reservations.md)
+- [Publishing aggregate statistics](public-network.md)
+
+Starting a Jet creates no public hostname, paid service or wallet by itself. Managed naming requires a configured public registrar and a verified lease. Paid operation requires separate funding and settlement.

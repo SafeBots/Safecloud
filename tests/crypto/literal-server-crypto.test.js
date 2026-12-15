@@ -6,17 +6,7 @@ const path = require('path');
 const Module = require('module');
 const nodeCrypto = require('crypto');
 
-const SERVER = process.env.SERVER_CLASSES ||
-  '/home/claude/classes_new/classes';         // dir containing Q/Crypto.js
-const XN = path.join(__dirname, 'node_modules');
-
-// redirect the real files' npm deps to this dir's node_modules
-const oR = Module._resolveFilename;
-Module._resolveFilename = function (req, ...a) {
-  if (req === 'crypto-js')          return oR.call(this, path.join(XN, 'crypto-js'), ...a);
-  if (req === '@noble/secp256k1')   return oR.call(this, path.join(XN, '@noble/secp256k1'), ...a);
-  return oR.call(this, req, ...a);
-};
+const SERVER = process.env.SERVER_CLASSES || path.resolve(__dirname, '../../classes');
 
 const Crypto = require(path.join(SERVER, 'Q/Crypto.js'));
 const Data   = require(path.join(SERVER, 'Q/Data.js'));
@@ -39,7 +29,7 @@ const ok = (n, c) => { c ? pass++ : fail++; console.log(`  ${c ? '\u2713' : '\u2
     Crypto.internalKeypair({ secret, format: 'ES256' }, (e, r) => e ? rej(e) : res(r)));
   const salt = nodeCrypto.createHash('sha256').update(Buffer.alloc(0)).digest();
   const skB = new Uint8Array(nodeCrypto.hkdfSync('sha256', secret, salt, Buffer.from('q.crypto.p256.private-key'), 32));
-  const { p256 } = require(path.join(XN, '@noble/curves/p256'));
+  const { p256 } = require('@noble/curves/nist.js');
   ok('P-256 pubkey: real server == browser derivation',
      Buffer.from(kp.publicKey).toString('hex') === Buffer.from(p256.getPublicKey(skB, false)).toString('hex'));
 

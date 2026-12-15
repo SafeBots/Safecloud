@@ -44,7 +44,7 @@ function extractPublicKeyFromPEM(pem) {
  * @returns {crypto.KeyObject} public key of the leaf certificate.
  * @throws if any link in the chain fails to verify.
  */
-function verifyCertChain(chain, trustedRootDER) {
+function verifyCertChain(chain, trustedRootDER, {strict=false}={}) {
     if (!chain || chain.length === 0) throw new Error('certchain: empty chain');
 
     var trustedRoot = new crypto.X509Certificate(trustedRootDER);
@@ -56,11 +56,16 @@ function verifyCertChain(chain, trustedRootDER) {
 
     // Verify the chain anchor: the last provided cert must be signed by trustedRoot.
     var anchor = certs[certs.length - 1];
-    if (!anchor.verify(trustedRoot.publicKey)) {
-        // Maybe the last cert IS the trusted root (self-signed by it).
-        // Check subject/issuer match as a fallback.
-        if (anchor.subject !== trustedRoot.subject) {
-            throw new Error('certchain: chain anchor is not signed by the trusted root');
+    if (!anchor.raw.equals(trustedRoot.raw) &&
+        (!anchor.verify(trustedRoot.publicKey) || anchor.issuer!==trustedRoot.subject))
+        throw Error('certchain: missing trusted root');
+    if (strict) {
+        const now=Date.now();
+        if (!trustedRoot.ca || certs[0].ca || new Set(certs.map(c=>c.fingerprint256)).size!==certs.length)
+            throw Error('certchain: invalid leaf or authority');
+        for (const cert of [trustedRoot,...certs]) {
+            if (!(Date.parse(cert.validFrom)<=now && now<Date.parse(cert.validTo)))
+                throw Error('certchain: outside validity window');
         }
     }
 
@@ -68,11 +73,9 @@ function verifyCertChain(chain, trustedRootDER) {
     for (var i = certs.length - 2; i >= 0; i--) {
         var child  = certs[i];
         var parent = certs[i + 1];
-        if (!child.verify(parent.publicKey)) {
+        if (!child.verify(parent.publicKey) || strict && (!parent.ca || !child.checkIssued(parent))) {
             throw new Error('certchain: link ' + i + '→' + (i+1) + ' failed verification');
         }
-        // Basic validity window check (skip for mock fixtures that may use expired certs).
-        // Production callers can add notBefore/notAfter checks here.
     }
 
     return certs[0].publicKey;

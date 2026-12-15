@@ -1,5 +1,17 @@
 #!/usr/bin/env node
 'use strict';
+if (require('./about.cjs')('jet', process.argv[2])) return;
+if (process.argv[2] === 'app') {
+    require('../classes/Safecloud/Activities/CLI').run(process.argv.slice(3),'jet').catch(error=>{
+        console.error('[Safecloud application] ' + error.message);
+        process.exitCode=1;
+    });
+    return;
+}
+if (process.argv[2] === '--activity-worker') {
+    require('../classes/Safecloud/Activities/PhaseWorker').serve();
+    return;
+}
 
 /**
  * bin/jet.js — Standalone Safecloud Jet entry point
@@ -16,6 +28,7 @@
  *
  * Environment variables:
  *   SAFECLOUD_PORT      override listen port (default 8080 or config value)
+ *   SAFECLOUD_HOST      fallback for an unconfigured host (default 127.0.0.1)
  *   SAFECLOUD_CONFIG    path to app.json config file (default ./local/app.json)
  *   SAFECLOUD_DIR       working directory for Q.app.DIR (default process.cwd())
  */
@@ -28,23 +41,59 @@ var https    = require('https');
 var events   = require('events');
 
 // ─── Parse CLI args ───────────────────────────────────────────────────────────
+// Only desktop-owned roles receive the inherited IPC channel. A lost parent
+// must not leave a local service listening after a crash or forced quit.
+if (process.env.SAFECLOUD_DESKTOP_CHILD === '1') {
+    if (!process.connected) throw Error('Desktop control channel unavailable');
+    process.once('disconnect', () => process.exit(0));
+}
 var argv = process.argv.slice(2);
+if (argv.includes('--help')||argv.includes('-h')) {
+    require('./about.cjs')('jet','--help');
+    return;
+}
+if(argv[0]==='--swarm-bootstrap'){
+    require('../classes/Safecloud/SwarmBootstrap').run(argv.slice(1)).catch(err=>{
+        console.error('[Safecloud] '+err.message);process.exitCode=1;
+    });
+    return;
+}
+if(argv.some(x=>x.startsWith('--swarm-') && x!=='--swarm-key'))
+    throw Error('Choose --swarm-key or start a separate --swarm-bootstrap process.');
+if (argv[0] === '--storage-drop') {
+    require('./db-drop.js')(argv.slice(1)).catch(err=>{console.error(err.message);process.exitCode=1;});
+    return;
+}
+var Dashboard = require('../classes/Safecloud/JetDashboard');
+var portalFlags = Dashboard.flags(argv);
 var argConfig = null;
 var argPort   = null;
 for (var i = 0; i < argv.length; i++) {
+    if (argv[i] === '--check-addons') {
+        // Load both native dependencies without joining any public swarm.
+        require('sodium-native');
+        require('udx-native');
+        console.log('Embedded native modules loaded for ' + process.platform + '-' + process.arch);
+        process.exit(0);
+    }
     if (argv[i] === '--version' || argv[i] === '-v') {
         try {
-            var pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+            var pkg = require('../package.json');
             console.log('safecloud-jet ' + pkg.version);
         } catch (e) {
             console.log('safecloud-jet (version unknown — package.json not found)');
         }
         process.exit(0);
     }
-    if (argv[i] === '--config' && argv[i + 1]) { argConfig = argv[++i]; }
-    else if (argv[i] === '--port' && argv[i + 1]) { argPort = parseInt(argv[++i], 10); }
-    else if (argv[i].startsWith('--config=')) { argConfig = argv[i].slice(9); }
-    else if (argv[i].startsWith('--port='))   { argPort = parseInt(argv[i].slice(7), 10); }
+    if (argv[i] === '--config' || argv[i] === '--port') {
+        var option = argv[i];
+        if (!argv[i+1] || argv[i+1].startsWith('--')) throw new Error('Missing value for ' + option);
+        if (option === '--config') argConfig = argv[++i];
+        else argPort = argv[++i];
+    } else if (argv[i].startsWith('--config=')) {
+        argConfig = argv[i].slice(9);
+        if (!argConfig) throw new Error('Missing value for --config');
+    } else if (argv[i].startsWith('--port=')) argPort = argv[i].slice(7);
 }
 
 // ─── Locate app root ─────────────────────────────────────────────────────────
@@ -59,86 +108,44 @@ var configStore = {};
 
 // Merge the default plugin.json first (lowest priority)
 try {
-    var pluginJsonPath = path.join(__dirname, '..', 'config', 'plugin.json');
-    var pluginRaw = fs.readFileSync(pluginJsonPath, 'utf8');
-    var pluginJson = JSON.parse(pluginRaw);
+    var pluginJson = require('../config/plugin.json');
     // plugin.json wraps everything under top-level keys — flatten it
     configStore = JSON.parse(JSON.stringify(pluginJson));
 } catch (e) {
     // plugin.json not found — use empty defaults; Jets.js has its own defaults
 }
 
-// Then overlay local/app.json (highest priority)
+// Only the absent implicit local/app.json may use defaults. A typo in a
+// supplied configuration must never start a listener with different policy.
+var rawText;
 try {
-    var rawText = fs.readFileSync(configPath, 'utf8');
-    // Strip // line comments and /* block comments (jsonc style),
-    // correctly skipping occurrences inside quoted strings.
-    var cleaned = stripJsonComments(rawText);
-    var appJson = JSON.parse(cleaned);
-    // Deep-merge appJson over configStore
+    rawText = fs.readFileSync(configPath, 'utf8');
+} catch (e) {
+    if (e.code !== 'ENOENT' || argConfig !== null || process.env.SAFECLOUD_CONFIG !== undefined) {
+        throw new Error('Unable to read Jet configuration (' + e.code + ') at ' + configPath);
+    }
+    console.log('[Safecloud] No config at ' + configPath + ' — using defaults');
+}
+if (rawText !== undefined) {
+    var parseErrors = [];
+    var appJson = require('jsonc-parser').parse(rawText, parseErrors, {allowTrailingComma: true});
+    function record(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
+    if (parseErrors.length || !record(appJson)) throw new Error('Invalid Jet configuration at ' + configPath);
+    for (var section of ['Q', 'Safecloud']) {
+        if (Object.hasOwn(appJson,section) && (!record(appJson[section]) ||
+            (Object.hasOwn(appJson[section],'node') && !record(appJson[section].node)))) {
+            throw new Error('Invalid listener configuration in ' + section);
+        }
+    }
     deepMerge(configStore, appJson);
     console.log('[Safecloud] Loaded config from ' + configPath);
-} catch (e) {
-    if (e.code !== 'ENOENT') {
-        console.warn('[Safecloud] Warning: could not parse ' + configPath + ': ' + e.message);
-    } else {
-        console.log('[Safecloud] No config at ' + configPath + ' — using defaults');
-    }
-}
-
-/**
- * Strip // line comments and /* block comments from a JSON string,
- * honouring single- and double-quoted string literals so that
- * "http://example.com" is never trimmed.
- */
-function stripJsonComments(text) {
-    var out   = '';
-    var i     = 0;
-    var len   = text.length;
-    while (i < len) {
-        var ch = text[i];
-        // Double-quoted string — copy verbatim, handle \" escapes
-        if (ch === '"') {
-            out += ch; i++;
-            while (i < len) {
-                var sc = text[i];
-                out += sc; i++;
-                if (sc === '\\') { if (i < len) { out += text[i++]; } }
-                else if (sc === '"') { break; }
-            }
-        }
-        // Single-quoted string (not standard JSON but tolerate it)
-        else if (ch === "'") {
-            out += ch; i++;
-            while (i < len) {
-                var sc2 = text[i];
-                out += sc2; i++;
-                if (sc2 === '\\') { if (i < len) { out += text[i++]; } }
-                else if (sc2 === "'") { break; }
-            }
-        }
-        // Block comment /* ... */
-        else if (ch === '/' && text[i + 1] === '*') {
-            i += 2;
-            while (i < len && !(text[i] === '*' && text[i + 1] === '/')) { i++; }
-            i += 2; // skip */
-        }
-        // Line comment // ...
-        else if (ch === '/' && text[i + 1] === '/') {
-            i += 2;
-            while (i < len && text[i] !== '\n') { i++; }
-        }
-        else {
-            out += ch; i++;
-        }
-    }
-    return out;
 }
 
 /** Recursively merge src into dst (mutates dst). */
 function deepMerge(dst, src) {
     if (!src || typeof src !== 'object') { return; }
     Object.keys(src).forEach(function (k) {
+        if (k === '__proto__' || k === 'prototype' || k === 'constructor') throw new Error('Invalid configuration key');
         var sv = src[k];
         if (sv && typeof sv === 'object' && !Array.isArray(sv)
                 && dst[k] && typeof dst[k] === 'object' && !Array.isArray(dst[k])) {
@@ -181,38 +188,83 @@ var QConfig = {
     }
 };
 
-// ─── Determine listen host/port ───────────────────────────────────────────────
-var listenPort = argPort
-    || parseInt(process.env.SAFECLOUD_PORT, 10) || 0
-    || QConfig.get(['Safecloud', 'node', 'port'], 0)
-    || QConfig.get(['Q', 'node', 'port'], 8080);
+// This command creates or reads only the Jet's local Noise identity. No
+// listener, directory, account services or DHT is started to print a key.
+var SwarmProfile = require('../classes/Safecloud/SwarmProfile');
+if (argv.includes('--swarm-key')) {
+    const identity=SwarmProfile.identity(configPath, QConfig.get(['Safecloud','swarm','seed'],null));
+    console.log('[Safecloud] Swarm public key: '+identity.publicKey.toString('hex'));
+    return;
+}
+var meshProfile = SwarmProfile.resolve(configStore.Safecloud,configPath);
 
+// Decide on visibility before registering routes or starting telemetry.
+var dashboardAccess = Dashboard.policy(configStore.Safecloud || {}, portalFlags, configPath);
+var portalManager, portalMetrics;
+var reservationPool = require('../classes/Safecloud/Reservations').create(configPath,portalFlags.manage,
+    QConfig.get(['Safecloud','reservations'],{}));
+var operatorSites = require('../classes/Safecloud/JetDomains').create(
+    QConfig.get(['Safecloud','admin'],{}),configPath,portalFlags.manage);
+
+// ─── Determine listen host/port ───────────────────────────────────────────────
+var portValue = argPort ?? process.env.SAFECLOUD_PORT ?? QConfig.get(['Safecloud', 'node', 'port'],
+    QConfig.get(['Q', 'node', 'port'], 8080));
+if (!['number','string'].includes(typeof portValue) || !/^\d+$/.test(String(portValue))) throw new Error('Invalid port');
+var listenPort = Number(portValue);
+if (!Number.isInteger(listenPort) || listenPort < 0 || listenPort > 65535) throw new Error('Invalid port');
 var listenHost = QConfig.get(['Safecloud', 'node', 'host'],
-    QConfig.get(['Q', 'node', 'host'], '0.0.0.0'));
+    QConfig.get(['Q', 'node', 'host'], process.env.SAFECLOUD_HOST ?? '127.0.0.1'));
+if (typeof listenHost !== 'string' || !listenHost.trim()) throw new Error('Invalid listener host');
 
 // ─── Create Express + HTTP server + socket.io ─────────────────────────────────
+if (QConfig.get(['Safecloud','ui','mode'], 'jet') === 'local' && !['127.0.0.1','::1','localhost'].includes(listenHost)) {
+    throw new Error('Safecloud local mode requires a loopback listener');
+}
 var express    = require('express');
 var socketIo   = require('socket.io');
 
 var app        = express();
-var httpsCfg   = QConfig.get(['Q', 'node', 'https'], false) || false;
-
+var httpsCfg = configStore.Q?.node?.https;
+if (httpsCfg === undefined) httpsCfg = false;
 var rawServer;
-if (httpsCfg && httpsCfg.key && httpsCfg.cert) {
+if (httpsCfg === false) {
+    rawServer = http.createServer(app);
+} else {
+    if (!httpsCfg || typeof httpsCfg.key !== 'string' || !httpsCfg.key ||
+            typeof httpsCfg.cert !== 'string' || !httpsCfg.cert ||
+            (httpsCfg.ca !== undefined && (typeof httpsCfg.ca !== 'string' || !httpsCfg.ca))) {
+        throw new Error('HTTPS requires key and certificate file paths in Q.node.https');
+    }
     try {
         rawServer = https.createServer({
-            key:  fs.readFileSync(httpsCfg.key),
+            key: fs.readFileSync(httpsCfg.key),
             cert: fs.readFileSync(httpsCfg.cert),
-            ca:   httpsCfg.ca ? fs.readFileSync(httpsCfg.ca) : undefined
+            ca: httpsCfg.ca ? fs.readFileSync(httpsCfg.ca) : undefined,
+            minVersion: 'TLSv1.2'
         }, app);
         console.log('[Safecloud] HTTPS server created');
     } catch (e) {
-        console.warn('[Safecloud] HTTPS config failed (' + e.message + '), falling back to HTTP');
-        rawServer = http.createServer(app);
+        throw new Error('Unable to initialize Jet HTTPS (' + (e.code || 'invalid certificate configuration') + ')');
     }
-} else {
-    rawServer = http.createServer(app);
 }
+
+// Signed publications are inert data. This route never installs a package.
+require('../classes/Safecloud/Activities/Distribution').mount(app,express,(configStore.Safecloud||{}).packageStore,APP_DIR);
+
+// Opt-in user identity service; mounted before permissive legacy CORS.
+var identity = require('../classes/Safecloud/Identity/Service').createService((configStore.Safecloud || {}).identity || {},APP_DIR);
+if (identity) identity.mount(app, express);
+var secureStreams = require('../classes/Safecloud/Streams/SecureService').create((configStore.Safecloud || {}).secureStreams, identity, APP_DIR, listenHost);
+if (secureStreams) secureStreams.mount(app, express);
+var beacon = require('../classes/Safecloud/Intercloud/beacon-service').create((configStore.Safecloud || {}).intercloud?.beacon, APP_DIR, listenHost);
+if (beacon) {
+    if (httpsCfg) throw new Error('Beacon pilot requires direct loopback HTTP');
+    beacon.mount(app, express);
+}
+
+// Keep recovery notices and proofs outside the general CORS policy.
+require('../classes/Safecloud/DropContinuity').mount(app,
+    configStore.Safecloud?.dropContinuity, configPath, listenHost);
 
 // ─── CORS: config-driven allowlist, updatable at runtime ─────────────────────
 var _corsAllowed = (function () {
@@ -280,10 +332,37 @@ function _corsOriginFn(origin, cb) {
 var io = new socketIo.Server(rawServer, {
     cors: { origin: _corsOriginFn, methods: ['GET', 'POST'] }
 });
+if (secureStreams) secureStreams.attach(io);
 
 // Serve web/ directory at the root so collab.html, sheets.html etc. are on the
 // same origin as the Jet and socket.io can connect without CORS issues.
 // e.g. http://localhost:9091/collab.html, http://localhost:9091/sheets.html
+var JetPortal = require('../classes/Safecloud/JetPortal');
+app.use(JetPortal.guard(configStore.Safecloud || {}));
+app.get(['/console/drop-panel.html','/Safecloud/player/console/drop-panel.html','/onboard-drop.html','/drop-dashboard.html','/Safecloud/player/onboard-drop.html','/Safecloud/player/drop-dashboard.html'], function(req,res){res.redirect('/Drop');});
+var intercloud = require('../classes/Safecloud/Intercloud/lifecycle').createLifecycle((configStore.Safecloud || {}).intercloud || {}, APP_DIR);
+intercloud.mount(app, express);
+var finality = require('../classes/Safecloud/Intercloud/finality-service').create((configStore.Safecloud || {}).intercloud?.finality, APP_DIR, listenHost);
+if (finality) finality.mount(app, express);
+var statsJets;
+var networkStats = require('../classes/Safecloud/NetworkStats').create(configStore.Safecloud || {}, APP_DIR, function () {
+    var s = JetPortal.status({jets: statsJets, signing: function(){return false}, payments: function(){return false}});
+    return {...s, clients: identity ? identity.activeClientCount() : null};
+}, function () { return jetDirectory ? jetDirectory.view() : null; });
+if (networkStats) networkStats.mount(app);
+var registration = require('../classes/Safecloud/Registration/Agent');
+var jetRegistration = registration.create(configStore.Safecloud || {}, APP_DIR);
+var jetDirectory = registration.createDirectory(configStore.Safecloud || {}, APP_DIR);
+if (jetRegistration) {
+    if (listenHost !== '127.0.0.1' || httpsCfg) throw new Error('Managed Jet registration requires loopback HTTP behind Caddy');
+    jetRegistration.mount(app, express);
+}
+if (jetDirectory) jetDirectory.mount(app);
+// Keep the public documentation paths identical in source and native builds.
+app.get(['/developers','/Safecloud/developers'],(_req,res)=>res.redirect('/developers/index.html'));
+app.get('/Safecloud/docs',(_req,res)=>res.redirect('/console/docs/index.html'));
+app.get(/^\/Safecloud\/docs\/([a-z0-9-]+\.(?:html|css))$/, (req,res)=>res.redirect('/console/docs/'+req.params[0]));
+app.use(require('../classes/Safecloud/JetAssets')());
 app.use(express.static(path.join(__dirname, '..', 'web')));
 
 // Shared server object returned by Q.listen() — cached so repeated calls get same instance
@@ -361,7 +440,7 @@ var _qEVMPath       = path.join(__dirname, '..', 'classes', 'Q', 'Crypto', 'Open
 var Q = {
     Config: QConfig,
 
-    app: { DIR: APP_DIR },
+    app: { DIR: APP_DIR, configPath: configPath },
 
     log: function (msg, tag) {
         var prefix = tag ? '[' + tag + '] ' : '[Safecloud] ';
@@ -481,8 +560,40 @@ rawServer.listen(listenPort, listenHost, function () {
     // Now load Jets and start it. require() triggers Module._load so Q is injected.
     try {
         var Jets = require('../classes/Safecloud/Jets');
-        Jets.listen();
+        Jets.listen({
+            archiveOriginAllowed: _corsOk,
+            dashboardAccess: dashboardAccess, operatorSites: operatorSites, reservationPool: reservationPool,
+            swarmProfile: function () { return meshProfile; },
+            externalShutdown: true,
+            addresses: function () {
+                var addresses = operatorSites ? operatorSites.addresses() : [];
+                var assigned = jetRegistration && jetRegistration.activeOrigin();
+                if (assigned && !addresses.includes(assigned)) addresses.push(assigned);
+                return addresses;
+            },
+            accountPageAllowed: identity && identity.accountPageAllowed,
+            accounts: function () { return identity ? identity.activeClientCount() : null; },
+            onDashboard: function (view) { portalMetrics = view; }
+        });
+        statsJets = Jets;
+        if (networkStats) void networkStats.start();
+        if (jetRegistration) jetRegistration.start(addr);
+        if (jetDirectory) jetDirectory.start();
+        if (!portalMetrics) throw Error('Jet dashboard did not start');
+        var jetURL = (httpsCfg ? 'https://' : 'http://') + (addr.address.includes(':') ? '[' + addr.address + ']' : addr.address) + ':' + addr.port;
+        console.log('[Safecloud] Visitor dashboard: ' + dashboardAccess.mode + '. Storage and Drop enrollment are separate.');
+        if (['127.0.0.1','::1'].includes(addr.address)) {
+            console.log('[Safecloud] Visit ' + (httpsCfg ? jetURL : 'http://localhost:' + addr.port) + '/Safecloud/');
+        }
+        if (portalFlags.manage) {
+            var localURL = !httpsCfg && ['127.0.0.1','0.0.0.0','::','::1'].includes(addr.address)
+                ? 'http://localhost:' + addr.port : jetURL;
+            portalManager = require('../classes/Safecloud/JetManager').start(portalMetrics, localURL, operatorSites, reservationPool);
+        }
         console.log('[Safecloud] Jet server ready');
+        void intercloud.start();
+        if (finality) void finality.start();
+        if (beacon) void beacon.start();
     } catch (e) {
         console.error('[Safecloud] Failed to start Jets:', e.message);
         console.error(e.stack);
@@ -649,13 +760,26 @@ rawServer.on('error', function (e) {
     process.exit(1);
 });
 
-// Graceful shutdown
+// Graceful shutdown: let DHT unannounce before exiting, bounded by the deadline.
+var shuttingDown = false;
 ['SIGTERM', 'SIGINT'].forEach(function (sig) {
     process.on(sig, function () {
+        if (shuttingDown) return;
+        shuttingDown = true;
         console.log('[Safecloud] Shutting down (' + sig + ')...');
-        rawServer.close(function () {
-            process.exit(0);
-        });
+        intercloud.close();
+        if (finality) finality.close();
+        if (beacon) beacon.close();
+        var statsClosed = networkStats ? networkStats.close() : Promise.resolve();
+        if (jetRegistration) jetRegistration.close();
+        if (jetDirectory) jetDirectory.close();
+        if (secureStreams) secureStreams.close();
+        if (portalManager) portalManager.close();
+        if (portalMetrics) portalMetrics.close();
+        if (identity) identity.close();
+        var meshClosed = statsJets && statsJets.shutdownSwarm ? statsJets.shutdownSwarm() : Promise.resolve();
+        var httpClosed = new Promise(function (resolve) { io.close(resolve); });
+        Promise.allSettled([statsClosed, meshClosed, httpClosed]).then(function () { process.exit(0); });
         // Force-close after 5s
         setTimeout(function () { process.exit(0); }, 5000).unref();
     });

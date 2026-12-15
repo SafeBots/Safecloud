@@ -3,7 +3,7 @@
  * Safecloud — Playwright E2E tests against a live Jet server.
  *
  * Tests the full stack: a real Chromium browser talking to a real
- * Jet process (demo/jet.js) via socket.io and HTTP.
+ * Jet process (bin/jet.js) via socket.io and HTTP.
  *
  * What's tested:
  *   1. Jet health endpoint — /Safecloud/health returns { ok: true }
@@ -16,28 +16,16 @@
  *
  * Usage:  node tests/playwright_e2e_test.js
  *
- * Requirements:
- *   - Full Qbix platform at PLATFORM_DIR (see below)
- *   - safejet/local/app.json with SQLite Db config + Q.web.appRootUrl
- *   - npm install socket.io-client (already in devDependencies)
- *   - Playwright (already in devDependencies)
+ * Requires the built runtime, installed dependencies and Chromium.
  */
-
-const { chromium } = require('playwright');
+const {cluster}=require('./support/cluster.cjs');
+const {launch}=require('./browser-launcher.cjs');
 const http   = require('http');
 const path   = require('path');
-const cp     = require('child_process');
 const fs     = require('fs');
 
 // ── config ────────────────────────────────────────────────────────────────────
 const ROOT         = path.resolve(__dirname, '..');
-const JET_SCRIPT   = path.join(ROOT, 'demo', 'jet.js');
-const SAFEJET_DIR  = path.resolve(ROOT, '..', '..', 'qbix', 'safejet');
-const Q_INC        = path.join(SAFEJET_DIR, 'Q.inc');
-const JET_PORT     = 8888;
-const JET_INTERNAL = 1432;
-const JET_URL      = `http://localhost:${JET_PORT}`;
-const HEALTH_URL   = `http://localhost:${JET_INTERNAL}/Safecloud/health`;
 const WEB_JS       = path.join(ROOT, 'web', 'js');
 
 // ── helpers ───────────────────────────────────────────────────────────────────
@@ -64,25 +52,6 @@ function okTruthy(name, value) {
 }
 function section(name) { console.log(`\n── ${name}`); }
 
-// ── wait for port ─────────────────────────────────────────────────────────────
-function waitForPort(port, host, timeoutMs) {
-    host = host || 'localhost';
-    timeoutMs = timeoutMs || 12000;
-    return new Promise(function (resolve, reject) {
-        var deadline = Date.now() + timeoutMs;
-        function attempt() {
-            var req = http.request({ host: host, port: port, method: 'HEAD', path: '/' },
-                function (res) { resolve(); });
-            req.on('error', function () {
-                if (Date.now() > deadline) { return reject(new Error('Timed out waiting for port ' + port)); }
-                setTimeout(attempt, 300);
-            });
-            req.end();
-        }
-        attempt();
-    });
-}
-
 // ── fetch JSON helper ─────────────────────────────────────────────────────────
 function fetchJSON(url) {
     return new Promise(function (resolve, reject) {
@@ -102,10 +71,11 @@ function fetchJSON(url) {
 const SAFECLOUD_JS = fs.readFileSync(path.join(WEB_JS, 'Safecloud.js'), 'utf8');
 const STREAM_JS    = fs.readFileSync(
     path.join(WEB_JS, 'methods', 'Safecloud', 'Client', 'stream.js'), 'utf8');
-const STREAM_MSE_JS = fs.readFileSync(
-    path.join(WEB_JS, 'methods', 'Safecloud', 'Client', 'streamMSE.js'), 'utf8');
+// Bind the real functions to specific platform feature sets in Chromium.
+const pathExpression=SAFECLOUD_JS.match(/Q\.Safecloud\.Client\.streamPath = (\(function \(\) \{[\s\S]*?\n\}\)\(\));/)[1];
+const choose=STREAM_JS.match(/function _choosePath\(videoManifest\) \{[\s\S]*?\n    \}/)[0];
+const isIOS=STREAM_JS.match(/function _isIOS\(\) \{[\s\S]*?\n    \}/)[0];
 
-// ── E2E test page HTML ────────────────────────────────────────────────────────
 const TEST_PAGE = `<!DOCTYPE html>
 <html>
 <head><meta charset="utf-8">
@@ -113,74 +83,18 @@ const TEST_PAGE = `<!DOCTYPE html>
 </head>
 <body>
 <script>
-// ─── Minimal Q stub (enough for Safecloud.js + stream.js to parse) ───────────
-var Q = {
-    text: {},
-    Text: { addFor: function(){} },
-    Tool: { define: function(){} },
-    exports: function(fn){ fn(Q, {}); },
-    Method: function(){ return {}; },
-    Event:  function(){ return { set: function(){} }; },
-    Config: { get: function(p, d){ return d; } },
-    getObject: function(path, obj) {
-        var parts = (typeof path === 'string' ? path.split('.') : path);
-        var cur = obj;
-        for (var i = 0; i < parts.length; i++) {
-            if (cur == null) return undefined;
-            cur = cur[parts[i]];
-        }
-        return cur;
-    },
-    Safecloud: {
-        Client: {},
-        Jets:   {},
-        Drops:  {}
-    }
-};
-
-// ─── streamPath IIFE (extracted from Safecloud.js) ───────────────────────────
-function makeStreamPath() {
-    return (function () {
-        try {
-            var stored = localStorage.getItem('Q.Safecloud.Client.streamPath');
-            if (stored === 'sw' || stored === 'mse' || stored === 'blob' || stored === 'auto') {
-                return stored;
-            }
-        } catch (e) {}
-        return 'auto';
-    })();
+function makeStreamPath() { return ${pathExpression}; }
+function functions(window,navigator) {
+    ${choose}
+    ${isIOS}
+    return {choose:_choosePath,ios:_isIOS};
 }
-
-// ─── _isIOS helper (mirrors stream.js) ───────────────────────────────────────
-function _isIOS(overrideUA, overridePlatform, overrideTouchPoints) {
-    var ua       = overrideUA          !== undefined ? overrideUA          : navigator.userAgent;
-    var platform = overridePlatform    !== undefined ? overridePlatform    : navigator.platform;
-    var mtp      = overrideTouchPoints !== undefined ? overrideTouchPoints : navigator.maxTouchPoints;
-    return /iP(hone|od|ad)/.test(ua) || (platform === 'MacIntel' && mtp > 1);
+function _isIOS(userAgent,platform,maxTouchPoints) {
+    return functions(window,userAgent?{userAgent,platform,maxTouchPoints}:navigator).ios();
 }
-
-// ─── _choosePath (mirrors stream.js exactly) ─────────────────────────────────
-function _choosePath(videoManifest, fakeNoSW, fakeNoMS) {
-    var active = (videoManifest.versions && videoManifest.versions[0])
-        ? videoManifest.versions[0].manifest
-        : videoManifest;
-    var hasIndexTrack = active && active.tracks
-        && active.tracks.indexOf('index') >= 0;
-
-    var hasSW = (fakeNoSW ? false : ('serviceWorker' in navigator));
-    if (hasSW && !_isIOS() && hasIndexTrack) {
-        return 'sw';
-    }
-    var activeManifest = (videoManifest.versions && videoManifest.versions[0])
-        ? videoManifest.versions[0].manifest
-        : videoManifest;
-    var hasIdx = activeManifest.tracks && activeManifest.tracks.indexOf('index') >= 0;
-    var probeMime = 'video/mp4; codecs="avc1.42e01e,mp4a.40.2"';
-    var MSClass = fakeNoMS ? null : (window.MediaSource || window.ManagedMediaSource);
-    if (MSClass && hasIdx && MSClass.isTypeSupported(probeMime)) {
-        return 'mse';
-    }
-    return 'blob';
+function _choosePath(videoManifest,noSW,noMS) {
+    const device=noSW?{userAgent:navigator.userAgent,platform:navigator.platform,maxTouchPoints:navigator.maxTouchPoints}:navigator;
+    return functions(noMS?{}:window,device).choose(videoManifest);
 }
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
@@ -232,42 +146,13 @@ console.log('E2E browser tests ready');
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 (async function main() {
-    let jetProc = null;
-    let browser = null;
-
+    const network=cluster('sc-transport-');
+    let browser;
     try {
-        // ── 1. Start the Jet server ───────────────────────────────────────────
-        section('Jet server startup');
-        console.log('  Starting Jet at ' + JET_SCRIPT + ' ...');
-        jetProc = cp.spawn(process.execPath, [JET_SCRIPT], {
-            cwd: SAFEJET_DIR,
-            env: Object.assign({}, process.env, { Q_INC: Q_INC }),
-            stdio: ['ignore', 'pipe', 'pipe']
-        });
-
-        let jetStderr = '';
-        jetProc.stderr.on('data', function (d) { jetStderr += d.toString(); });
-        jetProc.stdout.on('data', function (d) { jetStderr += d.toString(); });
-
-        jetProc.on('exit', function (code) {
-            if (code !== null && code !== 0) {
-                console.error('  Jet exited early with code', code);
-                console.error(jetStderr.slice(-1000));
-            }
-        });
-
-        // Wait for the public port to be ready
-        try {
-            await waitForPort(JET_PORT, 'localhost', 15000);
-            console.log('  ✓  Jet port ' + JET_PORT + ' is open');
-            pass++;
-        } catch (e) {
-            console.error('  ✗  Jet failed to start: ' + e.message);
-            console.error(jetStderr.slice(-2000));
-            fail++;
-            process.exitCode = 1;
-            return;
-        }
+        section('Isolated Jet server startup');
+        const jet=await network.start(await network.create('transport'));
+        const JET_URL=jet.url, HEALTH_URL=jet.url+'/Safecloud/health';
+        okTruthy('Jet listening on isolated loopback',jet.port>0);
 
         // ── 2. Health endpoint ────────────────────────────────────────────────
         section('HTTP health endpoint');
@@ -327,35 +212,18 @@ console.log('E2E browser tests ready');
         // ── 5. socket.io: Safecloud/jet/info event ───────────────────────────
         section('socket.io Safecloud/jet/info event');
         try {
-            var { io: io2 } = require('socket.io-client');
-            var jetInfo = await new Promise(function (resolve, reject) {
-                var socket = io2(JET_URL + '/Safecloud/cloud', {
-                    transports: ['websocket'],
-                    timeout: 8000
-                });
-                socket.on('connect', function () {
-                    socket.emit('Safecloud/jet/info', {}, function (ack) {
-                        socket.disconnect();
-                        resolve(ack);
+            const socket=require('socket.io-client').io(JET_URL+'/Safecloud/cloud',{transports:['websocket'],timeout:8000});
+            try {
+                const info=await new Promise((resolve,reject)=>{
+                    socket.once('connect_error',reject);
+                    socket.timeout(7000).emit('Safecloud/jet/info',{},(timeout,err,reply)=>{
+                        if(timeout||err)return reject(timeout||err);
+                        resolve(reply);
                     });
-                    // Also listen for the broadcast event the server might send on connect
-                    socket.on('Safecloud/jet/info', function (data) {
-                        socket.disconnect();
-                        resolve(data);
-                    });
-                    // If no ack within 3s, resolve with null (event not implemented that way)
-                    setTimeout(function () { socket.disconnect(); resolve(null); }, 3000);
                 });
-                socket.on('connect_error', function (e) { reject(new Error(e.message)); });
-                setTimeout(function () { reject(new Error('timeout')); }, 9000);
-            });
-            // If jetInfo came back, check its shape; if null, the server handles it differently
-            if (jetInfo !== null) {
-                okTruthy('Safecloud/jet/info ack received', true);
-            } else {
-                console.log('  ✓  socket.io round-trip succeeded (no jet/info ack — normal)');
-                pass++;
-            }
+                ok('Safecloud/jet/info payment policy',info.requirePayment,false);
+                okTruthy('Safecloud/jet/info network',info.safebux?.chainId);
+            } finally { socket.disconnect(); }
         } catch (e) {
             console.error('  ✗  Safecloud/jet/info failed: ' + e.message);
             fail++;
@@ -363,7 +231,7 @@ console.log('E2E browser tests ready');
 
         // ── 6. Browser tests (Playwright Chromium) ───────────────────────────
         section('Browser: streamPath IIFE and _choosePath (real Chromium)');
-        browser = await chromium.launch({ headless: true });
+        browser = await launch();
         const context = await browser.newContext();
         const page = await context.newPage();
 
@@ -441,7 +309,7 @@ console.log('E2E browser tests ready');
             // Wait for socket to connect or error (max 5s)
             var socketResult = await page2.waitForFunction(function () {
                 return window.__socketResult !== null;
-            }, { timeout: 10000 }).then(function () {
+            }, undefined, { timeout: 10000 }).then(function () {
                 return page2.evaluate(function () { return window.__socketResult; });
             }).catch(function () {
                 return page2.evaluate(function () { return window.__socketResult; });
@@ -459,7 +327,7 @@ console.log('E2E browser tests ready');
 
     } finally {
         if (browser) { await browser.close(); }
-        if (jetProc) { jetProc.kill('SIGTERM'); }
+        await network.close();
     }
 
     // ── Summary ───────────────────────────────────────────────────────────────

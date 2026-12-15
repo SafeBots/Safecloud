@@ -21,18 +21,15 @@ function check(n, ok, extra) { ok ? pass++ : fail++; console.log(`  ${ok?'\u2713
 function section(t){ console.log('\n\u2500\u2500 ' + t + ' \u2500\u2500'); }
 
 (async () => {
-  const KEYS = {
-    jet:    '0x' + '11'.repeat(32),
-    viewer: '0x' + '22'.repeat(32),
-    drop:   '0x' + '33'.repeat(32),
-    author: '0x' + '44'.repeat(32),
-  };
+  const KEYS = Object.fromEntries(['jet','viewer','drop','author'].map(name =>
+    [name,ethers.Wallet.createRandom().privateKey]));
+  const chainId = 31337;
   const server = ganache.server({
     logging: { quiet: true },
-    chain: { chainId: 56, networkId: 56 },
+    chain: { chainId, networkId: chainId },
     wallet: { accounts: Object.values(KEYS).map(secretKey => ({ secretKey, balance: '0x3635C9ADC5DEA00000' })) }
   });
-  await server.listen(0);
+  await server.listen(0, '127.0.0.1');
   const provider = new ethers.JsonRpcProvider('http://127.0.0.1:' + server.address().port);
   const jet    = new ethers.Wallet(KEYS.jet, provider);
   const viewer = new ethers.Wallet(KEYS.viewer, provider);
@@ -53,7 +50,7 @@ function section(t){ console.log('\n\u2500\u2500 ' + t + ' \u2500\u2500'); }
   check('typehash gate', (await oc.PAYMENTS_TYPEHASH()).toLowerCase() ===
     '0xa6aa1cd3e819678d29365a4f2d841f112cc67f805d75ae9c99e164b63b955b63');
 
-  const domain = { name:'OpenClaiming', version:'1', chainId:56, verifyingContract:OC_ADDR };
+  const domain = { name:'OpenClaiming', version:'1', chainId, verifyingContract:OC_ADDR };
   const TYPES = { Payment:[
     {name:'payer',type:'address'},{name:'token',type:'address'},{name:'recipientsHash',type:'bytes32'},
     {name:'max',type:'uint256'},{name:'line',type:'uint256'},{name:'nbf',type:'uint256'},
@@ -110,7 +107,7 @@ function section(t){ console.log('\n\u2500\u2500 ' + t + ' \u2500\u2500'); }
 
   // ══ Insufficient balance → fail, then retry after funding ══
   section('Insufficient balance: fails, then succeeds on retry after funding');
-  const poorPayer = new ethers.Wallet('0x'+'55'.repeat(32), provider);
+  const poorPayer = ethers.Wallet.createRandom().connect(provider);
   await (await jetTx.sendTransaction({ to: poorPayer.address, value: ethers.parseEther('1') })).wait();
   // poorPayer approves but has NO token balance
   const poorApproveNM = new ethers.NonceManager(poorPayer);

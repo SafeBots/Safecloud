@@ -1,0 +1,51 @@
+{
+  "name": "market",
+  "types": {
+    "inventory": {
+      "initial": {
+        "free": 3,
+        "held": 0,
+        "sold": 0,
+        "price": 7
+      },
+      "methods": {
+        "reserve": {
+          "WHEN": "available.safe",
+          "VALIDATE": "valid.safe",
+          "PROPOSE": "reserve.safe",
+          "REQUIRE": "stock.safe",
+          "EMIT": "send.safe"
+        },
+        "confirm": {
+          "WHEN": "pending.safe",
+          "VALIDATE": "pass.safe",
+          "PROPOSE": "confirm.safe",
+          "REQUIRE": "stock.safe",
+          "EMIT": "empty.safe"
+        },
+        "release": {
+          "WHEN": "pending.safe",
+          "VALIDATE": "pass.safe",
+          "PROPOSE": "release.safe",
+          "REQUIRE": "stock.safe",
+          "EMIT": "empty.safe"
+        }
+      }
+    },
+    "wallet": {
+      "initial": {
+        "credit": 10,
+        "charged": 0
+      },
+      "methods": {
+        "debit": {
+          "WHEN": "pass.safe",
+          "VALIDATE": "authorized.safe",
+          "PROPOSE": "charge.safe",
+          "REQUIRE": "funds.safe",
+          "EMIT": "empty.safe"
+        }
+      }
+    }
+  }
+}

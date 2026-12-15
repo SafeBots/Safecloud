@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Licensed playback · Safecloud</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;color:#f3f7ff;background:#071323}
+body{margin:0;background:radial-gradient(ellipse at 25% 20%,#14334d 0,transparent 75%);min-height:100vh}
+main,header{width:min(1040px,92%);margin:auto}
+header{padding:22px 0;display:flex;gap:12px;align-items:center;border-bottom:1px solid #254057;font-size:21px;font-weight:700}
+header span{margin-left:auto;border-radius:20px;background:#123d43;color:#a4f7e5;font-size:13px;padding:5px 14px;font-weight:600}
+h1{font-size:clamp(28px,4vw,44px);margin:28px 0 6px;line-height:1.15;letter-spacing:0}
+h2{font-size:21px;margin:0 0 10px}
+p{margin:0 0 22px;color:#c3d3e6}
+section{display:grid;grid-template-columns:2fr 1fr;gap:22px;align-items:start}
+aside{padding:22px;border:1px solid #28435e;background:#0f2338;border-radius:17px}
+video{width:100%;display:block;background:#07111e;border-radius:16px;aspect-ratio:16/9}
+dl{margin:0}
+dt{margin-top:16px;color:#bbcee3;font-size:14px}
+dd{margin:1px 0 0;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+meter{display:block;width:100%;height:13px;margin:6px 0 0}
+small{display:block;margin:20px 0;color:#b2c8dd;font-size:14px}
+button{border:0;background:#86efd5;border-radius:10px;padding:12px 18px;font:inherit;color:#07271f;font-weight:650;margin-top:14px;cursor:pointer}
+button:disabled{color:#cad8ea;background:#234059;cursor:default}
+output{display:block;margin-top:14px;color:#a1f2d9;font-weight:600}
+@media(max-width:760px){section{grid-template-columns:auto;gap:15px}header{font-size:18px;padding:14px 0}header span{font-size:12px}h1{margin-top:20px}aside{padding:16px}dd{font-size:17px}dt{margin-top:10px}small{padding-bottom:12px}}
+</style>
+<script defer src="/player.js"></script>
+</head>
+<body>
+<header><img src="/safecloud.svg" width="36" height="36" alt="">Safecloud<span>Publisher demo</span></header>
+<main>
+<h1>Licensed video playback</h1>
+<p>This six-second test clip costs 0.25 Safebux per two-second segment. The author allows 0.50 per day.</p>
+<section>
+<div>
+<video muted playsinline width="480" aria-label="Animated video test pattern"></video>
+<button type="button" id="play">Play licensed preview</button>
+<output id="status" aria-live="polite">Ready to request the first segment.</output>
+</div>
+<aside>
+<h2>Today’s license</h2>
+<dl>
+<dt>Approved website</dt><dd>watch.example.test</dd>
+<dt>Segments unlocked</dt><dd id="segments">0 of 3</dd>
+<dt>Authorized playback</dt><dd><span id="seconds">0</span> of 60 seconds</dd>
+<dt>Safebux approved</dt><dd><span id="approved">0.00</span> of 0.50</dd>
+</dl>
+<meter id="usage" aria-label="Share of daily spending cap used" min="0" max="2" value="0"></meter>
+</aside>
+</section>
+<small>Temporary local license · Daily limits reset at midnight UTC · No money changes hands in this demo.</small>
+</main>
+</body>
+</html>

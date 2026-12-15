@@ -40,6 +40,7 @@ Q.exports(function (Q, _) {
                 return _.emit('Safecloud/drop/register', payload).then(function (ack) {
                     if (ack && ack.dropId) {
                         _._state.dropId = ack.dropId;
+                        if(typeof window!=='undefined')window.dispatchEvent(new Event('safecloud-drop-registered'));
                         // Persist dropId in sessionStorage for stability across reconnects
                         try { sessionStorage.setItem('Q.Safecloud.Client.dropId', ack.dropId); } catch(e) {}
                     }

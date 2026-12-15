@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#241f3b">
+<title>Pocket · Private notebook</title>
+<link rel="stylesheet" href="pocket.css">
+<script defer src="/_safe/socket.io.js"></script>
+<script defer src="/_safe/client.js"></script>
+<script defer src="/_safe/sdk.js"></script>
+<script defer src="pocket.js"></script>
+</head>
+<body>
+<header><strong><span aria-hidden="true"></span>Pocket</strong><small>Private · On this device</small></header>
+<main>
+<form id="rename"><input id="title" aria-label="Notebook title" maxlength="64" required disabled><button disabled>Rename</button></form>
+<div class="sheet">
+<nav aria-label="Notes"><h2>Notes</h2><button id="new" disabled>+ New note</button><div id="notes"></div></nav>
+<section>
+<form id="edit">
+<input placeholder="Note title" aria-label="Note title" id="label" maxlength="76" required disabled>
+<textarea aria-label="Note body" id="text" placeholder="Write something to remember…" maxlength="7400" disabled></textarea>
+<div class="row"><button id="file" type="button" hidden></button>
+<label id="pick">Attach a small file <input type="file" id="attach" disabled></label>
+<button class="primary" id="save" disabled>Save note</button></div>
+</form>
+<p id="notice" role="status">Connecting…</p>
+</section>
+</div>
+<p class="tip">Each note can hold up to 8 KiB of text and metadata. Files can be up to 32 KiB. Save changes before closing this tab.</p>
+</main>
+</body>
+</html>

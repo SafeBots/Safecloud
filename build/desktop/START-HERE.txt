@@ -1,0 +1,37 @@
+Safecloud 5.0 beta
+
+Open the Client
+  Mac       On macOS 13 or later, drag Safecloud.app to Applications and open it.
+  Windows   Use the Start menu, or run Safecloud.exe in the extracted folder.
+            Use x64 Windows with .NET Framework for the GUI launcher.
+  Linux     Run ./install.sh, then choose Safecloud in your applications menu.
+            Use a recent distribution with glibc 2.33 or later, libstdc++ from
+            GCC 11 or later, xdg-utils, util-linux and a browser.
+
+Keep the Client and Jet programs together. The Client opens your browser at
+a private address on this computer. Never share the launch link. Launch
+Safecloud again to reopen the same Client. Use Quit in the page to stop it.
+Closing the browser tab keeps the service running.
+
+If the browser stays closed, check the default browser and TCP port 17643.
+Close any other copy of Safecloud first. In a terminal, run the following
+command and open the private link yourself.
+
+  Mac       /Applications/Safecloud.app/Contents/MacOS/safecloud-client --no-open
+  Windows   .\safecloud-client.exe --no-open    (inside the installed folder)
+  Linux     "$HOME/.local/lib/safecloud/safecloud-client" --no-open
+
+In a Mac cross-check build the program inside Contents/MacOS is named
+Safecloud. Use the native, publisher-signed and notarized app for distribution.
+For other platforms also check the signature, repository and SHA-256 for your
+download. Do not disable system protections to run an unverified download.
+
+Try Tally or Pocket in Apps. Optional network checks contact other hosts.
+Jet and Drop are off initially. Encrypted file backups here are local. Keep
+another copy on a separate device. A backup password cannot be recovered.
+Quit first and back up the whole account folder to preserve app keys and data.
+
+Safecloud is distributed under GNU AGPL version 3 without warranty. Run the
+Client or Jet program with --licenses to read the embedded license notices.
+Get the corresponding source, pinned dependencies, build instructions and
+verification report from Safecloud-5.0.zip alongside this release.

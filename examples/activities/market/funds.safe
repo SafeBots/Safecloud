@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs proposal: Proposal
+ */
+return proposal.state.credit >= 0 && proposal.state.charged + proposal.state.credit === 10;

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A Client can serve private objects to local applications. A Drop can separately use S3-compatible storage for encrypted chunks.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/s3.html">
+<title>Use S3-compatible storage · Safecloud 5 Developers</title>
+<meta property="og:title" content="Use S3-compatible storage · Safecloud 5 Developers">
+<meta property="og:description" content="A Client can serve private objects to local applications. A Drop can separately use S3-compatible storage for encrypted chunks.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/s3.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Use S3-compatible storage · Safecloud 5 Developers">
+<meta name="twitter:description" content="A Client can serve private objects to local applications. A Drop can separately use S3-compatible storage for encrypted chunks.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html">SafeScript</a><a href="intercloud.html">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html" aria-current="page">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html">Domains &amp; passkeys</a><a href="swarms.html">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Integrations</div><h1>Use S3-compatible storage</h1><span class="pill good"><i></i>Tested locally</span><p>A Client can serve private objects to local applications. A Drop can separately use S3-compatible storage for encrypted chunks.</p></div>
+
+<div class="matrix"><table><thead><tr><th data-label="Path">Path</th><th data-label="Credentials">Credentials</th><th data-label="Boundary">Boundary</th></tr></thead><tbody><tr><td data-label="Path">PHP or AWS SDK → Client</td><td data-label="Credentials">Local expiring access file for a bucket and prefix</td><td data-label="Boundary">The Client decrypts authorized objects. The API stays on loopback.</td></tr><tr><td data-label="Path">Drop → S3 or R2</td><td data-label="Credentials">Operator-provisioned provider credentials for one bucket</td><td data-label="Boundary">The backend handles opaque chunks. Protect the account and audit provider access separately.</td></tr></tbody></table></div>
+<h2 id="request"><a href="#request">Store a receipt</a></h2>
+<p>Use <code>npm run test:checkout</code> for a temporary store. In your own integration, provide the scoped access file path through <code>RECEIPT_FILE</code> and choose the actual loopback port. The following code assumes the receipt service is already running on port 19330.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Node.js</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Node.js"><code>const fs = require('node:fs');
+const {S3Client, ListObjectsV2Command} = require('@aws-sdk/client-s3');
+const grant = JSON.parse(fs.readFileSync(process.env.RECEIPT_FILE));
+const client = new S3Client({
+  endpoint: 'http://127.0.0.1:19330',
+  forcePathStyle: true, region: grant.region, credentials: grant
+});
+client.send(new ListObjectsV2Command({
+  Bucket: grant.bucket, Prefix: grant.prefix
+})).then(page =&gt; console.log(page.Contents))
+  .finally(() =&gt; client.destroy());</code></pre></div>
+<p>Use SigV4 with a signed payload hash, region <code>us-east-1</code> and path-style addressing. A read grant permits GET, HEAD and paginated ListObjectsV2 within its prefix. Write adds PUT and DELETE. The small local profile limits each object to 256 KiB and each bucket to 32 MiB of live data or 1,024 objects.</p>
+<aside class="notice caution"><strong>Provider checks remain separate</strong><p>The local test uses the official JavaScript AWS SDK, PHP requests and the Safecloud S3 backend. An external AWS or Cloudflare R2 account was not used. Multipart uploads, presigned links, ranges and public ACLs are outside the local profile.</p></aside>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>node tests/storage_s3.test.js
+npm run test:checkout</code></pre></div>
+<span class="path">End-to-end checkout and prefix credentials <code>docs/s3-client.md</code></span>
+
+<a class="next" href="git.html"><span>Next guide</span><strong>Git <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

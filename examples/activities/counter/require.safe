@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs proposal: Proposal
+ */
+return proposal.state.count >= 0 && proposal.state.count <= 1000000;

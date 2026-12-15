@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#153d34">
+<title>Tally · Safecloud</title>
+<link rel="stylesheet" href="ui.css">
+<script defer src="/_safe/socket.io.js"></script>
+<script defer src="/_safe/client.js"></script>
+<script defer src="/_safe/sdk.js"></script>
+<script defer src="ui.js"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true"></span> Tally</div><span id="live" class="connection">Connecting</span></header>
+<main>
+<section class="board">
+<div class="eyebrow">Shared counter</div>
+<h1 id="title">Today’s count</h1>
+<div class="dial"><output id="count" aria-live="polite">—</output><div class="ticks"></div></div>
+<div class="buttons">
+<button id="down" disabled aria-label="Subtract one">−</button>
+<button id="up" disabled>Add one <span>+</span></button>
+</div>
+<p id="status" role="status">Checking access to this counter…</p>
+</section>
+<section class="history">
+<div class="top"><h2>Recent changes</h2><button id="sync" disabled>Sync</button></div>
+<ol id="actions"><li>Changes will appear here.</li></ol>
+<div id="review" hidden><p>An edit needs review. Keep this queue or discard the pending changes and reload.</p><button id="discard">Discard pending changes</button></div>
+<div class="integrity"><div>Latest receipt</div><samp id="hash">—</samp><div id="version">No verified revision yet</div></div>
+</section>
+</main>
+<footer><span>Safecloud</span><span id="device"></span></footer>
+</body>
+</html>

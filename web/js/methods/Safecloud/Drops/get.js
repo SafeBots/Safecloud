@@ -36,9 +36,13 @@ Q.exports(function (Q, _) {
                             if (!chunk) { return null; }
                             // Update LRU in a separate transaction (read + write LRU only)
                             var tx2 = db.transaction(_.STORES.lru, 'readwrite');
-                            tx2.objectStore(_.STORES.lru).put({
-                                cid: cid, size: chunk.size || 0, lastAccessed: now
-                            });
+                            var lru=tx2.objectStore(_.STORES.lru);
+                            var read=lru.get(_.lruKey(cid));
+                            read.onsuccess=function(){
+                                // A GET may finish after eviction. Never resurrect
+                                // a deleted row or discard reservation metadata.
+                                if(read.result)lru.put({...read.result,lastAccessed:now});
+                            };
                             return {
                                 cid:        chunk.cid,
                                 iv:         chunk.iv,
@@ -50,19 +54,34 @@ Q.exports(function (Q, _) {
 
                     return Promise.all(chunkPromises).then(function (chunks) {
                         // Accumulate real served-bytes stats.
-                        // Rate comes from config so the dashboard matches the
-                        // actual token economics (see Safecloud.drop.sbuxPerMB).
-                        var SBUX_PER_MB = _.jetInfo(['drop', 'sbuxPerMB'],
-                            ['Safecloud', 'drop', 'sbuxPerMB'], 0.02);
+                        // The display rate is only an estimate. Volunteers have no
+                        // payout, even if a nominal rate is present in Jet info.
+                        var rate = Number(_.jetInfo(['drop', 'sbuxPerMB'],
+                            ['Safecloud', 'drop', 'sbuxPerMB'], 0.02));
+                        var SBUX_PER_MB = Number.isFinite(rate) && rate > 0 ? rate : 0;
+                        var stmt = paymentToken && paymentToken.stm;
+                        var currency = _.jetInfo(['safebux', 'address'], null, null);
+                        var chain = _.jetInfo(['safebux', 'chainId'], null, null);
+                        var metered = !!(stmt && _.jetInfo(['requirePayment'], null, false) === true
+                            && Array.isArray(paymentToken.sig) && paymentToken.sig[0]
+                            && typeof currency === 'string' && currency && typeof stmt.token === 'string'
+                            && currency.toLowerCase() === stmt.token.toLowerCase()
+                            && (!stmt.chainId || stmt.chainId === chain)
+                            && /^[1-9][0-9]{0,77}$/.test(String(stmt.max)));
+
                         chunks.forEach(function (ch) {
                             if (!ch) { return; }
-                            // ciphertext is base64; estimate plaintext size from length
-                            var bytes = ch.ciphertext
-                                ? Math.floor(ch.ciphertext.length * 3 / 4)
-                                : 0;
+                            // Count decoded bytes. Ignore base64 padding.
+                            var encoded=ch.ciphertext||'';
+                            var bytes=Math.max(0,Math.floor(encoded.length*3/4)
+                                -(encoded.endsWith('==')?2:encoded.endsWith('=')?1:0));
                             _._state.servedBytes  += bytes;
                             _._state.servedChunks += 1;
-                            _._state.safebuxEarned += (bytes / 1048576) * SBUX_PER_MB;
+                            var estimate = (bytes / 1048576) * SBUX_PER_MB;
+                            _._state.safebuxEarned += estimate;
+                            if (metered) {
+                                _._state.estimatedSafebux = (_._state.estimatedSafebux || 0) + estimate;
+                            }
                             _.logActivity('get', { bytes: bytes,
                                 paid: !!(paymentToken && paymentToken.sig
                                      && paymentToken.sig.length) });

@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs input: Input
+ */
+return typeof input.order === "number" && input.order > 0;

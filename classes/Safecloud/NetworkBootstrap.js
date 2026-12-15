@@ -5,34 +5,23 @@
  *
  * Manages how clients, Drops, and Jets discover the Safecloud network.
  *
- * Bootstrap flow:
- *   1. Client starts with a hardcoded list of well-known Jet addresses
- *   2. Connects to first reachable bootstrap Jet
- *   3. Bootstrap Jet returns the current Jet directory (licensed Jets)
- *   4. Client caches the directory for subsequent connections
- *   5. On reconnect, client tries cached Jets first, falls back to bootstrap
- *
- * Network modes:
- *   "public"     — connect to the official Safecloud network via bootstrap list
- *   "private"    — connect only to a specified Jet (self-hosted mode)
- *   "hybrid"     — self-hosted Jet joined to the public swarm (licensed)
- *
- * Embed player bootstrap:
- *   The <iframe> embed player loads from a Safebots-hosted URL. The player's
- *   bootstrap is a URL, not embedded code — the host controls what the player
- *   connects to. Every embed on every website routes through the official network.
+ * Public and hybrid callers use an optional directory and configured
+ * bootstrap list. Private clients use only explicit origins in the given
+ * order. Cached public announcements never become private destinations.
+ * Signing and validating directory snapshots belongs to the caller.
  */
 
 var crypto = require('crypto');
 
 // ─── Official bootstrap list ─────────────────────────────────────────────────
-// These are Safebots-operated Jets. Hardcoded in official builds.
+// Planned HTTPS entry points. Reachability must be checked at runtime.
 // Self-hosted deployments override via config.
 var DEFAULT_BOOTSTRAP = [
-    // Placeholder addresses — replaced with real Safebots Jet URLs at launch
+    // Planned HTTPS bootstrap endpoints; deployment and DNS are operator-managed.
     { url: 'https://jet1.safecloud.network', region: 'us-east' },
     { url: 'https://jet2.safecloud.network', region: 'eu-west' },
-    { url: 'https://jet3.safecloud.network', region: 'ap-southeast' }
+    { url: 'https://jet3.safecloud.network', region: 'ap-southeast' },
+    { url: 'https://jet4.safecloud.network', region: 'unspecified' }
 ];
 
 var DEFAULT_EMBED_BASE = 'https://embed.safecloud.network';
@@ -47,7 +36,8 @@ var NetworkBootstrap = module.exports = {};
  * @param {Object} options
  * @param {string} [options.mode] — "public" | "private" | "hybrid" (default: "public")
  * @param {Array}  [options.bootstrapList] — override default bootstrap Jet list
- * @param {string} [options.privateJetUrl] — Jet URL for private mode
+ * @param {string} [options.privateJetUrl] — single private Jet URL
+ * @param {Array<string>} [options.privateJetUrls] — ordered private origins
  * @param {string} [options.networkId] — network identifier
  * @param {string} [options.embedBase] — base URL for embed player
  * @param {number} [options.directoryTtlMs] — how long to cache the Jet directory (default: 600000 = 10 min)
@@ -56,11 +46,16 @@ var NetworkBootstrap = module.exports = {};
  */
 NetworkBootstrap.init = function (options) {
     options = options || {};
-    NetworkBootstrap._mode = options.mode || 'public';
-    NetworkBootstrap._bootstrapList = options.bootstrapList || DEFAULT_BOOTSTRAP.slice();
-    NetworkBootstrap._privateJetUrl = options.privateJetUrl || null;
-    NetworkBootstrap._networkId = options.networkId || DEFAULT_NETWORK_ID;
-    NetworkBootstrap._embedBase = options.embedBase || DEFAULT_EMBED_BASE;
+    const mode=options.mode||'public';
+    if(!['public','hybrid','private'].includes(mode))throw Error('Unknown Jet network mode');
+    const restricted=mode==='private';
+    const list=options.privateJetUrls??(options.privateJetUrl?[options.privateJetUrl]:[]);
+    if(restricted&&(!Array.isArray(list)||list.length>32||!list.every(validPrivateOrigin)||
+        new Set(list).size!==list.length))throw Error('Use distinct HTTPS private Jet origins or loopback URLs');
+    NetworkBootstrap._mode = mode;
+    NetworkBootstrap._bootstrapList = restricted ? list.map(url=>({url,region:'local'})) : options.bootstrapList || DEFAULT_BOOTSTRAP.slice();
+    NetworkBootstrap._networkId = options.networkId || (restricted?'private:local':DEFAULT_NETWORK_ID);
+    NetworkBootstrap._embedBase = options.embedBase || (restricted?list[0]:DEFAULT_EMBED_BASE);
     NetworkBootstrap._directoryTtlMs = options.directoryTtlMs || 600000;
     NetworkBootstrap._connectTimeoutMs = options.connectTimeoutMs || 5000;
     NetworkBootstrap._maxRetries = options.maxRetries || 3;
@@ -72,8 +67,8 @@ NetworkBootstrap.init = function (options) {
 /**
  * Get the list of Jet addresses to try connecting to, in priority order.
  *
- * Order: cached directory Jets (shuffled) → bootstrap list → private Jet.
- * In private mode, returns only the private Jet.
+ * Public entries are shuffled with an optional region preference.
+ * Private profiles return only their explicitly configured origins.
  *
  * @param {Object} [options]
  * @param {string} [options.preferRegion] — prefer Jets in this region
@@ -83,10 +78,10 @@ NetworkBootstrap.getJetList = function (options) {
     options = options || {};
 
     if (NetworkBootstrap._mode === 'private') {
-        if (!NetworkBootstrap._privateJetUrl) {
+        if (!NetworkBootstrap._bootstrapList?.length) {
             throw new Error('NetworkBootstrap: private mode requires privateJetUrl');
         }
-        return [{ url: NetworkBootstrap._privateJetUrl, region: 'local' }];
+        return NetworkBootstrap._bootstrapList.map(j=>({...j}));
     }
 
     var jets = [];
@@ -131,7 +126,7 @@ NetworkBootstrap.getJetList = function (options) {
  * @param {Array<{url: string, region: string, jetId: string}>} directory
  */
 NetworkBootstrap.updateDirectory = function (directory) {
-    if (!Array.isArray(directory)) { return; }
+    if (NetworkBootstrap._mode==='private'||!Array.isArray(directory)) { return; }
     NetworkBootstrap._directory = directory.slice();
     NetworkBootstrap._directoryFetchedAt = Date.now();
     // Also update cached Jets
@@ -143,7 +138,7 @@ NetworkBootstrap.updateDirectory = function (directory) {
  * @param {Object} jet — {url, region, jetId}
  */
 NetworkBootstrap.cacheJet = function (jet) {
-    if (!jet || !jet.url) { return; }
+    if (NetworkBootstrap._mode==='private'||!jet || !jet.url) { return; }
     if (!NetworkBootstrap._cachedJets) { NetworkBootstrap._cachedJets = []; }
     if (!_containsUrl(NetworkBootstrap._cachedJets, jet.url)) {
         NetworkBootstrap._cachedJets.push(jet);
@@ -170,7 +165,9 @@ NetworkBootstrap.uncacheJet = function (url) {
  */
 NetworkBootstrap.embedUrl = function (cid, options) {
     options = options || {};
-    var base = options.embedBase || NetworkBootstrap._embedBase || DEFAULT_EMBED_BASE;
+    var base = options.embedBase || NetworkBootstrap._embedBase;
+    if (!base && NetworkBootstrap._mode==='private')throw Error('Set a private player base.');
+    base ||= DEFAULT_EMBED_BASE;
     return base + '/player/' + encodeURIComponent(cid);
 };
 
@@ -213,7 +210,7 @@ NetworkBootstrap.networkId = function () {
  * @return {Array}
  */
 NetworkBootstrap.bootstrapList = function () {
-    return (NetworkBootstrap._bootstrapList || DEFAULT_BOOTSTRAP).slice();
+    return (NetworkBootstrap._bootstrapList || DEFAULT_BOOTSTRAP).map(j=>({...j}));
 };
 
 /**
@@ -240,7 +237,7 @@ NetworkBootstrap.stats = function () {
         directoryCount:    NetworkBootstrap._directory ? NetworkBootstrap._directory.length : 0,
         cachedJetCount:    NetworkBootstrap._cachedJets ? NetworkBootstrap._cachedJets.length : 0,
         directoryFresh:    NetworkBootstrap.isDirectoryFresh(),
-        embedBase:         NetworkBootstrap._embedBase || DEFAULT_EMBED_BASE
+        embedBase:         NetworkBootstrap._embedBase || (NetworkBootstrap._mode==='private'?null:DEFAULT_EMBED_BASE)
     };
 };
 
@@ -262,13 +259,21 @@ NetworkBootstrap.serialize = function () {
  * @param {Object} snapshot
  */
 NetworkBootstrap.restore = function (snapshot) {
-    if (!snapshot) { return; }
+    if (!snapshot||NetworkBootstrap._mode==='private'||snapshot.networkId!==NetworkBootstrap.networkId()) { return; }
     if (snapshot.cachedJets) { NetworkBootstrap._cachedJets = snapshot.cachedJets; }
     if (snapshot.directory)  { NetworkBootstrap._directory = snapshot.directory; }
     if (snapshot.directoryFetchedAt) { NetworkBootstrap._directoryFetchedAt = snapshot.directoryFetchedAt; }
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function validPrivateOrigin(value) {
+    try{
+        const u=new URL(value);
+        return typeof value==='string'&&value===u.origin&&(u.protocol==='https:'||
+            u.protocol==='http:'&&['127.0.0.1','[::1]','localhost'].includes(u.hostname)&&!!u.port);
+    }catch(_){return false;}
+}
 
 function _containsUrl(list, url) {
     for (var i = 0; i < list.length; i++) {

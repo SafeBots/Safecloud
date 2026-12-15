@@ -1,5 +1,7 @@
 # Get Started: run a Jet
 
+For public hostname/DNS setup, HTTPS, DHT bootstrap and the opt-in public statistics pilot, see [Running public Jets and Drops](../docs/public-network.md). The public cross-Jet file-routing path is experimental. For optional automatic public names, see [Managed Jet registration](../docs/jet-registration.md) (deployment pilot; public DNS/ACME not yet verified).
+
 A **Jet** is the coordinator. It routes encrypted chunks between Drops and
 viewers, verifies each payment token cryptographically, and settles
 micropayments on-chain. It's permissionless — you don't register with anyone,

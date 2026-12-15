@@ -1,29 +1,9 @@
-# Attestation Trust Roots
+# Attestation trust roots
 
-This directory holds pinned root CA certificates and verifier keys for each TEE provider. They are committed to the repository and loaded by `TrustStore.js` at runtime.
+The Activity Nitro policy loads `nitro.json` through `TrustStore.nitroRoot()`. It verifies the self-signature, CA bit and the SHA-256 digest of the certificate's DER bytes. This pin is bundled in the native executables.
 
-## Files
+* [AWS Nitro Enclaves G1 source archive](https://aws-nitro-enclaves.amazonaws.com/AWS_NitroEnclaves_Root-G1.zip) has SHA-256 `8cf60e2b2efca96c6a9e71e851d00c1b6991cc09eadbe64a6a1d1b1eb9faff7c`.
+* [AWS fingerprint instructions](https://docs.aws.amazon.com/enclaves/latest/user/verify-root.html) give the DER SHA-256 value `641a0321a3e244efe456463195d606317ed7cdcc3c1756e09893f3c68f79bb5b`.
+* Review any vendor rotation independently before updating both the bundled certificate and code pin. Never select a root from the evidence itself.
 
-| File | Provider | Source | Algorithm |
-|---|---|---|---|
-| `nitro-root.der` | AWS Nitro | https://aws-nitro-enclaves.amazonaws.com/AWS_NitroEnclaves_Root-G1.zip | ECDSA P-384 |
-| `amd-root.der` | AMD SEV-SNP | https://kdsintf.amd.com/vlek/v1/Milan/cert_chain (root cert) | ECDSA P-384 |
-| `intel-root.der` | Intel TDX | https://certificates.trustedservices.intel.com/Intel_SGX_Attestation_RootCA.der | RSA-3072 |
-
-## Populating
-
-Run the fetch script (requires curl or the `gh` CLI):
-
-```bash
-node scripts/fetch-trust-roots.js
-```
-
-Or fetch manually and verify the SHA-256 fingerprint matches the vendor's published value before committing.
-
-## OCI/Veraison
-
-The Veraison verifier public key is region-specific and changes with key rotation. It is fetched at verify time by `AttestationFetcher.js` and passed into `OCI.verify()` — nothing is pinned here for OCI.
-
-## GCP / Azure
-
-GCP and Azure use JWKS endpoints with rotating keys. `AttestationFetcher.js` fetches and caches them. The issuer URLs are pinned in `TrustStore.js`.
+Other verifier modules have separate trust and provisioning requirements. This distribution doesn't bundle AMD or Intel DER roots or an OCI Veraison key. Unit tests use their own fixtures. The Activity policy only enables the Nitro profile. Live Nitro acceptance still requires independent validation on real hardware.

@@ -23,4 +23,11 @@ Database.KeyCodec    = require('./KeyCodec');
 Database.Statement   = require('./Statement');
 Database.MySQLServer = require('./MySQLServer');
 
+Database.PageCodec = require('./PageCodec');
+Database.BufferPool = require('./BufferPool');
+Database.ColumnarStore = require('./ColumnarStore');
+Database.DatabaseManager = require('./DatabaseManager').DatabaseManager;
+Database.DBServer = require('./DBServer');
+Database.DBReplicator = require('./DBReplicator').DBReplicator;
+Database.DBGrant = require('./DBGrant');
 module.exports = Database;

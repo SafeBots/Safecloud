@@ -48,7 +48,9 @@ Q.exports(function () {
         servedBytes:   0,     // total bytes served via GET
         servedChunks:  0,     // total chunks served via GET
         storedChunks:  0,     // total chunks written via PUT
-        safebuxEarned: 0,     // SBUX at Safecloud.drop.sbuxPerMB per MB served
+        writtenBytes:  0,     // bytes of new chunks committed during this session
+        safebuxEarned: 0,     // legacy estimate for all served bytes
+        estimatedSafebux: 0,  // rate estimate on reads with a matching payment authorization
         challenges:    0,     // proof-of-storage challenges answered
         activity:      [],    // ring buffer of recent events (dashboards)
         _initTime:     null   // set to Date.now() in init()
@@ -120,6 +122,8 @@ Q.exports(function () {
         }).then(function (rows) {
             var bytes = 0;
             rows.forEach(function (r) { bytes += r.size || 0; });
+            var now=_.nowSec();
+            _._state.protectedBytes=rows.reduce((total,r)=>total+(r.leases?.some(x=>x.until>now)?r.size:0),0);
             _._state.usedBytes    = bytes;
             _._state.storedChunks = rows.length;
         }).catch(function () {
@@ -322,10 +326,10 @@ Q.exports(function () {
         var Bloom = Q.Data && Q.Data.Bloom;
         if (!Bloom || typeof Bloom.fromElements !== 'function') { return Promise.resolve(null); }
         return Promise.resolve().then(function () {
-            var filter = Bloom.fromElements(cids);
-            _._state.bloomFilter = filter;
-            return (filter && typeof filter.serialize === 'function')
-                ? filter.serialize() : null;
+            return Promise.resolve(Bloom.fromElements(cids)).then(function(filter){
+                _._state.bloomFilter=filter;
+                return filter&&typeof filter.serialize==='function'?filter.serialize():filter&&typeof filter.toBase64==='function'?filter.toBase64():null;
+            });
         });
     };
 

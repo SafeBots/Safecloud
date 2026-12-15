@@ -139,7 +139,7 @@ function makeQ(config, appDir) {
 
   // real crypto module tie-in used by _signPaymentToken
   try {
-    const cryptoMod = '/home/claude/cryptomod_new/Q/Crypto/OpenClaim/EVM.js';
+    const cryptoMod = CJS('Q/Crypto/OpenClaim/EVM.js');
     Q.Crypto.OpenClaim.EVM = origLoad.call(module, cryptoMod, module, false);
   } catch (e) { /* Jet falls back to ethers signing */ }
 
@@ -164,7 +164,7 @@ function makeQ(config, appDir) {
   Q._attached = { attached: { express: app, server: httpServer } };
   Q.plugins.Users = { listen: () => {}, Socket: { listen: () => ({ io: ioServer }) } };
 
-  await new Promise(res => httpServer.listen(0, res));
+  await new Promise(res => httpServer.listen(0, '127.0.0.1', res));
   const port = httpServer.address().port;
 
   Q.require = function (name) {
@@ -195,7 +195,7 @@ function makeQ(config, appDir) {
   for (let i = 0; i < enc.length; i += 16384) {
     const slice = enc.subarray(i, i + 16384);
     const cid = 'b' + crypto.createHash('sha256').update(slice).digest('hex').slice(0, 40);
-    chunks.push({ cid, tags: ['track/data'], bytes: slice.length });
+    chunks.push({ cid, tags: ['track/data'], bytes: slice });
   }
   const rootCid = 'bafy' + crypto.createHash('sha256').update(enc).digest('hex').slice(0, 40);
   ok('file encrypted + chunked', chunks.length >= 3);
@@ -241,20 +241,20 @@ function makeQ(config, appDir) {
   const storedChunks = {};
   await new Promise(res => { storageDrop.on('connect', res); setTimeout(res, 3000); });
   storageDrop.on('Safecloud/drop/put', (payload, cb) => {
-    const results = (payload.chunks || []).map(c => { storedChunks[c.cid] = true; return { cid: c.cid, stored: true }; });
-    if (cb) cb({ results });   // Jet merges r.results[i].stored
+    const results = (payload.chunks || []).map(c => { storedChunks[c.cid] = Buffer.from(c.bytes); return { cid: c.cid, stored: true }; });
+    if (cb) cb(null, { results });   // Jet merges r.results[i].stored
   });
-  await new Promise((resolve) => {
+  const registered = await new Promise((resolve) => {
     storageDrop.emit('Safecloud/drop/register',
       { dropId: 'storage-drop-1', evmAddress: (new ethers.Wallet('0x'+'33'.repeat(32))).address,
         minPerChunkWei: '0', capacityBytes: 1e9 },
-      () => resolve());
+      (err,data) => resolve(!err && data?.dropId==='storage-drop-1'));
     setTimeout(resolve, 2000);
   });
-  ok('storage Drop registered (real socket)', true);
+  ok('storage Drop registered (real socket)', registered);
 
   const putResp = await emitAck('Safecloud/subtree/put', {
-    chunks,
+    rootCid, chunks,
     link: ['track', 'data'],
     treeN: 2, treeDepth: 1,
     payments: [],  // authored write, not paid
@@ -262,9 +262,16 @@ function makeQ(config, appDir) {
   // success ack is node-style: { err: null, data: { results: [...] } }
   const putOk = putResp && putResp.err == null && putResp.data && Array.isArray(putResp.data.results);
   ok('real _handleSubtreePut accepted the upload', !!putOk);
-  const anyStored = putOk && putResp.data.results.some(r => r.stored);
+  const allStored = putOk && putResp.data.results.length===chunks.length &&
+      putResp.data.results.every((r,i) => r.stored && r.cid===chunks[i].cid && storedChunks[r.cid]?.equals(chunks[i].bytes));
   if (putOk) console.log('    put results:', JSON.stringify(putResp.data.results.slice(0,2)), '| drop saw', Object.keys(storedChunks).length, 'chunks');
-  ok('chunks fanned out to the real storage Drop', !!anyStored);
+  ok('all encrypted bytes fanned out to the real storage Drop', !!allStored);
+  if(allStored) {
+    const reader = crypto.createDecipheriv('aes-256-gcm',key,iv);
+    reader.setAuthTag(cipher.getAuthTag());
+    const replay=Buffer.concat(chunks.map(c=>storedChunks[c.cid]));
+    ok('authenticated reconstruction of the original file', Buffer.concat([reader.update(replay),reader.final()]).equals(plaintext));
+  }
   if (!putOk) console.log('    put response:', JSON.stringify(putResp));
 
   // ---------------------------------------------------------------------------
@@ -339,20 +346,14 @@ function makeQ(config, appDir) {
     if (fs.existsSync(cidFile)) {
       const saved = JSON.parse(fs.readFileSync(cidFile, 'utf8'));
       persisted = Object.keys(saved).length > 0;
-      hasRoot = !!saved[rootCid];
+      hasRoot = JSON.stringify(saved[rootCid]?.['track/data'])===JSON.stringify(chunks.map(c=>c.cid));
     }
   } catch (e) {}
-  // debug: also check tmpdir fallback location
-  const tmpFile = path.join(os.tmpdir(), 'Safecloud.cidIndex.json');
-  const tmpExists = fs.existsSync(tmpFile);
-  console.log('    cidFile(appDir) exists:', fs.existsSync(cidFile), '| tmp fallback exists:', tmpExists);
-  if (!persisted && tmpExists) {
-    try { const t=JSON.parse(fs.readFileSync(tmpFile,'utf8')); persisted=Object.keys(t).length>0; hasRoot=!!t[rootCid]; } catch(e){}
-  }
   ok('CID index snapshot written to disk by real PUT', persisted);
   ok('persisted index contains the uploaded rootCid', hasRoot);
 
-  sock.close(); ioServer.close(); httpServer.close(); await server.close();
+  sock.close(); storageDrop.close(); ioServer.close(); httpServer.close(); await server.close();
+  fs.rmSync(appDir,{recursive:true,force:true});
   console.log('\n' + '='.repeat(62));
   console.log(` END-TO-END: ${pass} passed, ${fail} failed`);
   console.log('='.repeat(62));

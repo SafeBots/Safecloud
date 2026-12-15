@@ -1,4 +1,58 @@
-# Safecloud Release Notes
+# Safecloud release notes
+
+## 5.0.0 beta
+
+This release builds on the reconstructed source at `a1fe765`. See the [milestone register](Safecloud-5.0-roadmap.md), verification report (`verification/5.0-update/report.md` in the full archive) and [deployment gates](TODO.md) for the tested scope. Historical checkpoint notes remain in Git.
+
+### Jet and author update
+
+- Start with a public aggregate dashboard on the local Jet listener. Choose **Manage Jet** on the host to hide graphs, approve alternate domains, authorize remote operators or review reservations. A first visitor has no operator privileges. Both visibility modes offer **Launch a Drop**.
+- Keep an alternate address with its own passkey. Optional vault linking protects a single data key separately for each approved credential. Browser Drop inventories remain local to their own origin and profile.
+- Use **Authors** to sign a license for an exact HTTPS origin, content root and UTC interval. Approve segments against daily playback and Safebux limits. Publishers integrate redemption with the author service. Approving a cost moves no funds.
+- Reserve space on eligible browser Drops. The operator reviews competing requests together. Encrypted writes use their allocation before ordinary data when space runs short. Save the recovery receipt and password separately. Keep the original as availability depends on connected Drops.
+- Choose the public group or configure independent private discovery and approved peers. A second Jet can request an eligible encrypted piece from its holder with explicit sharing. A lookup does not create a replica. The [operator guides](docs/README.md) cover the boundaries.
+
+### Verification for this update
+
+The measured run (`verification/5.0-update/report.md` in the full archive) includes 210 Safecloud commands and a separate 26-command SafeDB run. The additional coverage includes operator enrollment, linked account recovery, audio and segmented video playback under daily allowances, encrypted dataset range reads, protected file transfer, and separate public and private Jet groups. See the first attempts (`verification/5.0-update/attempts.json` in the full archive) and [known limitations](TODO.md) before rollout. The GitHub workflow includes the operator tests on Linux x64. The cloud results leave native Mac and Windows, hosted Actions, signing and fresh attestation as separate checks.
+
+### What you can try
+
+- Launch a local Client in your browser on macOS, Windows or Linux. Back up selected files with password-based encryption. Open Tally or Pocket, review the grant and verify the signed journal. The optional Jet and storage-only Drop start from **Network**. A new Client stays local until you request a network check.
+- Enroll two browser profiles in [Daybook](docs/browser-sdk.md) to exchange signed messages and edit a Yjs document offline. Reconnect to merge changes. Stream permissions apply to HTTP, sockets and catch-up.
+- Run the [example applications](docs/examples.md) for ticket reservations, a verified package registry, a synthetic dataset, private databases, a PHP order with an encrypted S3 receipt, scheduled operations and paid requests.
+- Read [the developer portal](docs/developer-portal.md) offline or on a local Jet. It includes integration paths, role and provider diagrams, supported capabilities, trust assumptions and copyable commands.
+
+### Data and verification
+
+- [SafeDB](docs/safedb-v2.md) now supports per-connection MVCC, crash recovery, paged and compressed columns, bounded caches, catalog and index migration, additional DDL, pruning and streaming plans. The Client scopes database switching, keys, budgets, grants and MySQL wire accounts. Encrypted Prolly snapshots, sharing and writer epochs support independent restore with certified fencing.
+- The Mac bundle requires macOS 13 or later to match the two Jet libraries. The Linux Jet requires glibc 2.33 or later and libstdc++ with CXXABI_1.3.13.
+- The Windows launcher now resolves its adjacent Client when the install path contains an apostrophe. The hosted workflow checks both the portable GUI and the installed Start menu shortcut. The Mac packager reads the version from the project directory without inserting a path into JavaScript.
+- Stopping a desktop app also closes unused browser connections. App controls show when a command is in progress and become available again on completion.
+- The [browser SDK](docs/browser-sdk.md) caps delegated requests at the owner's grant expiry even when the actor signed in later. An overlong, already signed request is still rejected.
+- The [standalone cryptography helper](classes/Safecloud/CryptoAgility.js) now uses the locked library's current ML-DSA, ML-KEM and SLH-DSA interfaces. Its legacy `sphincs-sha2-256f` label selects FIPS 205 SLH-DSA-SHA2-256f. Pre-standard signatures are outside this profile.
+- The legacy Streams database suite now uses the bundled access levels. [Additional storage tests](docs/verification.md#additional-local-storage-checks) exercise real rclone and AWS SDK operations against isolated local data.
+- Standalone Streams preserve original author intent through [SafeDB storage and independent proof verification](docs/stream-proofs.md). Witnesses receive hiding commitments. Choose local provisional notifications or wait for a certificate. SafeDB and Streams can repair missed certificate delivery when retrying a locked record after a partition.
+- The pinned Intercloud runtime operates through generic ports. The controlled profile covers durable peer evidence, endorsement, strict quorum, sealed recovery and sequential certified beacon rotations. A trusted genesis and independently authenticated current heads remain essential.
+- [SafeScript Activities](docs/activities.md) have content-addressed types, phase-limited resources, isolated worker processes, per-instance queues and atomic state, journal and outbox commits. Authenticated asynchronous work supports redelivery and compensation. Cross-runtime checks restrict the portable subset. Public package publication and operator admission are separate operations.
+- [External effects](docs/effects.md) record scheduled requests and signed replies for offline replay. [Compute payment](docs/compute-payments.md) and [watcher accounting](docs/watcher-accounting.md) verify contract receipts, per-user quotas and shared funding limits on a local EVM.
+- [Provider policy](docs/provider-trust.md) binds the trusted head and one-use key delivery to mutual TLS sessions. A Linux helper requests Nitro evidence inside the measured workload. Tests cover key confirmation, rejection of virtual device evidence and an archived AWS signature. A fresh attested Safecloud deployment remains unverified.
+
+### Compatibility and migration
+
+1. Preserve the complete old data directories and keys before upgrading. Stop writers and take a consistent snapshot. Follow the [offline Streams migration](docs/safedb-v2.md#current-controlled-streams-migration-operation). Verify the result before switching backends. Old signed bytes must retain their original ordering. Do not silently repair an unverifiable record.
+2. Keep private SQL and S3 listeners on a trusted Client. Use separate short-lived scoped credentials. The MySQL endpoint supports a tested dialect subset. Unsupported operations can fail. Validate your schema, tools and recovery on disposable copies.
+3. Legacy arbitrary application WASM is retired. See [SafeScript](SafeScript.md) for the earlier Jet-only HTTP handler format. Use [application packages](docs/applications.md) and a separately approved deployment for new Activity code. Package upgrades require an explicit migration.
+4. Jet defaults to loopback. An invalid supplied configuration or incomplete TLS configuration stops startup. Review [server options](docs/install.md) and [managed registration](docs/jet-registration.md) before deployment. Browser database contents and passkeys depend on the exact origin.
+5. Older Git, IPFS, OCI, Drop and storage paths have regression coverage. Changes include ordered Git references, preservation of OCI manifest bytes, authorization and metering transaction fixes and current cryptographic library imports.
+
+### Distribution
+
+The [release workflow](.github/workflows/release.yml) builds native desktop packages and headless Jets on five targets. It checks a self-contained source checkout, the asset inventory and hashes before a tag can publish a prerelease. [Publisher signing](docs/release-signing.md) requires the owner's credentials. Verify the platform matrix (`verification/5.0-update/report.md` in the full archive) before distributing binaries. No public infrastructure, customer data, live signing identity or public funds were used for these tests.
+
+## Earlier releases
+
+The following historical entries describe their original versions. Their counts do not apply to the 5.0 runs.
 
 ## 4.8 — Duress Protection, Permissions, Documentation Portal
 

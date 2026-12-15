@@ -32,9 +32,9 @@ function TrustStore(overrides) {
     /**
      * AWS Nitro root CA (DER).
      * Source: https://aws-nitro-enclaves.amazonaws.com/AWS_NitroEnclaves_Root-G1.zip
-     * SHA-256: 8c:f6:0e:08:6e:0d:19:0a:54:89:4e:47:22:6c:10:03:...
+     * DER fingerprint is independently pinned against the AWS verification guide.
      */
-    this.nitroRoot = overrides.nitroRoot || _loadBundledCert('nitro-root.der');
+    this.nitroRoot = overrides.nitroRoot || TrustStore.nitroRoot();
 
     /**
      * AMD Root CA (DER) for SEV-SNP VCEK chain.
@@ -87,4 +87,12 @@ function _loadBundledCert(filename) {
     try { return fs.readFileSync(p); } catch (e) { return null; }
 }
 
+TrustStore.nitroRoot = function () {
+    const crypto = require('node:crypto');
+    const root = new crypto.X509Certificate(require('./trust-roots/nitro.json').pem);
+    if (crypto.createHash('sha256').update(root.raw).digest('hex') !==
+        '641a0321a3e244efe456463195d606317ed7cdcc3c1756e09893f3c68f79bb5b' ||
+        !root.ca || !root.verify(root.publicKey)) throw Error('Unexpected Nitro Enclaves root');
+    return root.raw;
+};
 module.exports = TrustStore;

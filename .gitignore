@@ -4,3 +4,28 @@ node_modules
 vendor/
 web/img/icons
 files/Places/icons/
+/web/q-runtime/
+/web/socket.io.js
+/web/text/
+/vendor/safescript/
+/sea-config.generated.json
+# User-specific runtime state and desktop/SEA build outputs
+/local/*
+!/local/.gitkeep
+/bin/client-bundle.cjs
+/bin/jet-bundle.cjs
+/sea-client.generated.json
+/sea-client.blob
+/sea-prep.blob
+/dist-desktop/
+/dist/
+
+/web/js/intercloud-runtime.generated.js
+/web/js/room-yjs.generated.js
+
+/verification/turn-2-rerun/
+
+/verification/turn-3-rerun/
+
+# One-time helper from the 4.8 to 5.0 merge ZIP
+/merge-5.cjs

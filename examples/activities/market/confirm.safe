@@ -1,0 +1,8 @@
+/**
+ * @safescript 2.1
+ * @needs state: State
+ */
+return {
+    state: {free: state.free, held: 0, sold: state.sold + 1, price: state.price},
+    result: {status: "sold"}
+};

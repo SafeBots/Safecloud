@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs state: State
+ */
+return state.held === 0 && state.free > 0;

@@ -63,17 +63,9 @@ Statement.prototype.run = function () {
 };
 
 /** Sync iterator over rows. */
-Statement.prototype.iterate = function () {
-    var rows = this.all.apply(this, arguments);
-    var i = 0;
-    var iter = {
-        next: function () {
-            if (i < rows.length) return { value: rows[i++], done: false };
-            return { value: undefined, done: true };
-        }
-    };
-    iter[Symbol.iterator] = function () { return iter; };
-    return iter;
+Statement.prototype.iterate = function* () {
+    const params = normaliseParams(arguments, this._bound);
+    for (const row of this._engine.iterate(this._sql, params)) yield this._transform(row);
 };
 
 /** Bind permanent params (returns this for chaining). */

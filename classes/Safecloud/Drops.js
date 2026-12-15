@@ -43,7 +43,8 @@
  * @static
  */
 
-var Q      = require('Q');
+// The chunk backend is also used in a standalone storage-only Drop.
+function platform() { return require('Q'); }
 var crypto = require('crypto');
 
 var Drops = module.exports = {};
@@ -221,7 +222,7 @@ Drops.verifyAnnounce = function (announce, publicKey) {
         delete copy.signature;
 
         // RFC 8785 canonical JSON — inline sort (same as Q.Data.canonicalize)
-        var canonical = Q.Data.canonicalize(copy);
+        var canonical = platform().Data.canonicalize(copy);
         var payload   = Buffer.from(canonical, 'utf8');
 
         // Signature is base64 raw r‖s (64 bytes, IEEE P1363) from WebCrypto ECDSA
@@ -288,8 +289,8 @@ Drops.verifyChallengeResponse = function (requestedCid, chunk) {
  * @return {Boolean}
  */
 Drops.shouldSlash = function (drop, failureLog) {
-    var minFailures = Q.Config.get(['Safecloud', 'drop', 'minSlashFailures'], 3);
-    var windowMs    = Q.Config.get(['Safecloud', 'drop', 'slashWindowMs'], 3600000);
+    var minFailures = platform().Config.get(['Safecloud', 'drop', 'minSlashFailures'], 3);
+    var windowMs    = platform().Config.get(['Safecloud', 'drop', 'slashWindowMs'], 3600000);
     var now         = Date.now();
 
     for (var cid in failureLog) {
@@ -305,23 +306,7 @@ Drops.shouldSlash = function (drop, failureLog) {
 
 /** RFC 8785 canonical JSON (inline, no external dep). */
 
-/** CIDv1 from a 32-byte SHA-256 Buffer. */
-function _digestToCid(digest) {
-    var header = Buffer.from([0x01, 0x55, 0x12, 0x20]);
-    var full   = Buffer.concat([header, digest]);
-    return 'b' + _base32(full);
-}
-
-function _base32(buf) {
-    var alpha = 'abcdefghijklmnopqrstuvwxyz234567';
-    var out = '', bits = 0, val = 0;
-    for (var i = 0; i < buf.length; i++) {
-        val = (val << 8) | buf[i]; bits += 8;
-        while (bits >= 5) { bits -= 5; out += alpha[(val >>> bits) & 0x1f]; }
-    }
-    if (bits > 0) { out += alpha[(val << (5 - bits)) & 0x1f]; }
-    return out;
-}
+var _digestToCid = require('./RawCID');
 
 /** Convert raw P-256 uncompressed key (65 bytes) to SPKI DER for Node.createPublicKey. */
 function _rawP256ToSpki(rawPoint) {

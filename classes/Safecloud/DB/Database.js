@@ -25,9 +25,14 @@
 var fs      = require('fs');
 var os      = require('os');
 var path    = require('path');
+const {Budget} = require('./Budget');
+const {ProtectedFiles} = require('./ProtectedFiles');
 var Engine  = require('./Engine');
+var Session = require('./Session');
 var Catalog = require('./Catalog');
 var Stmt    = require('./Statement');
+var Durable = require('./DurableFile');
+var WriterLock = require('./WriterLock');
 
 var _tmpIdx = 0;
 
@@ -40,7 +45,7 @@ function Database(filename, options) {
 
     var dbPath;
     if (this.memory) {
-        dbPath = path.join(os.tmpdir(), 'safedb_mem_' + process.pid + '_' + (++_tmpIdx));
+        dbPath = fs.mkdtempSync(path.join(os.tmpdir(), 'safedb_mem_'));
         this._tmpPath = dbPath;
     } else {
         dbPath = path.resolve(filename);
@@ -48,16 +53,30 @@ function Database(filename, options) {
     this._dbPath = dbPath;
 
     // Ensure directory exists
-    fs.mkdirSync(dbPath, { recursive: true });
+    Durable.mkdir(dbPath);
 
-    this._catalog = new Catalog(dbPath);
-    this._catalog.load();
-
-    this._engine = new Engine(dbPath, this._catalog);
-    this.open    = true;
+    this._releaseWriter = WriterLock.acquire(dbPath, {requireOS: options.requireOSWriterLock === true});
+    try {
+        this._io = options.key ? new ProtectedFiles(dbPath, options.key, options.tenant) : Durable;
+        this._budget = new Budget(options.limits || options);
+        this._catalog = new Catalog(dbPath, this._io);
+        this._catalog.load();
+        this._engine = new Engine(dbPath, this._catalog, {budget: this._budget, io: this._io});
+        this.open = true;
+    } catch(e) {
+        this._io?.close?.(); this._releaseWriter();
+        if (this._tmpPath) fs.rmSync(this._tmpPath, {recursive:true,force:true});
+        throw e;
+    }
 }
 
 // ─── Core API ─────────────────────────────────────────────────────────────────
+
+/** Open an independent SQL session on this database's single writer engine. */
+Database.prototype.openSession = function (options) {
+    this._checkOpen();
+    return new Session(this._engine, options);
+};
 
 /** Compile and return a prepared Statement. */
 Database.prototype.prepare = function (sql) {
@@ -88,9 +107,11 @@ Database.prototype.transaction = function (fn) {
     var db = this;
     return function () {
         db._checkOpen();
+        if (db._engine._inTx) throw Error('Nested Database.transaction is not supported; use savepoints');
         db._engine.beginTx();
         try {
             var result = fn.apply(this, arguments);
+            if (result && typeof result.then === 'function') throw Error('SafeDB transaction callback must be synchronous');
             db._engine.commitTx();
             return result;
         } catch (e) {
@@ -103,8 +124,8 @@ Database.prototype.transaction = function (fn) {
 /** Flush all dirty stores to disk and close the database. */
 Database.prototype.close = function () {
     if (!this.open) return;
-    this._engine.close();
-    this.open = false;
+    this._replicator?.close();
+    try { this._engine.close(); } finally { this.open = false; this._io?.close?.(); this._releaseWriter(); }
     if (this._tmpPath) {
         try { fs.rmSync(this._tmpPath, { recursive: true, force: true }); } catch (e) {}
     }
@@ -116,9 +137,39 @@ Database.prototype.pragma = function (str, opts) {
 };
 
 /** Flush all dirty stores without closing. */
+Database.prototype.stats = function () {
+    this._checkOpen();
+    const delta = this._engine._deltaIndex;
+    return {...this._budget.stats(), historyBytes: delta.retained, readers: delta.active.size,
+        sequence: delta.sequence, checkpoint: this._engine._wal._lastCkpt};
+};
+
 Database.prototype.flush = function () {
     this._checkOpen();
     this._engine.flush();
+};
+
+/** Set a per-column preference and rewrite existing self-describing pages. */
+Database.prototype.setEncoding = function (table, column, encoding) {
+    this._checkOpen();
+    const engine=this._engine._ddlEngine();
+    return require('./Schema').publish(engine,()=>{
+        const col=this._catalog.getColumn(table,column), t=this._catalog.getTable(table);
+        if (!col || col.active===false) throw Error('Unknown column');
+        engine._store(table).reencode(col.slotId,encoding);
+        t.encodings={...t.encodings,[col.slotId]:encoding};
+        return encoding;
+    });
+};
+
+/** Reclaim unreferenced local objects. Replication has an independent pinned cache. */
+Database.prototype.compact = function () {
+    this._checkOpen(); this.flush();
+    let removed=0;
+    for(const table of this._catalog.listTables()) removed+=this._engine._store(table).compact();
+    for (const index of Object.keys(this._catalog._indexes)) removed += this._engine._idxStore(index).compact();
+    this._catalog.compact(); // report only data and index pages to existing callers
+    return removed;
 };
 
 // ─── Internal ─────────────────────────────────────────────────────────────────

@@ -380,7 +380,7 @@ const KEYS = {
     section('Summary');
   console.log('      OpenClaiming : ' + OC_ADDR);
   console.log('      chainId      : 56 (local)');
-  console.log('      solc         : 0.8.36, optimizer+viaIR, 14172 bytes');
+  console.log('      solc         : ' + require('solc').version() + ', optimizer+viaIR');
   await server.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail?1:0);

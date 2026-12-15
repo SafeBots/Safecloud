@@ -1,33 +1,8 @@
 'use strict';
 /**
- * MySQLServer — exposes the Safecloud/DB engine as a MySQL-protocol TCP server.
- *
- * Any client that speaks the MySQL wire protocol — PHP (PDO_MySQL, mysqli),
- * Python (mysql-connector-python, PyMySQL), Ruby, Go, WordPress, ORMs, etc. —
- * can connect without code changes.
- *
- * Usage (standalone):
- *   node classes/Safecloud/DB/mysql-server.js --db ./mydata.sc --port 3306
- *
- * Usage (embedded):
- *   const MySQLServer = require('./classes/Safecloud/DB/MySQLServer');
- *   const db  = new Database('./mydata.sc');
- *   const srv = new MySQLServer(db, { port: 3306, host: '127.0.0.1' });
- *   srv.listen(function (err) { if (!err) console.log('MySQL server up'); });
- *
- * Jets.js config (Safecloud 3.7+):
- *   Q.Config.set(['Safecloud', 'db', 'mysql'], { port: 3306 });
- *   // host defaults to 127.0.0.1, password defaults to null (no auth)
- *
- * Authentication:
- *   password: null (default) — accepts any client, no challenge check
- *   password: 'secret'       — enforces mysql_native_password SHA1 challenge
- *
- * PHP example (PDO):
- *   $pdo = new PDO('mysql:host=127.0.0.1;port=3306;dbname=safecloud', 'root', '');
- *
- * PHP example (mysqli):
- *   $m = new mysqli('127.0.0.1', 'root', '', 'safecloud', 3306);
+ * MySQL protocol adapter for local SafeDB. The operational Jet listener
+ * requires a password. A Client DBServer supplies scoped account checks.
+ * This listener does not supply TLS or remote attestation.
  */
 
 var net    = require('net');
@@ -53,7 +28,6 @@ var SERVER_CAPS = CLIENT_LONG_PASSWORD
                 | CLIENT_PROTOCOL_41
                 | CLIENT_SECURE_CONNECTION
                 | CLIENT_PLUGIN_AUTH
-                | CLIENT_MULTI_STATEMENTS
                 | CLIENT_MULTI_RESULTS;
 
 var SERVER_STATUS_AUTOCOMMIT = 0x0002;
@@ -105,6 +79,8 @@ var COM_STMT_RESET       = 0x1a;
  *                                                  server refuses to start without one.
  * @param {string}   [options.dbName='safecloud']  Logical DB name sent to clients.
  */
+const connections = new WeakMap();
+
 function MySQLServer(database, options) {
     options       = options || {};
     this._db      = database;
@@ -113,7 +89,10 @@ function MySQLServer(database, options) {
     this._port    = (options.port !== undefined && options.port !== null) ? options.port : 3306;
 
     // Password is required. Validate length and entropy.
+    this._access = options.access;
+    this._sockets = new Set();
     var pw = options.password;
+    if (!this._access) {
     if (!pw || typeof pw !== 'string') {
         throw new Error('MySQLServer: password is required. Set Safecloud.db.mysql.password in your config.');
     }
@@ -124,13 +103,11 @@ function MySQLServer(database, options) {
     if (entropy < 40) {
         throw new Error('MySQLServer: password entropy too low (' + entropy.toFixed(1) + ' bits, need >= 40). Use mixed case, digits, and special characters.');
     }
+    }
     this._password = pw;
     this._dbName  = options.dbName   || 'safecloud';
     this._server  = null;
     this._nextConnId = 1;
-    this._lastInsertId = 0;   // tracks last auto-increment ID for LAST_INSERT_ID()
-    this._lastRowCount = 0;   // tracks last DML affected rows for ROW_COUNT()
-    this._foundRows    = 0;   // tracks SQL_CALC_FOUND_ROWS result for FOUND_ROWS()
 }
 
 /** Start listening. callback(err) is called once the server is bound. */
@@ -153,6 +130,7 @@ MySQLServer.prototype.listen = function (callback) {
 };
 
 MySQLServer.prototype.close = function (callback) {
+    for (const socket of this._sockets) socket.destroy();
     if (this._server) this._server.close(callback || function () {});
 };
 
@@ -163,20 +141,31 @@ MySQLServer.prototype.address = function () {
 // ── Connection state machine ──────────────────────────────────────────────────
 
 MySQLServer.prototype._handleConn = function (socket) {
-    var self   = this;
+    // Scope the active database and all metadata handlers to this socket.
+    var self   = Object.create(this);
     var connId = this._nextConnId++;
+    if (this._sockets.size >= (this._access?.limits.maxConnections ?? 512)) return socket.destroy();
+    this._sockets.add(socket);
+    socket.setTimeout(15000, () => socket.destroy());
     var buf    = Buffer.alloc(0);
     var state  = 'handshake';     // 'handshake' | 'command'
     var scramble = crypto.randomBytes(20);
-    var stmts     = {};  // stmtId -> { sql, numParams, types, longData }
+    var stmts     = Object.create(null);  // stmtId -> { sql, numParams, types, longData }
     var nextStmtId = 1;
-    var connSavepoint = '_conn_' + connId;  // per-connection savepoint name
-    var inConnTx      = false;              // whether this connection has an active transaction
+    const connection = {
+        clearStatements() { stmts = Object.create(null); },
+        id: connId, session: null, autocommit: true, nextIsolation: null,
+        sessionIsolation: 'REPEATABLE READ',
+        lastInsertId: 0, lastRowCount: 0, foundRows: 0
+    };
+
+    connections.set(socket, connection);
 
     // Send initial handshake packet (seq 0)
-    socket.write(wrapPacket(_buildHandshake(connId, scramble, 'Safecloud/3.7'), 0));
+    socket.write(wrapPacket(_buildHandshake(connId, scramble, '8.0.0-Safecloud-5.0'), 0));
 
     socket.on('data', function (chunk) {
+        if (buf.length + chunk.length > 16*1024*1024) return socket.destroy();
         buf = Buffer.concat([buf, chunk]);
 
         // Parse complete packets from the stream
@@ -201,8 +190,17 @@ MySQLServer.prototype._handleConn = function (socket) {
                     return;
                 }
                 // Parse HandshakeResponse41; returns 'native', 'sha2', or false
-                var authResult = self._checkAuth(payload, scramble);
+                let authResult;
+                try { authResult = self._checkAuth(payload, scramble, connection); }
+                catch { authResult = false; }
                 if (authResult) {
+                    try {
+                        connection.session ??= self._db.openSession();
+                        socket.setTimeout(self._access ? 300000 : 0);
+                    } catch (error) {
+                        socket.end(wrapPacket(_buildERR(1105, 'HY000', 'Database is unavailable'), replySeq));
+                        return;
+                    }
                     state = 'command';
                     if (authResult === 'sha2') {
                         // caching_sha2_password: send AuthMoreData(fast-auth OK) before the OK packet
@@ -211,8 +209,8 @@ MySQLServer.prototype._handleConn = function (socket) {
                     }
                     socket.write(wrapPacket(_buildOK(0, 0), replySeq));
                 } else {
-                    socket.write(wrapPacket(_buildERR(1045, '28000', 'Access denied'), replySeq));
-                    socket.destroy();
+                    socket.end(wrapPacket(_buildERR(1045, '28000', 'Access denied'), replySeq));
+                    return;
                 }
 
             } else {
@@ -220,32 +218,40 @@ MySQLServer.prototype._handleConn = function (socket) {
                 var cmd  = payload[0];
                 var body = payload.slice(1);
 
+                try {
+                if (self._access && ![COM_QUIT,COM_STMT_CLOSE].includes(cmd)) {
+                    self._access.live(connection.account,true);
+                    if (self._access.require(connection.account,self._dbName,'read') !== connection.tenant) throw Error('Stale database');
+                }
+                connection.binary = false;
                 if (cmd === COM_QUIT) {
                     socket.destroy();
+                    return;
 
                 } else if (cmd === COM_PING) {
-                    socket.write(wrapPacket(_buildOK(0, 0), 1));
+                    socket.write(wrapPacket(_buildOK(0, 0, _status(connections.get(socket))), 1));
 
                 } else if (cmd === COM_INIT_DB) {
-                    // USE <dbname> — accept any
-                    socket.write(wrapPacket(_buildOK(0, 0), 1));
+                    if (self._access) self._switchTenant(connection, body.toString('utf8'));
+                    socket.write(wrapPacket(_buildOK(0, 0, _status(connections.get(socket))), 1));
 
                 } else if (cmd === COM_FIELD_LIST) {
                     socket.write(wrapPacket(_buildERR(1096, 'HY000', 'COM_FIELD_LIST not supported'), 1));
 
                 } else if (cmd === COM_QUERY) {
                     var sql = body.toString('utf8');
-                    var txResult = self._handleQuery(socket, sql, { connSavepoint: connSavepoint, inConnTx: inConnTx });
-                    if (txResult !== undefined) inConnTx = txResult;
+                    self._handleQuery(socket, sql, connection);
 
                 } else if (cmd === COM_STMT_PREPARE) {
                     var stmtSql = body.toString('utf8');
+                    if (Object.keys(stmts).length >= 256) throw Error('Prepared statement limit exceeded');
+                    if (self._access) self._scope(stmtSql.trim().replace(/;$/,''),connection,true);
                     var stmtId  = nextStmtId++;
                     self._handleStmtPrepare(socket, stmtSql, stmts, stmtId);
 
                 } else if (cmd === COM_STMT_EXECUTE) {
-                    var stmtTxResult = self._handleStmtExecute(socket, body, stmts, { connSavepoint: connSavepoint, inConnTx: inConnTx });
-                    if (stmtTxResult !== undefined) inConnTx = stmtTxResult;
+                    connection.binary = true;
+                    self._handleStmtExecute(socket, body, stmts, connection);
 
                 } else if (cmd === COM_STMT_SEND_LONG_DATA) {
                     // Accumulate blob/text data for a param — no response required
@@ -256,6 +262,8 @@ MySQLServer.prototype._handleConn = function (socket) {
                         if (stmts[ldId]) {
                             if (!stmts[ldId].longData) stmts[ldId].longData = {};
                             var prev = stmts[ldId].longData[ldPrm] || Buffer.alloc(0);
+                            connection.longBytes = (connection.longBytes || 0) + ldBuf.length;
+                            if (ldPrm >= stmts[ldId].numParams || connection.longBytes > 8*1024*1024) return socket.destroy();
                             stmts[ldId].longData[ldPrm] = Buffer.concat([prev, ldBuf]);
                         }
                     }
@@ -272,32 +280,31 @@ MySQLServer.prototype._handleConn = function (socket) {
                         stmts[resetId].longData = {};
                         stmts[resetId].types    = [];
                     }
-                    socket.write(wrapPacket(_buildOK(0, 0), 1));
+                    socket.write(wrapPacket(_buildOK(0, 0, _status(connections.get(socket))), 1));
 
                 } else {
                     socket.write(wrapPacket(_buildERR(1047, '08S01', 'Unknown command ' + cmd), 1));
+                }
+                } catch (error) {
+                    if (self._access) {
+                        try { self._access.live(connection.account); }
+                        catch {
+                            connection.session?.close();
+                            socket.end(wrapPacket(_buildERR(1045,'28000','Authorization expired or revoked'),1));
+                            return;
+                        }
+                    }
+                    socket.write(wrapPacket(_buildERR(error.mysqlCode || 1064,error.sqlState || '42000',
+                        error.message || 'Invalid command'),1));
                 }
             }
         }
     });
 
-    // Auto-rollback on disconnect: if the connection drops mid-transaction,
-    // roll back its savepoint so we don't leak uncommitted state.
     function _cleanupConn() {
-        // Release row locks for this connection
-        var _cidCleanup = connSavepoint.replace('_conn_', '');
-        try { self._db._engine._lockMgr.releaseAll(_cidCleanup); } catch (e) {}
-        if (inConnTx) {
-            try {
-                self._db._engine.rollbackToSavepoint(connSavepoint);
-                self._db._engine.releaseSavepoint(connSavepoint);
-            } catch (e) { /* savepoint may already be gone */ }
-            inConnTx = false;
-            // If no other savepoints remain, commit the top-level tx to flush
-            if (self._db._engine._savepoints.length === 0 && self._db._engine._inTx) {
-                try { self._db._engine.commitTx(); } catch (e) {}
-            }
-        }
+        connection.session?.close();
+        connections.delete(socket);
+        self._sockets.delete(socket);
     }
     socket.on('close', _cleanupConn);
     socket.on('error', function () { _cleanupConn(); socket.destroy(); });
@@ -307,8 +314,8 @@ MySQLServer.prototype._handleConn = function (socket) {
 
 // _checkAuth returns: 'native' | 'sha2' on success, false on failure.
 // 'sha2' means the caller must send AuthMoreData(0x03) before the OK packet.
-MySQLServer.prototype._checkAuth = function (payload, scramble) {
-    if (!this._password) return 'native';   // no password configured → accept all
+MySQLServer.prototype._checkAuth = function (payload, scramble, connection) {
+    if (!this._password && !this._access) return false;
 
     // Parse HandshakeResponse41: caps(4) + max_pkt(4) + charset(1) + reserved(23) = 32
     if (payload.length < 33) return false;
@@ -318,6 +325,7 @@ MySQLServer.prototype._checkAuth = function (payload, scramble) {
     // username — null-terminated
     var userEnd = payload.indexOf(0, offset);
     if (userEnd < 0) return false;
+    const user = payload.subarray(offset,userEnd).toString('utf8');
     offset = userEnd + 1;
 
     // auth response — length-prefixed (lenenc or fixed 1-byte length)
@@ -332,6 +340,15 @@ MySQLServer.prototype._checkAuth = function (payload, scramble) {
     }
     var authResp = payload.slice(offset, offset + authLen);
     offset += authLen;
+    if (offset > payload.length || authLen == null) return false;
+    if (!(caps & (CLIENT_PLUGIN_AUTH_LENENC_DATA | CLIENT_SECURE_CONNECTION))) offset++;
+    let database = '';
+    if (caps & CLIENT_CONNECT_WITH_DB) {
+        const end = payload.indexOf(0,offset);
+        if (end < 0) return false;
+        database = payload.subarray(offset,end).toString('utf8');
+        offset = end+1;
+    }
 
     // auth_plugin_name — null-terminated (present when CLIENT_PLUGIN_AUTH set)
     var pluginName = 'mysql_native_password';
@@ -342,6 +359,7 @@ MySQLServer.prototype._checkAuth = function (payload, scramble) {
         }
     }
 
+    if (this._access) return this._wireLogin({user,database,pluginName,authResp,scramble},connection);
     // ── caching_sha2_password (MySQL 8.0 default) ────────────────────────────
     if (pluginName === 'caching_sha2_password') {
         return this._checkCachingSha2(authResp, scramble) ? 'sha2' : false;
@@ -355,7 +373,7 @@ MySQLServer.prototype._checkAuth = function (payload, scramble) {
     var expected = Buffer.allocUnsafe(20);
     for (var i = 0; i < 20; i++) expected[i] = sha1Pass[i] ^ sha1mix[i];
 
-    return (authResp.length === 20 && authResp.equals(expected)) ? 'native' : false;
+    return (authResp.length === 20 && crypto.timingSafeEqual(authResp,expected)) ? 'native' : false;
 };
 
 // caching_sha2_password verification:
@@ -370,180 +388,143 @@ MySQLServer.prototype._checkCachingSha2 = function (authResp, scramble) {
     var sha256C = crypto.createHash('sha256').update(Buffer.concat([sha256B, scramble])).digest();
     var expected = Buffer.allocUnsafe(32);
     for (var i = 0; i < 32; i++) expected[i] = sha256A[i] ^ sha256C[i];
-    return authResp.equals(expected);
+    return crypto.timingSafeEqual(authResp,expected);
 };
 
 // ── Query dispatch ────────────────────────────────────────────────────────────
 
-MySQLServer.prototype._handleQuery = function (socket, sql, connState) {
+function _status(connection) {
+    return (connection?.session?.inTransaction ? 1 : 0) | (connection?.autocommit !== false ? 2 : 0);
+}
+
+function _begin(connection) {
+    connection.session.setIsolation(connection.nextIsolation ?? connection.sessionIsolation);
+    connection.session.beginTx();
+    connection.nextIsolation = null;
+}
+
+function _executeSQL(connection, sql, lockMode, params=[]) {
+    const session = connection.session;
+    const startsTransaction = /^\s*(?:\/\*[\s\S]*?\*\/\s*)*(SELECT|INSERT|UPDATE|DELETE|WITH)\b/i.test(sql);
+    if (startsTransaction && !session.inTransaction) {
+        if (!connection.autocommit) _begin(connection);
+        else if (connection.nextIsolation) {
+            _begin(connection);
+            try {
+                const result = session.execute(sql, params, lockMode);
+                session.commitTx();
+                return result;
+            } catch (error) {
+                session.rollbackTx();
+                throw error;
+            }
+        }
+    }
+    if (!session.inTransaction) session.setIsolation(connection.sessionIsolation);
+    return session.execute(sql, params, lockMode);
+}
+
+function _transactionControl(sql, connection) {
+    const session = connection.session;
+    const isolation = /^SET\s+(?:(SESSION|GLOBAL)\s+)?TRANSACTION\s+ISOLATION\s+LEVEL\s+(READ\s+COMMITTED|REPEATABLE\s+READ|SERIALIZABLE)$/i.exec(sql);
+    const variable = /^SET\s+(?:(SESSION|GLOBAL)\s+|@@(?:(SESSION|GLOBAL)\.)?)?(?:TRANSACTION_ISOLATION|TX_ISOLATION)\s*=\s*'([A-Z-]+)'$/i.exec(sql);
+    if (isolation || variable) {
+        if ([isolation?.[1], variable?.[1], variable?.[2]].some(scope => scope?.toUpperCase() === 'GLOBAL')) {
+            throw Error('Global transaction settings are unsupported');
+        }
+        const level = (isolation?.[2] ?? variable[3]).toUpperCase().replace(/[\s-]+/g, ' ');
+        session.setIsolation(level);
+        if (variable || isolation[1]) connection.sessionIsolation = level;
+        else connection.nextIsolation = level;
+        return true;
+    }
+    if (/^SET\s+(?:(?:SESSION|GLOBAL)\s+|@@(?:(?:SESSION|GLOBAL)\.)?)?(?:TRANSACTION\b|TRANSACTION_ISOLATION\b|TX_ISOLATION\b)/i.test(sql)) {
+        throw Error('Unsupported transaction setting');
+    }
+
+    const auto = /^SET\s+(?:SESSION\s+|@@(?:SESSION\.)?)?AUTOCOMMIT\s*=\s*(0|1|ON|OFF)$/i.exec(sql);
+    if (auto) {
+        const enabled = /^(1|ON)$/i.test(auto[1]);
+        if (enabled && !connection.autocommit) session.commitTx();
+        connection.autocommit = enabled;
+        return true;
+    }
+    if (/^SET\s+(?:(?:SESSION|GLOBAL)\s+|@@(?:(?:SESSION|GLOBAL)\.)?)?AUTOCOMMIT\b/i.test(sql)) {
+        throw Error('Unsupported autocommit setting');
+    }
+
+    if (/^(BEGIN(?:\s+WORK)?|START\s+TRANSACTION)$/i.test(sql)) {
+        session.commitTx();
+        _begin(connection);
+        return true;
+    }
+    if (/^COMMIT(?:\s+WORK)?$/i.test(sql)) {
+        session.commitTx();
+        return true;
+    }
+    if (/^ROLLBACK(?:\s+WORK)?$/i.test(sql)) {
+        session.rollbackTx();
+        return true;
+    }
+    const savepoint = /^(SAVEPOINT|RELEASE\s+SAVEPOINT|ROLLBACK\s+TO(?:\s+SAVEPOINT)?)\s+(`?)(\w+)\2$/i.exec(sql);
+    if (savepoint) {
+        if (/^SAVEPOINT$/i.test(savepoint[1]) && !session.inTransaction) _begin(connection);
+        session.execute(savepoint[1] + ' ' + savepoint[3]);
+        return true;
+    }
+    // Preserve the existing compatibility mapping to a transaction boundary.
+    if (/^LOCK\s+TABLES?\s+/i.test(sql)) {
+        if (!session.inTransaction) _begin(connection);
+        return true;
+    }
+    if (/^UNLOCK\s+TABLES?$/i.test(sql)) {
+        session.commitTx();
+        return true;
+    }
+    if (/^(BEGIN|START\s+TRANSACTION|COMMIT|ROLLBACK|SAVEPOINT|RELEASE\s+SAVEPOINT)\b/i.test(sql)) {
+        throw Error('Unsupported transaction statement');
+    }
+    return false;
+}
+
+MySQLServer.prototype._handleQuery = function (socket, sql, connState, params=[]) {
     var self = this;
-    connState = connState || {};
 
     // Strip leading/trailing whitespace and trailing semicolons
     var trimmed = sql.replace(/^\s+|\s+$/g, '').replace(/;+\s*$/, '');
     if (!trimmed) {
-        return socket.write(wrapPacket(_buildOK(0, 0), 1));
+        return socket.write(wrapPacket(_buildOK(0, 0, _status(connections.get(socket))), 1));
     }
 
-    // ── 1. SET — accept silently (charset, sql_mode, time_zone, etc.) ─────────
-    if (/^SET\s+/i.test(trimmed)) {
-        return socket.write(wrapPacket(_buildOK(0, 0), 1));
+    try {
+        if (self._access) {
+            const managed = self._scope(trimmed,connState,false,params);
+            if (managed?.ok) return socket.write(wrapPacket(_buildOK(0,0,_status(connState)),1));
+            if (managed?.rows) return _writeResultSet(socket,managed.rows,_inferCols(managed.rows),self._dbName);
+        }
+        if (_transactionControl(trimmed, connState)) {
+            return socket.write(wrapPacket(_buildOK(0, 0, _status(connState)), 1));
+        }
+    } catch (error) {
+        return socket.write(wrapPacket(_buildERR(
+            error.mysqlCode || 1064, error.sqlState || '42000', error.message
+        ), 1));
     }
 
-    // ── 2. USE — switch database (we only have one) ───────────────────────────
-    if (/^USE\s+/i.test(trimmed)) {
-        return socket.write(wrapPacket(_buildOK(0, 0), 1));
+    // SET NAMES and other legacy connection setup statements.
+    if (/^(SET|USE)\s+/i.test(trimmed)) {
+        return socket.write(wrapPacket(_buildOK(0, 0, _status(connState)), 1));
     }
 
-    // ── 3. Transaction control (real ACID via Engine savepoints) ────────────
-    var _connSp = connState.connSavepoint;
-    var _inTx   = connState.inConnTx;
-
-    if (/^(BEGIN|START\s+TRANSACTION)/i.test(trimmed)) {
-        try {
-            if (_inTx) {
-                // MySQL implicitly commits the previous transaction on a new BEGIN
-                var _cidBegin = _connSp.replace('_conn_', '');
-                self._db._engine._lockMgr.releaseAll(_cidBegin);
-                self._db._engine.releaseSavepoint(_connSp);
-            }
-            // Ensure the engine has a top-level transaction
-            if (!self._db._engine._inTx) {
-                self._db._engine.beginTx();
-            }
-            self._db._engine.savepoint(_connSp);
-            socket.write(wrapPacket(_buildOK(0, 0), 1));
-            return true; // inConnTx = true
-        } catch (e) {
-            socket.write(wrapPacket(_buildERR(1064, '42000', e.message), 1));
-            return _inTx;
-        }
-    }
-    if (/^COMMIT/i.test(trimmed)) {
-        try {
-            if (_inTx) {
-                // Release row locks for this connection
-                var _cid = _connSp.replace('_conn_', '');
-                self._db._engine._lockMgr.releaseAll(_cid);
-                self._db._engine.releaseSavepoint(_connSp);
-                // If no other connections have open savepoints, commit the top-level tx
-                if (self._db._engine._savepoints.length === 0 && self._db._engine._inTx) {
-                    self._db._engine.commitTx();
-                }
-            }
-            socket.write(wrapPacket(_buildOK(0, 0), 1));
-            return false; // inConnTx = false
-        } catch (e) {
-            socket.write(wrapPacket(_buildERR(1064, '42000', e.message), 1));
-            return _inTx;
-        }
-    }
-    if (/^ROLLBACK\s+TO\s+/i.test(trimmed)) {
-        // ROLLBACK TO SAVEPOINT <name> — user-level savepoint
-        var rtsName = trimmed.match(/^ROLLBACK\s+TO\s+(?:SAVEPOINT\s+)?(`?\w+`?)/i);
-        if (rtsName) {
-            var spName = rtsName[1].replace(/`/g, '');
-            try {
-                self._db._engine.rollbackToSavepoint(spName);
-                socket.write(wrapPacket(_buildOK(0, 0), 1));
-            } catch (e) {
-                socket.write(wrapPacket(_buildERR(1305, '42000', e.message), 1));
-            }
-            return _inTx;
-        }
-    }
-    if (/^ROLLBACK/i.test(trimmed)) {
-        try {
-            if (_inTx) {
-                // Release row locks for this connection
-                var _cid2 = _connSp.replace('_conn_', '');
-                self._db._engine._lockMgr.releaseAll(_cid2);
-                self._db._engine.rollbackToSavepoint(_connSp);
-                self._db._engine.releaseSavepoint(_connSp);
-                // If no other connections have open savepoints, commit the top-level tx
-                if (self._db._engine._savepoints.length === 0 && self._db._engine._inTx) {
-                    self._db._engine.commitTx();
-                }
-            }
-            socket.write(wrapPacket(_buildOK(0, 0), 1));
-            return false; // inConnTx = false
-        } catch (e) {
-            socket.write(wrapPacket(_buildERR(1064, '42000', e.message), 1));
-            return _inTx;
-        }
-    }
-    if (/^SAVEPOINT\s+/i.test(trimmed)) {
-        var spMatch = trimmed.match(/^SAVEPOINT\s+(`?\w+`?)/i);
-        if (spMatch) {
-            try {
-                if (!_inTx) {
-                    // Auto-begin on savepoint
-                    if (!self._db._engine._inTx) self._db._engine.beginTx();
-                    self._db._engine.savepoint(_connSp);
-                    _inTx = true;
-                }
-                self._db._engine.savepoint(spMatch[1].replace(/`/g, ''));
-                socket.write(wrapPacket(_buildOK(0, 0), 1));
-                return _inTx;
-            } catch (e) {
-                socket.write(wrapPacket(_buildERR(1064, '42000', e.message), 1));
-                return _inTx;
-            }
-        }
-    }
-    if (/^RELEASE\s+SAVEPOINT\s+/i.test(trimmed)) {
-        var relMatch = trimmed.match(/^RELEASE\s+SAVEPOINT\s+(`?\w+`?)/i);
-        if (relMatch) {
-            try {
-                self._db._engine.releaseSavepoint(relMatch[1].replace(/`/g, ''));
-                socket.write(wrapPacket(_buildOK(0, 0), 1));
-            } catch (e) {
-                socket.write(wrapPacket(_buildERR(1305, '42000', e.message), 1));
-            }
-            return _inTx;
-        }
-    }
-
-    // ── 4. Lock / unlock — mapped to begin immediate ─────────────────────────
-    if (/^LOCK\s+TABLES?/i.test(trimmed)) {
-        try {
-            if (!_inTx) {
-                if (!self._db._engine._inTx) self._db._engine.beginTx();
-                self._db._engine.savepoint(_connSp);
-            }
-            socket.write(wrapPacket(_buildOK(0, 0), 1));
-            return true;
-        } catch (e) {
-            socket.write(wrapPacket(_buildERR(1064, '42000', e.message), 1));
-            return _inTx;
-        }
-    }
-    if (/^UNLOCK\s+TABLES?/i.test(trimmed)) {
-        try {
-            if (_inTx) {
-                var _cidUnlock = _connSp.replace('_conn_', '');
-                self._db._engine._lockMgr.releaseAll(_cidUnlock);
-                self._db._engine.releaseSavepoint(_connSp);
-                if (self._db._engine._savepoints.length === 0 && self._db._engine._inTx) {
-                    self._db._engine.commitTx();
-                }
-            }
-            socket.write(wrapPacket(_buildOK(0, 0), 1));
-            return false;
-        } catch (e) {
-            socket.write(wrapPacket(_buildERR(1064, '42000', e.message), 1));
-            return _inTx;
-        }
-    }
     if (/^FLUSH\s+/i.test(trimmed)) {
-        return socket.write(wrapPacket(_buildOK(0, 0), 1));
+        return socket.write(wrapPacket(_buildOK(0, 0, _status(connections.get(socket))), 1));
     }
 
     // ── 5. SELECT scalar functions / variables ────────────────────────────────
 
     // SELECT @@[global.|session.]var [AS alias], ... — system variables
     if (/^SELECT\s+@@/i.test(trimmed)) {
-        return self._handleSysVars(socket, trimmed);
+        return self._handleSysVars(socket, trimmed, connState);
     }
 
     // SELECT DATABASE()
@@ -556,42 +537,42 @@ MySQLServer.prototype._handleQuery = function (socket, sql, connState) {
     // SELECT VERSION()
     if (/^SELECT\s+VERSION\s*\(\s*\)/i.test(trimmed)) {
         var vAlias = (trimmed.match(/AS\s+[`'"]?(\w+)[`'"]?/i) || [])[1] || 'VERSION()';
-        var vr = {}; vr[vAlias] = 'Safecloud/3.7';
+        var vr = {}; vr[vAlias] = '8.0.0-Safecloud-5.0';
         return _writeResultSet(socket, [vr], [{name: vAlias, type: TYPE_VARCHAR}]);
     }
 
     // SELECT USER() / CURRENT_USER()
     if (/^SELECT\s+(CURRENT_USER|USER)\s*\(\s*\)/i.test(trimmed)) {
         var uAlias = (trimmed.match(/AS\s+[`'"]?(\w+)[`'"]?/i) || [])[1] || 'USER()';
-        var ur = {}; ur[uAlias] = 'root@localhost';
+        var ur = {}; ur[uAlias] = (connState.user || 'root') + '@localhost';
         return _writeResultSet(socket, [ur], [{name: uAlias, type: TYPE_VARCHAR}]);
     }
 
     // SELECT FOUND_ROWS()
     if (/^SELECT\s+FOUND_ROWS\s*\(\s*\)/i.test(trimmed)) {
         return _writeResultSet(socket,
-            [{'FOUND_ROWS()': String(self._foundRows)}],
+            [{'FOUND_ROWS()': String(connState.foundRows)}],
             [{name: 'FOUND_ROWS()', type: TYPE_LONG}]);
     }
 
     // SELECT ROW_COUNT()
     if (/^SELECT\s+ROW_COUNT\s*\(\s*\)/i.test(trimmed)) {
         return _writeResultSet(socket,
-            [{'ROW_COUNT()': String(self._lastRowCount)}],
+            [{'ROW_COUNT()': String(connState.lastRowCount)}],
             [{name: 'ROW_COUNT()', type: TYPE_LONG}]);
     }
 
     // SELECT LAST_INSERT_ID()
     if (/^SELECT\s+LAST_INSERT_ID\s*\(\s*\)/i.test(trimmed)) {
         return _writeResultSet(socket,
-            [{'LAST_INSERT_ID()': String(self._lastInsertId)}],
+            [{'LAST_INSERT_ID()': String(connState.lastInsertId)}],
             [{name: 'LAST_INSERT_ID()', type: TYPE_LONG}]);
     }
 
     // SELECT CONNECTION_ID()
     if (/^SELECT\s+CONNECTION_ID\s*\(\s*\)/i.test(trimmed)) {
         return _writeResultSet(socket,
-            [{'CONNECTION_ID()': '1'}],
+            [{'CONNECTION_ID()': connState.id}],
             [{name: 'CONNECTION_ID()', type: TYPE_LONG}]);
     }
 
@@ -605,10 +586,10 @@ MySQLServer.prototype._handleQuery = function (socket, sql, connState) {
         } else if (/^'[^']*'$|^"[^"]*"$/.test(litM[1])) {
             litVal = litM[1].slice(1, -1);
         } else {
-            /* jshint evil:true */ litVal = String(Function('return (' + litM[1] + ')')());
+            litVal = connState.session.execute('SELECT ' + litM[1] + ' AS n').rows[0].n;
         }
         var litr = {}; litr[litCol] = litVal;
-        return _writeResultSet(socket, [litr], [{name: litCol, type: TYPE_VARCHAR}]);
+        return _writeResultSet(socket, [litr], [{name: litCol, type: _inferType(litVal)}]);
     }
 
     // ── 6. SHOW commands ──────────────────────────────────────────────────────
@@ -751,11 +732,11 @@ MySQLServer.prototype._handleQuery = function (socket, sql, connState) {
 
     // ── 8. TRUNCATE [TABLE] <name> ────────────────────────────────────────────
     var truncMatch = trimmed.match(/^TRUNCATE\s+(?:TABLE\s+)?(`?)(\w+)\1\s*$/i);
-    if (truncMatch) {
+    if (truncMatch && !self._access) {
         try {
-            var truncInfo = self._db.prepare('DELETE FROM `' + truncMatch[2] + '`').run();
-            self._lastRowCount = truncInfo.changes || 0;
-            return socket.write(wrapPacket(_buildOK(self._lastRowCount, 0), 1));
+            const truncInfo = _executeSQL(connState, 'DELETE FROM `' + truncMatch[2] + '`');
+            connState.lastRowCount = truncInfo.changes || 0;
+            return socket.write(wrapPacket(_buildOK(connState.lastRowCount, 0, _status(connState)), 1));
         } catch (e) {
             return socket.write(wrapPacket(_buildERR(1064, '42000', e.message), 1));
         }
@@ -768,27 +749,21 @@ MySQLServer.prototype._handleQuery = function (socket, sql, connState) {
         var sqlToRun = trimmed.replace(/SQL_CALC_FOUND_ROWS\s+/gi, '');
 
         // Translate MySQL dialect → SQLite dialect before execution
-        var translated = MySQLToSQLite.translate(sqlToRun);
+        const translated = self._access ? {
+            sql:trimmed.replace(/\s+FOR\s+(?:UPDATE|SHARE)\s*$/i,''),
+            lockMode:/\s+FOR\s+UPDATE\s*$/i.test(trimmed) ? 'X' : /\s+FOR\s+SHARE\s*$/i.test(trimmed) ? 'S' : null
+        } : MySQLToSQLite.translate(sqlToRun);
         sqlToRun = translated.sql;
 
-        // Set connection context for row-level locking
-        var _prevConnId   = self._db._engine._connId;
-        var _prevLockMode = self._db._engine._lockMode;
-        if (connState.connSavepoint) {
-            // Extract connId from the savepoint name: '_conn_N' → N
-            var cid = connState.connSavepoint.replace('_conn_', '');
-            self._db._engine._connId = cid;
-        }
-        self._db._engine._lockMode = translated.lockMode || null;
-
-        var stmt = self._db.prepare(sqlToRun);
+        const result = _executeSQL(connState, sqlToRun, translated.lockMode,params);
         var upper = sqlToRun.replace(/\/\*[\s\S]*?\*\//g, '').trim().toUpperCase();
 
         if (/^(SELECT|WITH|EXPLAIN)\b/.test(upper)) {
-            var rows2 = stmt.all();
-            if (calcRows) self._foundRows = rows2.length;
+            var rows2 = result.rows;
+            if (calcRows) connState.foundRows = rows2.length;
             if (!rows2 || rows2.length === 0) {
-                return _writeResultSet(socket, [], []);
+                const columns = _emptySelectColumns(sqlToRun, self._db._catalog);
+                return _writeResultSet(socket, [], columns);
             }
             // Filter out "HAVING helper" expression keys (e.g. 'count(*)', 'avg(v)')
             // that the Engine stores alongside alias keys for aggregate support.
@@ -796,7 +771,7 @@ MySQLServer.prototype._handleQuery = function (socket, sql, connState) {
             var allKeys2 = Object.keys(rows2[0]);
             var exprKeys2 = allKeys2.filter(function(k) { return k.indexOf('(') !== -1; });
             var plainKeys2 = allKeys2.filter(function(k) { return k.indexOf('(') === -1; });
-            var visibleKeys2 = plainKeys2.length > 0
+            var visibleKeys2 = !self._access && plainKeys2.length > 0
                 ? plainKeys2  // prefer the alias columns; skip expression duplicates
                 : allKeys2;   // no aliases → keep everything (e.g. SELECT count(*) with no alias)
             var cols2 = visibleKeys2.map(function (k) {
@@ -804,30 +779,23 @@ MySQLServer.prototype._handleQuery = function (socket, sql, connState) {
             });
             _writeResultSet(socket, rows2, cols2);
         } else {
-            var info = stmt.run();
-            self._lastRowCount  = info.changes        || 0;
-            self._lastInsertId  = info.lastInsertRowid || self._lastInsertId;
-            self._foundRows     = self._lastRowCount;
-            socket.write(wrapPacket(_buildOK(self._lastRowCount, self._lastInsertId), 1));
+            connState.lastRowCount = result.changes || 0;
+            connState.lastInsertId = result.lastInsertRowid || connState.lastInsertId;
+            connState.foundRows = connState.lastRowCount;
+            socket.write(wrapPacket(_buildOK(
+                connState.lastRowCount, result.lastInsertRowid || 0, _status(connState)
+            ), 1));
         }
     } catch (e) {
         var errCode  = (e.mysqlCode) || 1064;
         var errState = (e.sqlState)  || '42000';
         socket.write(wrapPacket(_buildERR(errCode, errState, e.message || 'SQL error'), 1));
-    } finally {
-        // Auto-release locks for queries outside an explicit transaction
-        if (!_inTx && self._db._engine._connId) {
-            self._db._engine._lockMgr.releaseAll(self._db._engine._connId);
-        }
-        // Restore previous connection context
-        self._db._engine._connId   = _prevConnId;
-        self._db._engine._lockMode = _prevLockMode;
     }
 };
 
 // ── Special query handlers ────────────────────────────────────────────────────
 
-MySQLServer.prototype._handleSysVars = function (socket, sql) {
+MySQLServer.prototype._handleSysVars = function (socket, sql, connState) {
     // e.g. SELECT @@version, @@global.sql_mode AS mode, @@session.character_set_client
     // Collect everything after the first @@ up to FROM/WHERE/end
     var after = sql.slice(sql.search(/@@/i));
@@ -844,7 +812,11 @@ MySQLServer.prototype._handleSysVars = function (socket, sql) {
         var varName = m[1].toLowerCase();
         var colName = m[2] || ('@@' + varName);
         cols.push({name: colName, type: TYPE_VARCHAR});
-        row[colName] = _sysVar(varName);
+        const global = /^@@global\./i.test(item);
+        if (!global && varName === 'autocommit') row[colName] = connState.autocommit ? '1' : '0';
+        else if (!global && ['transaction_isolation', 'tx_isolation'].includes(varName)) {
+            row[colName] = connState.sessionIsolation.replace(/ /g, '-');
+        } else row[colName] = _sysVar(varName);
     });
     if (!cols.length) {
         // Fallback: single empty string column
@@ -855,7 +827,7 @@ MySQLServer.prototype._handleSysVars = function (socket, sql) {
 
 function _sysVar(name) {
     var map = {
-        version:                        'Safecloud/3.7',
+        version:                        '8.0.0-Safecloud-5.0',
         version_comment:                'Safecloud DB (MySQL compatible)',
         version_compile_os:             'nodejs',
         version_compile_machine:        process.arch,
@@ -939,7 +911,7 @@ MySQLServer.prototype._handleShowVariables = function (socket, sql) {
         transaction_isolation:           'REPEATABLE-READ',
         tx_isolation:                    'REPEATABLE-READ',
         unique_checks:                   'ON',
-        version:                         'Safecloud/3.7',
+        version:                         '8.0.0-Safecloud-5.0',
         version_comment:                 'Safecloud DB (MySQL compatible)',
         version_compile_machine:         process.arch,
         version_compile_os:              'nodejs',
@@ -1225,13 +1197,13 @@ function _buildHandshake(connId, scramble, version) {
     return Buffer.concat(parts);
 }
 
-function _buildOK(affectedRows, insertId) {
+function _buildOK(affectedRows, insertId, status = 0x0002) {
     // OK packet: 0x00 | lenenc(affectedRows) | lenenc(insertId) | status(2) | warnings(2)
     return Buffer.concat([
         Buffer.from([0x00]),
         _lenencInt(affectedRows),
         _lenencInt(insertId),
-        _uint16le(SERVER_STATUS_AUTOCOMMIT),
+        _uint16le(status),
         _uint16le(0)   // warnings
     ]);
 }
@@ -1241,14 +1213,14 @@ function _buildERR(code, sqlState, msg) {
     return Buffer.concat([
         Buffer.from([0xff]),
         _uint16le(code),
-        Buffer.from(['#' + (sqlState || 'HY000')], 'utf8'),  // SQL state (6 bytes incl '#')
+        Buffer.from('#' + (sqlState || 'HY000'), 'ascii'),  // SQL state (6 bytes incl '#')
         msgBuf
     ]);
 }
 
-function _buildEOF() {
+function _buildEOF(status = 0x0002) {
     return Buffer.from([0xfe, 0x00, 0x00,
-        SERVER_STATUS_AUTOCOMMIT & 0xff, (SERVER_STATUS_AUTOCOMMIT >> 8) & 0xff]);
+        status & 0xff, (status >> 8) & 0xff]);
 }
 
 function _buildColumnDef(col, dbName) {
@@ -1261,7 +1233,7 @@ function _buildColumnDef(col, dbName) {
         _lenencStr(col.name),    // org_name
         Buffer.from([
             0x0c,                // next-length (always 12)
-            0x21, 0x00,          // charset: utf8_general_ci
+            col.type === 0xfc ? 0x3f : 0x2d, 0x00, // binary or utf8mb4
             0xff, 0xff, 0xff, 0xff, // column display length
             col.type || TYPE_VARCHAR, // MySQL type code
             0x00, 0x00,          // flags
@@ -1274,7 +1246,9 @@ function _buildColumnDef(col, dbName) {
 // ── Result set writer ─────────────────────────────────────────────────────────
 
 function _writeResultSet(socket, rows, cols, dbName) {
+    if (connections.get(socket)?.binary) return _writeBinaryResultSet(socket, rows, cols, dbName);
     var seq = 1;
+    const status = _status(connections.get(socket));
 
     // 1. Column count
     socket.write(wrapPacket(_lenencInt(cols.length), seq++));
@@ -1285,25 +1259,35 @@ function _writeResultSet(socket, rows, cols, dbName) {
     });
 
     // 3. EOF after columns
-    socket.write(wrapPacket(_buildEOF(), seq++));
+    socket.write(wrapPacket(_buildEOF(status), seq++));
 
     // 4. Rows (text protocol: each field is a lenenc string; NULL = 0xfb)
     rows.forEach(function (row) {
         var parts = cols.map(function (col) {
             var v = row[col.name];
-            return _lenencStr(v === null || v === undefined ? null : String(v));
+            return _lenencStr(v);
         });
         socket.write(wrapPacket(Buffer.concat(parts), seq++));
     });
 
     // 5. EOF after rows
-    socket.write(wrapPacket(_buildEOF(), seq++));
+    socket.write(wrapPacket(_buildEOF(status), seq++));
 }
 
 // Extract result column names from the SELECT clause of an already-translated
 // (SQLite-compatible) SQL string.  Used to build column definitions for empty
 // result sets where no row objects exist to derive names from.
 // Handles: `SELECT a, b, t.c AS d FROM ...`  Skips `SELECT *` (returns []).
+function _emptySelectColumns(sql, catalog) {
+    let columns = _parseSelectCols(sql);
+    const star = /^SELECT\s+\*\s+FROM\s+`?(\w+)`?/i.exec(sql);
+    if (star) {
+        columns = catalog.getTable(star[1])?.columns.filter(column => column.active !== false)
+            .map(column => column.name) ?? [];
+    }
+    return (columns.length ? columns : ['_']).map(name => ({name, type: TYPE_VARCHAR}));
+}
+
 function _parseSelectCols(sql) {
     // Pull the token list between SELECT … FROM (non-greedy, case-insensitive)
     var m = sql.match(/^SELECT\s+([\s\S]+?)\s+FROM\b/i);
@@ -1341,31 +1325,48 @@ function _parseSelectCols(sql) {
 
 // Send a result set using the MySQL *binary* row protocol (used for COM_STMT_EXECUTE).
 //
-// Binary row format per column (after the 0x00 header + null bitmap):
-//   NULL   → bit set in bitmap, nothing in the value stream
-//   any    → length-encoded string of the stringified value
-//            (using VARCHAR / lenenc-string is safe for all types because
-//             mysql2 and Connector/J cast based on what the driver expects,
-//             and we always declare columns as TYPE_VARCHAR here)
-//
+// Private Client results retain numeric and binary types across prepared
+// reads. The operational Jet API keeps its historical string conversion.
+function _binaryColumn(col,rows,typed) {
+    let type, allInt=true, small=true;
+    for (const row of rows) {
+        const v=row[col.name];
+        if (v==null) continue;
+        const next=Buffer.isBuffer(v) ? 'blob' : typed && typeof v==='number' && Number.isFinite(v) ? 'number' : 'text';
+        if (type && type!==next) return {name:col.name,type:TYPE_VARCHAR};
+        type=next;
+        if (type==='number') {
+            allInt &&= Number.isSafeInteger(v);
+            small &&= v >= -2147483648 && v <= 2147483647;
+        }
+    }
+    return {name:col.name,type:type==='blob'?0xfc:type==='number'?(allInt?(small?TYPE_LONG:0x08):TYPE_DOUBLE):TYPE_VARCHAR};
+}
+function _binaryValue(type,v) {
+    if (type===TYPE_LONG) { const b=Buffer.allocUnsafe(4); b.writeInt32LE(v); return b; }
+    if (type===0x08) { const b=Buffer.allocUnsafe(8); b.writeBigInt64LE(BigInt(v)); return b; }
+    if (type===TYPE_DOUBLE) { const b=Buffer.allocUnsafe(8); b.writeDoubleLE(v); return b; }
+    return _lenencStr(v);
+}
 // Null bitmap:
 //   size = ceil((numCols + 2) / 8) bytes
 //   bit for column i is at byte floor((i+2)/8), bit (i+2)%8
 //   (the first 2 bits are reserved for the response header)
 function _writeBinaryResultSet(socket, rows, cols, dbName) {
     var seq = 1;
+    const status = _status(connections.get(socket));
 
     // 1. Column count
     socket.write(wrapPacket(_lenencInt(cols.length), seq++));
 
-    // 2. Column definitions — always declare as VARCHAR so the driver's binary
-    //    row parser reads them as length-encoded strings.
+    const typed=!!connections.get(socket)?.account;
+    cols=cols.map(col=>_binaryColumn(col,rows,typed));
     cols.forEach(function (col) {
-        socket.write(wrapPacket(_buildColumnDef({ name: col.name, type: TYPE_VARCHAR }, dbName), seq++));
+        socket.write(wrapPacket(_buildColumnDef(col, dbName), seq++));
     });
 
     // 3. EOF after columns
-    socket.write(wrapPacket(_buildEOF(), seq++));
+    socket.write(wrapPacket(_buildEOF(status), seq++));
 
     // 4. Binary protocol rows
     rows.forEach(function (row) {
@@ -1381,12 +1382,12 @@ function _writeBinaryResultSet(socket, rows, cols, dbName) {
             }
         });
 
-        // Build: 0x00 marker + null bitmap + lenenc strings for non-null values
+        // Row header, null bitmap and non-null values encoded as declared.
         var parts = [Buffer.from([0x00]), bitmap];
         cols.forEach(function (col) {
             var v = row[col.name];
             if (v !== null && v !== undefined) {
-                parts.push(_lenencStr(String(v)));
+                parts.push(_binaryValue(col.type,v));
             }
         });
 
@@ -1394,7 +1395,7 @@ function _writeBinaryResultSet(socket, rows, cols, dbName) {
     });
 
     // 5. EOF after rows
-    socket.write(wrapPacket(_buildEOF(), seq++));
+    socket.write(wrapPacket(_buildEOF(status), seq++));
 }
 
 // ── Wire utilities ────────────────────────────────────────────────────────────
@@ -1417,14 +1418,17 @@ function _lenencInt(n) {
     if (n < 65536) {
         var b2 = Buffer.allocUnsafe(3); b2[0] = 0xfc; b2.writeUInt16LE(n, 1); return b2;
     }
-    var b3 = Buffer.allocUnsafe(5); b3[0] = 0xfd; b3.writeUInt32LE(n, 1); return b3;
+    if (n < 0x1000000) {
+        var b3 = Buffer.allocUnsafe(4); b3[0] = 0xfd; b3.writeUIntLE(n, 1, 3); return b3;
+    }
+    const b4 = Buffer.alloc(9); b4[0]=0xfe; b4.writeBigUInt64LE(BigInt(n),1); return b4;
 }
 
 function _lenencStr(s) {
     if (s === null || s === undefined) {
         return Buffer.from([0xfb]); // NULL
     }
-    var sbuf = Buffer.from(String(s), 'utf8');
+    var sbuf = Buffer.isBuffer(s) ? s : Buffer.from(String(s), 'utf8');
     return Buffer.concat([_lenencInt(sbuf.length), sbuf]);
 }
 
@@ -1437,6 +1441,7 @@ function _uint32le(n) {
 }
 
 function _inferType(val) {
+    if (Buffer.isBuffer(val)) return 0xfc;
     if (typeof val === 'number') return Number.isInteger(val) ? TYPE_LONG : TYPE_DOUBLE;
     return TYPE_VARCHAR;
 }
@@ -1476,6 +1481,7 @@ MySQLServer.prototype._handleStmtPrepare = function (socket, sql, stmts, stmtId)
         }
     }
 
+    if (numParams > 4096 || sql.length > 262144) throw Error('Statement size limit');
     stmts[stmtId] = { sql: sql, numParams: numParams, types: [], longData: {} };
 
     // COM_STMT_PREPARE_OK response (seq starts at 1)
@@ -1543,7 +1549,7 @@ MySQLServer.prototype._handleStmtExecute = function (socket, body, stmts, connSt
 
             // Was this param sent earlier via COM_STMT_SEND_LONG_DATA?
             if (stmt.longData && stmt.longData[p]) {
-                params.push(stmt.longData[p].toString('utf8'));
+                params.push(stmt.longData[p]);
                 continue;
             }
 
@@ -1555,119 +1561,16 @@ MySQLServer.prototype._handleStmtExecute = function (socket, body, stmts, connSt
     }
 
     // Clear accumulated long data after each execute
+    for (const v of Object.values(stmt.longData)) connState.longBytes -= v.length;
     stmt.longData = {};
-
-    // Substitute bound params into SQL, then respond with binary protocol rows.
-    // mysql2 / Connector/J expect binary rows for COM_STMT_EXECUTE results.
-    var execSql = _substituteParams(stmt.sql, params);
-    return this._handleQueryBinary(socket, execSql, connState);
+    if (params.length !== stmt.numParams || offset !== body.length) throw Error('Invalid parameter count');
+    return this._handleQuery(socket,stmt.sql,connState,params);
 };
-
-// Execute a query and send the result using the MySQL *binary* row protocol.
-// COM_STMT_EXECUTE clients (mysql2, Connector/J, Go driver, …) expect binary rows
-// for SELECT results.  DML / DDL / SET / SHOW responses are OK/ERR packets,
-// which are protocol-independent, so we fall through to _handleQuery for those.
-MySQLServer.prototype._handleQueryBinary = function (socket, sql, connState) {
-    var self    = this;
-    var trimmed = sql.replace(/^\s+|\s+$/g, '').replace(/;+\s*$/, '');
-    if (!trimmed) return socket.write(wrapPacket(_buildOK(0, 0), 1));
-
-    var upper = trimmed.toUpperCase();
-
-    // Non-SELECT: DML, DDL, SET, SHOW, USE, transaction control.
-    // Their responses are OK/ERR — protocol-independent.
-    if (!/^(SELECT|WITH)\b/.test(upper)) {
-        return self._handleQuery(socket, sql, connState);
-    }
-
-    // Special SELECT patterns that _handleQuery handles with custom logic.
-    // These are almost never sent as prepared statements in practice.
-    if (/^SELECT\s+@@/i.test(trimmed) ||
-        /^SELECT\s+(DATABASE|VERSION|USER|CURRENT_USER|FOUND_ROWS|ROW_COUNT|LAST_INSERT_ID|CONNECTION_ID)\s*\(/i.test(trimmed) ||
-        /\bINFORMATION_SCHEMA\b/i.test(trimmed)) {
-        return self._handleQuery(socket, sql, connState);
-    }
-
-    // Real data SELECT — run through the engine and return binary protocol rows.
-    var _prevConnId2   = self._db._engine._connId;
-    var _prevLockMode2 = self._db._engine._lockMode;
-    try {
-        var calcRows   = /SQL_CALC_FOUND_ROWS/i.test(trimmed);
-        var sqlToRun   = trimmed.replace(/SQL_CALC_FOUND_ROWS\s+/gi, '');
-        var translated = MySQLToSQLite.translate(sqlToRun);
-
-        // Set connection context for row-level locking
-        if (connState && connState.connSavepoint) {
-            self._db._engine._connId = connState.connSavepoint.replace('_conn_', '');
-        }
-        self._db._engine._lockMode = translated.lockMode || null;
-
-        var engStmt    = self._db.prepare(translated.sql);
-        var rows2      = engStmt.all();
-
-        if (calcRows) self._foundRows = rows2.length;
-
-        var cols2;
-        if (!rows2 || rows2.length === 0) {
-            var parsedCols = _parseSelectCols(translated.sql);
-            cols2 = parsedCols.length > 0
-                ? parsedCols.map(function (n) { return { name: n, type: TYPE_VARCHAR }; })
-                : [{ name: '_', type: TYPE_VARCHAR }];
-        } else {
-            var allKeys2  = Object.keys(rows2[0]);
-            var plainKeys = allKeys2.filter(function (k) { return k.indexOf('(') === -1; });
-            var visKeys   = plainKeys.length > 0 ? plainKeys : allKeys2;
-            cols2 = visKeys.map(function (k) { return { name: k, type: TYPE_VARCHAR }; });
-        }
-        _writeBinaryResultSet(socket, rows2 || [], cols2);
-    } catch (e) {
-        var errCode2  = (e.mysqlCode) || 1064;
-        var errState2 = (e.sqlState)  || '42000';
-        socket.write(wrapPacket(_buildERR(errCode2, errState2, e.message || 'SQL error'), 1));
-    } finally {
-        self._db._engine._connId   = _prevConnId2;
-        self._db._engine._lockMode = _prevLockMode2;
-    }
-};
-
-// Substitute '?' markers in a prepared-statement SQL string with bound param values.
-// Skips markers that appear inside string/identifier literals.
-function _substituteParams(sql, params) {
-    var idx    = 0;
-    var result = '';
-    var inStr  = false, strChar = '';
-    for (var i = 0; i < sql.length; i++) {
-        var c = sql[i];
-        if (inStr) {
-            result += c;
-            if (c === strChar) {
-                if (sql[i + 1] === strChar) { result += sql[++i]; continue; }
-                inStr = false;
-            }
-        } else if (c === "'" || c === '"' || c === '`') {
-            inStr = true; strChar = c;
-            result += c;
-        } else if (c === '?') {
-            var val = params[idx++];
-            if (val === null || val === undefined) {
-                result += 'NULL';
-            } else if (typeof val === 'number') {
-                result += isFinite(val) ? String(val) : 'NULL';
-            } else {
-                // Safe-quote string: backslash-escape backslashes, double single-quotes
-                result += "'" + String(val).replace(/\\/g, '\\\\').replace(/'/g, "''") + "'";
-            }
-        } else {
-            result += c;
-        }
-    }
-    return result;
-}
 
 // Decode one binary-protocol parameter from buf starting at offset.
 // Returns { value, offset } with offset advanced past the consumed bytes.
 function _decodeBinaryParam(buf, offset, type) {
-    if (offset >= buf.length) return { value: null, offset: offset };
+    if (offset >= buf.length && type !== 6) throw Error('Missing SQL parameter');
     switch (type) {
         case 0x01: /* TINY   */
             return { value: buf.readInt8(offset), offset: offset + 1 };
@@ -1695,8 +1598,9 @@ function _decodeBinaryParam(buf, offset, type) {
                 slen = buf[offset] | (buf[offset + 1] << 8) | (buf[offset + 2] << 16);
                 offset += 3;
             } else if (slen === 0xfe) { slen = buf.readUInt32LE(offset); offset += 8; } // 8-byte lenenc; hi 4 bytes ignored
-            if (offset + slen > buf.length) slen = buf.length - offset;
-            var str = buf.slice(offset, offset + slen).toString('utf8');
+            if (offset + slen > buf.length) throw Error('Truncated SQL parameter');
+            const raw = buf.subarray(offset,offset+slen);
+            const str = (type>=0xf9 && type<=0xfc) || !require('node:buffer').isUtf8(raw) ? Buffer.from(raw) : raw.toString('utf8');
             return { value: str, offset: offset + slen };
         }
     }

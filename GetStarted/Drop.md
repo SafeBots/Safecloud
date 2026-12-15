@@ -12,7 +12,7 @@ content** — you just hold ciphertext.
 ## Steps
 
 1. **Open the Drop page** on the Jet you want to serve, e.g.
-   `https://jet.example.com/drop`.
+   `https://jet.example.com/Drop`. The page origin selects the Jet and browser storage pool. See [public network and DNS setup](../docs/public-network.md).
 
 2. **Tap the passkey prompt.** Your device creates a WebAuthn credential and
    your EVM address is *derived from it* — the same address every session, with

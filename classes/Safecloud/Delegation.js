@@ -165,7 +165,8 @@ Delegation.prototype.create = function (opts) {
     var domains      = opts.domains;
     var label        = opts.label || '';
 
-    if (!authorPubHex || !domains || !domains.length) {
+    if (!authorPubHex || !Array.isArray(domains) || !domains.length ||
+        domains.some(function (d) { return typeof d !== 'string' || !d.trim(); })) {
         var e = new Error('Delegation.create: authorPubHex and domains required');
         e.statusCode = 400;
         throw e;
@@ -173,39 +174,43 @@ Delegation.prototype.create = function (opts) {
 
     var now = Math.floor(Date.now() / 1000);
 
-    var ins = this._db.prepare(
-        'INSERT INTO delegations (' +
-            'author_pub_hex, domains_json, root_cid, label, ' +
-            'limits_json, geo_json, allow_ips_json, max_depth, ' +
-            'claim_json, issued_at, expires_at, revocable, active, webhook_url' +
-        ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)'
-    ).run(
-        authorPubHex,
-        JSON.stringify(domains),
-        opts.rootCid || null,
-        label,
-        opts.limits  ? JSON.stringify(opts.limits)  : null,
-        opts.geo     ? JSON.stringify(opts.geo)     : null,
-        opts.allowIPs ? JSON.stringify(opts.allowIPs) : null,
-        opts.maxDepth != null ? opts.maxDepth : null,
-        JSON.stringify(opts.claim),
-        now,
-        opts.expiresAt || null,
-        opts.revocable === false ? 0 : 1,
-        opts.webhookUrl || null
-    );
+    // SafeDB has no general foreign-key implementation. The private index
+    // and its parent must be created in one durable commit.
+    return this._db.transaction(function () {
+        var ins = this._db.prepare(
+            'INSERT INTO delegations (' +
+                'author_pub_hex, domains_json, root_cid, label, ' +
+                'limits_json, geo_json, allow_ips_json, max_depth, ' +
+                'claim_json, issued_at, expires_at, revocable, active, webhook_url' +
+            ') VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)'
+        ).run(
+            authorPubHex,
+            JSON.stringify(domains),
+            opts.rootCid || null,
+            label,
+            opts.limits  ? JSON.stringify(opts.limits)  : null,
+            opts.geo     ? JSON.stringify(opts.geo)     : null,
+            opts.allowIPs ? JSON.stringify(opts.allowIPs) : null,
+            opts.maxDepth != null ? opts.maxDepth : null,
+            JSON.stringify(opts.claim),
+            now,
+            opts.expiresAt || null,
+            opts.revocable === false ? 0 : 1,
+            opts.webhookUrl || null
+        );
 
-    var delegationId = ins.lastInsertRowid;
+        var delegationId = ins.lastInsertRowid;
 
-    // Index each domain for fast lookup
-    for (var i = 0; i < domains.length; i++) {
-        this._db.prepare(
-            'INSERT INTO delegation_domains (domain, delegation_id) VALUES (?, ?)'
-        ).run(domains[i].toLowerCase(), delegationId);
-    }
+        // Index each domain for fast lookup
+        for (var i = 0; i < domains.length; i++) {
+            this._db.prepare(
+                'INSERT INTO delegation_domains (domain, delegation_id) VALUES (?, ?)'
+            ).run(domains[i].toLowerCase(), delegationId);
+        }
 
-    return { id: delegationId, authorPubHex: authorPubHex, domains: domains,
-             label: label, issuedAt: now };
+        return { id: delegationId, authorPubHex: authorPubHex, domains: domains,
+                 label: label, issuedAt: now };
+    }).call(this);
 };
 
 // ─── Revoke ──────────────────────────────────────────────────────────────────
@@ -226,7 +231,6 @@ Delegation.prototype.revoke = function (delegationId) {
         throw e;
     }
 
-    // NOTE: DB engine binds WHERE params first, then SET params
     this._db.prepare('UPDATE delegations SET active = 0 WHERE id = ?').run(delegationId);
 
     // Fire webhook if configured
@@ -274,7 +278,9 @@ Delegation.prototype.findByOrigin = function (origin, opts) {
             'SELECT * FROM delegations WHERE id = ? AND active = 1'
         ).get(domainRows[i].delegation_id);
 
-        if (!deleg) continue;
+        if (!deleg || !JSON.parse(deleg.domains_json).some(function (d) {
+            return d.toLowerCase() === domain.toLowerCase();
+        })) continue;
 
         // Check expiry
         if (deleg.expires_at && deleg.expires_at < now) continue;
@@ -302,7 +308,15 @@ Delegation.prototype.findByOrigin = function (origin, opts) {
  */
 Delegation.prototype.checkAndConsume = function (delegationId, opts) {
     opts = opts || {};
+    if (opts.amount != null && (!Number.isFinite(opts.amount) || opts.amount < 0)) {
+        return { allowed:false, reason:'invalid_amount' };
+    }
+    return this._db.transaction(function () {
+        return this._consume(delegationId,opts);
+    }).call(this);
+};
 
+Delegation.prototype._consume = function (delegationId,opts) {
     var deleg = this._db.prepare(
         'SELECT * FROM delegations WHERE id = ? AND active = 1'
     ).get(delegationId);
@@ -389,7 +403,7 @@ Delegation.prototype.checkAndConsume = function (delegationId, opts) {
                 if (existing) {
                     this._db.prepare(
                         'UPDATE delegation_usage SET consumed = consumed + ? WHERE delegation_id = ? AND period_key = ? AND quantity = ?'
-                    ).run(delegationId, pk2, qty2, opts.amount);
+                    ).run(opts.amount, delegationId, pk2, qty2);
                 } else {
                     this._db.prepare(
                         'INSERT INTO delegation_usage (delegation_id, period_key, quantity, consumed) VALUES (?, ?, ?, ?)'

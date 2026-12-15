@@ -1,0 +1,8 @@
+/**
+ * @safescript 2.1
+ * @env jet
+ * @needs publicStore: PublicStore
+ */
+var n = publicStore.get("count") || 0;
+publicStore.put("count", n + 1);
+return { count: n + 1 };

@@ -1,4 +1,6 @@
-# Licensed Network Protocol
+# Licensed Network Protocol (historical design)
+
+> **Safecloud 5 operators** — Start with [the Jet quick start](quickstart-jet.md), [operator access](jet-portal.md), [private groups and public discovery](jet-swarms.md) and [optional managed DNS](jet-registration.md). The historical profile below has different defaults. The 5.0 standalone Jet starts on loopback with public aggregate visibility. Public group participation, website access, managed naming and dashboard privacy are separate choices. [Publisher licenses](quickstart-author.md) concern the use of a work by a website.
 
 Safecloud 4.5 adds a licensing layer to the network. Every Jet must hold a valid license — a signed OCP claim issued by the network authority — before clients will connect to it and Drops will register with it. The license gates network participation without touching encryption or data access. Users still hold their own keys and encrypt their own data. The license controls which Jets are trusted to route chunks and settle payments.
 
@@ -97,12 +99,15 @@ If any check fails, the client refuses the connection. The Jet's data-plane oper
 
 ## Network Bootstrap
 
+> The four HTTPS addresses are planned entry points, not UDP DHT bootstrap nodes. The live authenticated directory flow below is a design target; the current standalone Client checks health. See [public network deployment and statistics](public-network.md).
+
 Official Safecloud clients ship with a hardcoded bootstrap list — Safebots-operated Jet addresses across geographic regions:
 
 ```
 jet1.safecloud.network  (us-east)
 jet2.safecloud.network  (eu-west)
 jet3.safecloud.network  (ap-southeast)
+jet4.safecloud.network  (region not yet specified)
 ```
 
 The bootstrap flow:

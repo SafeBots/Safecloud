@@ -3,7 +3,7 @@
  * RightsManagement.js — Safecloud 4.0 rights management backend.
  *
  * Provides:
- *   • SQLite-backed root key persistence  (survives Jet restarts)
+ *   • SafeDB-backed root key persistence  (survives Jet restarts)
  *   • Creator authentication on registerRootKey  (Ed25519 sig over {rootCid, rootKey, ts})
  *   • Publisher registry  (POST /Safecloud/registerPublisher)
  *   • publisherAuth token verification  (Ed25519 offline verify)
@@ -124,8 +124,9 @@ var SCHEMA = [
     // Origin-header resolution. One row per domain per delegation.
     'CREATE TABLE IF NOT EXISTS delegation_domains (' +
         'domain          TEXT NOT NULL,' +
-        'delegation_id   INTEGER NOT NULL,' +
-        'FOREIGN KEY (delegation_id) REFERENCES delegations(id)' +
+        // SafeDB enforces this relationship in Delegation.create's transaction.
+        // Revocation retains the parent row. Reads always re-check its scope.
+        'delegation_id   INTEGER NOT NULL' +
     ')',
 
     'CREATE INDEX IF NOT EXISTS idx_deleg_domains ON delegation_domains(domain, delegation_id)',
@@ -181,9 +182,13 @@ function RightsManagement(options) {
  */
 RightsManagement.prototype.open = function (dbPath) {
     if (this._db) return;
-    this._db = new DB(dbPath);
-    for (var i = 0; i < SCHEMA.length; i++) {
-        this._db.exec(SCHEMA[i]);
+    var db = new DB(dbPath);
+    try {
+        for (var i = 0; i < SCHEMA.length; i++) db.exec(SCHEMA[i]);
+        this._db = db;
+    } catch (e) {
+        db.close();
+        throw e;
     }
 };
 
@@ -360,10 +365,9 @@ RightsManagement.prototype.registerPublisher = function (opts) {
         'SELECT publisher_id FROM publishers WHERE publisher_id = ?'
     ).get(publisherId);
     if (existing) {
-        // NOTE: DB engine binds WHERE params first, then SET params
         this._db.prepare(
             'UPDATE publishers SET pub_key_hex = ?, allowed_origins = ?, registered_at = ? WHERE publisher_id = ?'
-        ).run(publisherId, pubKeyHex, originsJson, Date.now());
+        ).run(pubKeyHex, originsJson, Date.now(), publisherId);
     } else {
         this._db.prepare(
             'INSERT INTO publishers (publisher_id, pub_key_hex, allowed_origins, registered_at) VALUES (?, ?, ?, ?)'
@@ -667,8 +671,7 @@ RightsManagement.prototype.appendGrantEntry = function (opts) {
         var sigPayload = [rootCid, newId, entryType, granter, grantee, termsJson || '', prevHash].join('|');
         var sig        = JetKey.sign(sigPayload);
 
-        // NOTE: DB engine binds WHERE params first, then SET params
-        self._db.prepare('UPDATE grant_chain SET sig = ? WHERE id = ?').run(newId, sig);
+        self._db.prepare('UPDATE grant_chain SET sig = ? WHERE id = ?').run(sig, newId);
         return sig;
     });
     var sig = txn();
@@ -741,13 +744,11 @@ RightsManagement.prototype.checkRateLimit = function (publisherId, userId) {
 
     if (tokens < 1) {
         // Persist current state without decrementing
-        // NOTE: DB engine binds WHERE params first, then SET params
-        this._db.prepare('UPDATE rate_limit SET tokens = ?, last_refill = ? WHERE bucket_key = ?').run(key, tokens, now);
+        this._db.prepare('UPDATE rate_limit SET tokens = ?, last_refill = ? WHERE bucket_key = ?').run(tokens, now, key);
         return false;
     }
     // Consume one token
-    // NOTE: DB engine binds WHERE params first, then SET params
-    this._db.prepare('UPDATE rate_limit SET tokens = ?, last_refill = ? WHERE bucket_key = ?').run(key, tokens - 1, now);
+    this._db.prepare('UPDATE rate_limit SET tokens = ?, last_refill = ? WHERE bucket_key = ?').run(tokens - 1, now, key);
     return true;
 };
 

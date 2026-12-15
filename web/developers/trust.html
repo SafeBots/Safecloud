@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Decide who can see private inputs, which program may use them and how you will recognize a current result.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/trust.html">
+<title>Choose a trust boundary · Safecloud 5 Developers</title>
+<meta property="og:title" content="Choose a trust boundary · Safecloud 5 Developers">
+<meta property="og:description" content="Decide who can see private inputs, which program may use them and how you will recognize a current result.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/trust.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Choose a trust boundary · Safecloud 5 Developers">
+<meta name="twitter:description" content="Decide who can see private inputs, which program may use them and how you will recognize a current result.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html" aria-current="page">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html">SafeScript</a><a href="intercloud.html">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html">Domains &amp; passkeys</a><a href="swarms.html">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Start here</div><h1>Choose a trust boundary</h1><span class="pill caution"><i></i>Hardware gate open</span><p>Decide who can see private inputs, which program may use them and how you will recognize a current result.</p></div>
+
+<h2 id="ordinary"><a href="#ordinary">Operator-trusted Client</a></h2>
+<p>Choose this path when the owner accepts that the operator controls the machine and can read its memory. Pin the TLS endpoint and executor key. Limit SQL roles and object prefixes even when the infrastructure is trusted.</p>
+<figure class="flow"><figcaption>Explicit trust in the server operator</figcaption><div class="steps"><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13a5 5 0 1 0-4-4L3 17v4h4v-3h3v-3Z"/></svg></span><strong>Application</strong><small>Authenticated HTTPS requests</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg></span><strong>Trusted server</strong><small>PHP and the Client run together</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></svg></span><strong>Local services</strong><small>MySQL and S3 stay on loopback</small></div></div></figure>
+<h2 id="safebox"><a href="#safebox">Client inside a Safebox</a></h2>
+<p>For confidential remote processing, place PHP, the Client and its private storage interfaces inside the approved workload. Bind fresh, independently verified evidence to the session, the endpoint’s TLS key, the executor, the package policy and the latest trusted state.</p>
+<figure class="flow"><figcaption>Proposed confidential deployment</figcaption><div class="steps"><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13a5 5 0 1 0-4-4L3 17v4h4v-3h3v-3Z"/></svg></span><strong>Owner</strong><small>Fresh challenge and key policy</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg></span><strong>Authenticated channel</strong><small>TLS bound to verified evidence</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></svg></span><strong>Inside the Safebox</strong><small>PHP → Client → local MySQL or S3</small></div></div></figure>
+<p>Release a scoped secret only after verifying the hardware chain, measurements, nonce, workload, expiry and head. Reject a mismatch or stale evidence. Keep native MySQL inside that boundary. A remote SQL connection would need a separately authenticated, encrypted transport bound to the attested workload.</p>
+<aside class="notice caution"><strong>MySQL compatibility has limits</strong><p>The wire protocol alone supplies no workload attestation, query provenance or TLS. Never expose the local SQL or object service directly to the public internet.</p></aside>
+<h2 id="decision"><a href="#decision">Select the evidence</a></h2>
+<div class="matrix"><table><thead><tr><th data-label="Need">Need</th><th data-label="Choose">Choose</th><th data-label="Still required">Still required</th></tr></thead><tbody><tr><td data-label="Need">Private computation with an untrusted operator</td><td data-label="Choose">Safebox evidence for an approved measured Client</td><td data-label="Still required">Independent freshness policy and a secure channel</td></tr><tr><td data-label="Need">Order public transitions across peers</td><td data-label="Choose">Intercloud and independent replay</td><td data-label="Still required">Data availability and explicit reader authorization</td></tr><tr><td data-label="Need">Keep computation private and witness its history</td><td data-label="Choose">Safebox plus Intercloud commitments</td><td data-label="Still required">Bind the certified checkpoint to key release and the authorized workload</td></tr></tbody></table></div>
+<p>The provider tests cover a real TLS operator path, delegated key release and refusal of missing or invalid evidence. The Nitro verifier pins the AWS trust root. A real enclave, hardware-bound key custody and a production evidence service remain unverified. No simulated success counts as attested execution.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>node --test tests/activities/trust.test.cjs</code></pre></div>
+<span class="path">Integration contract <code>docs/provider-trust.md</code></span>
+
+<a class="next" href="support.html"><span>Next guide</span><strong>Support matrix <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

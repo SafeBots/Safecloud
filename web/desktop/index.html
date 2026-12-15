@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#143a58">
+<title>Safecloud Client</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20width%3D%2243%22%20height%3D%2243%22%20aria-hidden%3D%22true%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2220%22%20r%3D%2214%22%20fill%3D%22%23ffd16a%22/%3E%3Cg%20stroke%3D%22%23ffd16a%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M42%202v3m18%2015h3M55%207l3-3M29%207l-3-3%22/%3E%3C/g%3E%3Cpath%20d%3D%22M15%2039a11%2011%200%200%201-1-22%2015%2015%200%200%201%2026%201%2011%2011%200%201%201%206%2021Z%22%20fill%3D%22%23d9edff%22%20stroke%3D%22%23a1c7e8%22%20stroke-width%3D%221%22/%3E%3Cpath%20d%3D%22M21%2045l-4%2010m15-10-4%2010m15-10-4%2010%22%20stroke%3D%22%2371baff%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/client.css">
+<link rel="stylesheet" href="/archive/archive.css">
+<script defer src="/archive/codec.js"></script>
+<script defer src="/archive/keys.js"></script>
+<script defer src="/archive/sync.js"></script>
+<script defer src="/archive/network.js"></script>
+<script defer src="/archive/storage.js"></script>
+<script defer src="/archive/ui.js"></script>
+<script defer src="/snapshot.js"></script>
+<script defer src="/reserved.js"></script>
+<script defer src="/authors.js"></script>
+<script defer src="/client.js"></script>
+</head>
+<body>
+<header><div class="top wrap">
+<a href="/" class="brand" aria-label="Safecloud home">
+<svg width="43" height="43" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="42" cy="20" r="14" fill="#ffd16a"/><g stroke="#ffd16a" stroke-width="3" stroke-linecap="round"><path d="M42 2v3m18 15h3M55 7l3-3M29 7l-3-3"/></g><path d="M15 39a11 11 0 0 1-1-22 15 15 0 0 1 26 1 11 11 0 1 1 6 21Z" fill="#d9edff" stroke="#a1c7e8" stroke-width="1"/><path d="M21 45l-4 10m15-10-4 10m15-10-4 10" stroke="#71baff" stroke-width="4" stroke-linecap="round"/></svg>
+Safecloud</a><span id="version">Client</span>
+<button id="quit" class="quiet" disabled>Quit</button>
+</div></header>
+<main class="wrap">
+<section class="hero" aria-labelledby="title">
+<div><span class="eyebrow">Your private Client</span>
+<h1 id="title">On this device</h1>
+<p>Back up your files, open private apps and choose how to participate.</p>
+<div id="status" role="status">Authorizing this browser…</div></div>
+<svg class="cloud" viewBox="0 0 380 230" aria-hidden="true">
+<g fill="none" stroke="#acd9ff" stroke-width="1" opacity=".22">
+<ellipse cx="205" cy="115" rx="162" ry="100" transform="rotate(-25 205 115)"/><ellipse cx="205" cy="115" rx="130" ry="86" transform="rotate(24 205 115)"/><circle cx="200" cy="115" r="99"/></g>
+<path d="M139 157a41 41 0 0 1 2-82 60 60 0 0 1 114 6 38 38 0 1 1 5 76Z" fill="#62a9e1" opacity=".24" transform="translate(0 15)"/>
+<path d="M139 157a41 41 0 0 1 2-82 60 60 0 0 1 114 6 38 38 0 1 1 5 76Z" fill="#ace3ff" fill-opacity=".17" stroke="#bde6ff" stroke-width="2"/>
+<path d="m199 85 42 15v24c0 25-21 44-42 54-21-10-42-29-42-54v-24Z" fill="#b5f5e1" stroke="#dbfff1" stroke-width="2"/>
+<path d="m182 127 12 12 24-28" stroke="#155271" fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<g fill="#94eacc"><circle cx="335" cy="110" r="5"/><circle cx="100" cy="59" r="4"/><circle cx="113" cy="214" r="4"/></g>
+<path d="M275 35v17m-8-9h16M67 151v16m-8-8h16" stroke="#cef0ff" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
+</section>
+<div id="content" hidden>
+<nav aria-label="Client sections">
+<button data-tab="files">Files</button><button data-tab="apps">Apps</button><button data-tab="authors">Authors</button><button data-tab="network">Network</button>
+</nav>
+<section id="files" class="panel">
+<div id="desktop-archives"></div>
+<details id="backup" class="legacy-restore" hidden>
+<summary>Earlier .scbackup snapshots</summary>
+<p>Use your original backup password to restore a snapshot made with an earlier Client.</p>
+<p id="backupStatus" role="status"></p>
+<h3>Saved snapshots</h3><div id="backups"></div>
+<div class="restore"><label>Restore password<input id="restorePassword" type="password" autocomplete="current-password"></label>
+<label class="button secondary">Import encrypted snapshot<input id="import" type="file" accept=".scbackup"></label></div>
+<ul id="restoreFiles"></ul>
+</details>
+</section>
+<section id="apps" class="panel" hidden>
+<h2>Private apps</h2>
+<p>Open an app in its own tab. Each launch grants this browser one hour of access. Revoke a grant to stop new requests.</p>
+<div id="catalog"></div>
+<p id="appStatus" role="status"></p>
+<p class="note">App data stays in separate encrypted databases. File backups cover only files you select. Verifying an app replays its Activity history locally.</p>
+</section>
+<section id="authors" class="panel" hidden>
+<div class="author-row">
+ <div><h2>Domain licenses</h2>
+ <p>Decide where and when a publisher can play your work.</p></div>
+ <div class="actions"><button id="author-refresh" class="quiet">Refresh</button>
+ <button id="license-new" disabled>New license</button></div>
+</div>
+<div class="author-bar"><span id="author-count">Loading your licenses…</span><span id="author-date"></span></div>
+<p id="author-status" role="status"></p>
+<form class="author-form" id="license-form" hidden>
+ <h3>Issue a signed certificate</h3>
+ <div class="author-fields">
+ <label>Title<input id="grant-title" required maxlength="100" placeholder="Name your work"></label>
+ <label>Publisher website<input id="grant-origin" type="url" placeholder="https://screen.example.org" autocomplete="off" required></label>
+ <div class="whole"><label for="grant-root">Content root</label>
+ <div class="author-row"><input id="grant-root" required placeholder="SHA-256 hash or CIDv1" autocapitalize="none" spellcheck="false" maxlength="64">
+ <label class="button secondary">Hash a file<input id="grant-file" type="file"></label></div>
+ <p>Use the published root, or calculate a SHA-256 hash here for a local file up to 64 MiB.</p></div>
+ <label>Starts (UTC)<input type="datetime-local" id="grant-start" required></label>
+ <label>Ends (UTC)<input type="datetime-local" id="grant-end" required></label>
+ <label>Playback minutes per day<input id="grant-minutes" type="number" min="1" max="100000000" step="1" value="60" required></label>
+ <label>Safebux spending cap per day<input id="grant-money" inputmode="decimal" value="0" maxlength="25" required></label>
+ </div>
+ <p>Allowances cover all viewers of this work on that website. Both reset at 00:00 UTC. A zero Safebux cap allows only free playback.</p>
+ <div class="actions"><button type="submit">Sign and issue</button><button type="button" id="license-cancel" class="secondary">Cancel</button></div>
+ <p role="status" id="issue-message"></p>
+</form>
+<div id="author-filter" class="author-row" hidden>
+ <label>Find a license<input type="search" id="license-search" placeholder="Title or domain"></label>
+ <label>Show<select id="license-state"><option value="">All statuses</option><option value="active">Active</option><option value="scheduled">Scheduled</option><option value="expired">Expired</option><option value="revoked">Revoked</option></select></label>
+</div>
+<div id="author-licenses"></div>
+<details class="detail" id="storage-request"><summary>Request reserved storage</summary>
+<p>Ask a Jet operator for their storage Jet ID. Your signed request lets them allocate priority for encrypted uploads. The operator must approve it before you can use the space.</p>
+<form class="author-form" id="storage-form"><h3>Storage request</h3>
+<div class="author-fields">
+<label class="whole">Storage Jet ID<input id="storage-id" autocomplete="off" spellcheck="false" maxlength="64" required></label>
+<label>My role<select id="storage-role"><option value="author">Author</option><option value="publisher">Publisher</option></select></label>
+<label>Requested space (MiB)<input id="storage-mib" type="number" min="1" max="1073741824" step="1" value="512" required></label>
+<label>Duration (days)<input id="storage-days" type="number" min="1" max="365" step="1" value="30" required></label>
+</div>
+<div class="actions"><button type="submit">Sign request</button><button type="button" class="secondary" id="storage-download" hidden>Download request</button></div>
+<p role="status" id="storage-status"></p>
+<div id="storage-output" hidden><label for="storage-record">Signed request to send to your Jet operator</label>
+<textarea rows="4" id="storage-record" readonly spellcheck="false"></textarea>
+<button type="button" id="storage-copy" class="quiet">Copy request</button></div>
+</form></details>
+<details class="detail" id="storage-transfer"><summary>Store or retrieve a file</summary>
+<p>Use a reservation approved by a Jet operator. You can retrieve a file with its receipt and password while its pieces are still available. Keep your own backup.</p>
+<label class="jet-target">Jet address<input type="url" id="transfer-origin" placeholder="https://foo-bar-jet.safecloud.network" autocomplete="off" spellcheck="false" required></label>
+<p>Use the address supplied by the operator. Each transfer sends encrypted pieces through this Jet. The Jet can see sizes and request times.</p>
+<form class="author-form" id="reserved-store">
+<h3>Use an approved reservation</h3>
+<div class="author-fields">
+<label>Signed request (.json)<input type="file" id="reserved-request" accept=".json,application/json"></label>
+<label>File to protect (up to 32 MiB)<input type="file" id="reserved-source" required></label>
+<p id="reserved-selected" class="whole">Choose the original signed request you sent to the operator.</p>
+<label>File password<input type="password" id="reserved-password" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+<label>Repeat password<input type="password" id="reserved-repeat" autocomplete="new-password" minlength="12" maxlength="256" required></label>
+</div>
+<label class="consent"><input type="checkbox" id="share-pieces">Let this Jet serve these encrypted pieces to its group of peer Jets. Anyone with a piece address in that group could request the ciphertext.</label>
+<p>Use a different password of at least 12 characters. You’ll need both this password and the saved receipt. Safecloud cannot recover either one.</p>
+<div class="actions"><button type="submit" id="reserved-send">Encrypt and store</button>
+<button type="button" class="secondary" id="reserved-retry" hidden>Retry same file</button>
+<button type="button" class="secondary" id="reserved-save" hidden>Save receipt</button></div>
+<p role="status" id="reserved-status"></p>
+</form>
+<form class="author-form" id="reserved-read">
+<h3>Retrieve a file</h3><div class="author-fields">
+<label>Storage receipt (.json)<input type="file" id="reserved-receipt" accept=".json,application/json" required></label>
+<label>File password<input type="password" id="reserved-unlock" autocomplete="off" minlength="12" maxlength="256" required></label>
+</div><label class="consent"><input type="checkbox" id="fetch-pieces">Ask connected peer Jets if the chosen Jet is missing a piece. This reveals the requested content addresses to those peers.</label>
+<div class="actions"><button type="submit" id="reserved-fetch">Verify and download</button></div>
+<p role="status" id="reserved-result"></p>
+</form>
+</details>
+<details class="detail"><summary>Signing identity and usage rules</summary>
+<div>Author public key</div><code id="author-key"></code>
+<p class="note">Back up the private author folder and ledger together while the Client is closed. Each signed permit reserves time and Safebux immediately. A publisher must check with this ledger to redeem it once. These allowances stay local. No payment or public transfer occurs here.</p></details>
+</section>
+<section id="network" class="panel" hidden>
+<h2>Network participation</h2>
+<p>Keep the Client private. The Jet and storage Drop run as separate processes and start only when you choose.</p>
+<div class="network-grid">
+<article><h3 id="networkProfile">Client connection</h3><p id="networkState">Public network check is off.</p>
+<div class="actions"><button id="check" class="secondary">Check network</button>
+<a id="knownJet" class="button secondary" hidden target="_blank" rel="noopener noreferrer">Open Jet overview</a>
+<a id="drop" class="button secondary" hidden target="_blank" rel="noopener noreferrer">Open browser Drop</a></div></article>
+<article id="observations"><h3>Signed observations</h3><p id="intercloudState">Disabled</p>
+<p>Checks signed public probes for explicitly pinned Intercloud peers. App history has separate verification.</p>
+<a id="pilotDrop" class="button secondary" hidden target="_blank" rel="noopener noreferrer">Open pilot peer Drop</a></article>
+<article><h3>Local Jet <small id="jetState">disabled</small></h3><p>Serve the Jet on loopback. Public peering stays off.</p>
+<div class="actions"><button id="jetStart">Start Jet</button><button id="jetStop" class="secondary" disabled>Stop Jet</button><button id="jetManage" hidden>Manage Jet</button><a id="jetLink" hidden target="_blank" rel="noopener noreferrer">Open Jet</a></div></article>
+<article><h3>Storage Drop <small id="dropState">disabled</small></h3><p id="dropStats">Start the local Jet to test up to 64 MiB of opaque local storage.</p>
+<div class="actions"><button id="dropStart" disabled>Start Drop</button><button id="dropStop" class="secondary" disabled>Stop Drop</button></div></article>
+</div>
+<article id="directory" hidden>
+<h3>Public Jet directory</h3>
+<p id="directoryState" role="status"></p>
+<div class="actions"><button id="directoryCheck" class="secondary">Verify directory</button>
+<a id="registryLink" hidden target="_blank" rel="noopener noreferrer">Browse public packages</a></div>
+<details id="directoryDetails" hidden><summary>Registered Jet names</summary><ul id="registered"></ul></details>
+</article>
+<div id="roleStatus" role="status"></div>
+</section>
+</div>
+</main>
+<footer class="wrap">Local browser interface <span>·</span> <a href="https://safecloud.tech/" target="_blank" rel="noopener noreferrer">About Safecloud</a></footer>
+</body></html>

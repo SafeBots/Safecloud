@@ -158,9 +158,9 @@ Q.exports(function (Q, _) {
                     // Pass stored field directly — put.js now sets it on every entry
                     var results = (r.results || []).map(function (x) {
                         if (!x) { return { stored: false }; }
-                        return { cid: x.cid, stored: !!x.stored };
+                        return { cid: x.cid, stored: !!x.stored, ...(x.reserved===true?{reserved:true}:{}) };
                     });
-                    ack && ack(null, { results: results });
+                    ack && ack(null, { results: results, protectedBytes:r.protectedBytes||0 });
                 }).catch(function (e) {
                     ack && ack({ error: { code: 'InternalError', message: e.message } });
                 });

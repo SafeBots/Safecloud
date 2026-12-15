@@ -1,0 +1,24 @@
+# Witnessing a signed Stream
+
+The trusted loopback Streams service checks a passkey-bound session, signing key, resource scope, expected version, ACL and nonce before accepting a mutation. With SafeDB it commits the original OCP intent, optional delegation, canonical payload and an Ed25519 service decision in one transaction. The decision is a signed historical assertion of authorization at one instant. It does not renew an expired grant.
+
+Each configured Stream has its own canonical Intercloud Activity. Only a salted hiding commitment goes to its pinned voters. The private opening links the original service decision, version and previous Activity head. SafeDB remains the authoritative local journal. The publisher uses that journal to catch up after an interruption and retries exactly the same pending commitment. Voters attest to ordering under the configured quorum assumptions. They cannot determine hidden ACL validity or guarantee data availability.
+
+## Exercise the bridge
+
+Run `npm run test:stream-proofs` after `npm run build:runtime`, `npm run build:intercloud` and browser installation. Use `npm run build:native` followed by `npm run test:stream-proofs:native` for the Linux executable. [The test](../tests/roadmap/streams-finality.cjs) provisions a fresh SafeDB, two independent WebAuthn profiles, a trusted Streams service and four separate voting processes. It tests removal and restoration of quorum, process death, subscriber revocation, a changed intent, a changed opening, an invalid certificate and rollback.
+
+Configure `Safecloud.secureStreams` with `enabled: true`, `backend: "safedb"` and a `witnesses` array. Each entry needs `publisherId`, `streamName`, the pre-provisioned service `receiptKey`, `delivery`, `anchor`, `genesis`, `peers`, `authorFile` and `keyFile`. The last two are separate private 32-byte hex seed files for the commitment author and encrypted opening journal. Use the pinned genesis and peers from an independently provisioned voter scope. Follow [the live setup](../tests/support/voters.cjs) and [voter administration](../bin/finality-admin.js). Keep control files outside served directories. Configure at creation. Older unsigned service decisions cannot be certified retroactively.
+
+The first profile supports up to eight distinct streams per trusted service and 64 decisions per pinned scope. It uses the strict two-phase quorum profile. Recipient endorsement, recovery seals and rotating rosters have separate administration and acceptance suites. Each profile needs its own authenticated provisioning. This integration uses direct trusted loopback peers.
+
+## Delivery and verification
+
+- A successful local mutation returns `finality.state = "provisional"` on a witnessed stream. The local version and ACL apply immediately. ACL revocation takes effect even during a partition.
+- `delivery = "provisional"` exposes a local message immediately. `delivery = "final-only"` withholds message history and live message delivery until certification. The submitting writer still receives a local receipt.
+- If a voter missed earlier certificates, a retry of the pending event sends the missing certificates in order. A head reported by a peer is only a delivery hint. Voters verify the chain before accepting the next decision. The service retains private openings locally and a replayed certificate earns no additional vote.
+- `Streams/final` reports the certified version and tip. The service rechecks the live subscription. Durable notifications have a bounded send queue. Ephemeral events remain best-effort. On a disconnect, query history again from the last received ordinal.
+- With the existing signed-in browser session, request `GET /Streams/finality?publisherId=alice&streamName=chat%2Fmain` for local status or `GET /Streams/proof?publisherId=alice&streamName=chat%2Fmain&version=4` for an authorized message opening. Only the owner can omit `version` to request all openings, including ACL changes. Other users need current message access. No private opening is visible on the watcher endpoint.
+- Before acting on a proof, call `verifyStream(response.slots, pin, expectedTip)` from [Bridge.js](../classes/Safecloud/Streams/Bridge.js). Provision `pin` independently with the resource, exact identity audience, service receipt public key, genesis and anchor. Obtain a recent trusted `{activity,slot,previous}` independently of the Stream response. The full proof verifies every original signature, receipt and message link. The selective proof verifies one opening at its certified position without revealing other users' actions.
+
+The owner trusts the service for enrollment, clock, inherited ACL resolution and revocation decisions. Original OCP signatures bind the request to an authorized session key. They do not establish the integrity of browser JavaScript or the execution host.

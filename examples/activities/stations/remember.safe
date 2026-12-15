@@ -1,0 +1,9 @@
+/**
+ * @safescript 2.1
+ * @needs state: State
+ * @needs input: Input
+ */
+return {
+    state: {record: state.record, lastVerified: input.checkedAt, checks: state.checks + 1},
+    result: {status: "recorded", cid: state.record.cid}
+};

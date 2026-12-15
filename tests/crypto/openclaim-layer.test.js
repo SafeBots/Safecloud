@@ -1,8 +1,8 @@
 // Test the ACTUAL OpenClaim claim layer round-trip cross-runtime:
 // browser OpenClaim.sign (raw r||s) -> server verify, and server -> browser (subtle).
 const nodeCrypto = require('crypto');
-const { p256 } = require('@noble/curves/p256');
-const { sha256 } = require('@noble/hashes/sha256');
+const { p256 } = require('@noble/curves/nist.js');
+const { sha256 } = require('@noble/hashes/sha2.js');
 let pass=0, fail=0;
 const check=(n,c)=>{c?(pass++,console.log('  \u2713 '+n)):(fail++,console.log('  \u2717 '+n+'  <-- FAIL'));};
 
@@ -19,7 +19,7 @@ const digest = sha256(canon);
 console.log('\n\u2500\u2500 OpenClaim claim layer: raw r||s round-trip \u2500\u2500');
 
 // BROWSER OpenClaim.sign: raw r||s, low-S
-const sig = p256.sign(digest, sk).normalizeS();
+const sig = p256.Signature.fromBytes(p256.sign(digest, sk, {prehash:false,lowS:true}));
 const raw = new Uint8Array(64);
 raw.set(Buffer.from(sig.r.toString(16).padStart(64,'0'),'hex'),0);
 raw.set(Buffer.from(sig.s.toString(16).padStart(64,'0'),'hex'),32);

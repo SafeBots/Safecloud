@@ -1037,6 +1037,10 @@ Safecloud_Router.init = function (options) {
     if (_initialized) { return Promise.resolve(); }
     _initialized = true;
     _options = options || {};
+    // A wallet alone is not consent to join the public mesh.
+    if (!Q.Config.get(['Safecloud','swarm','enabled'],false) ||
+        Q.Config.get(['Safecloud','network','mode'],null) === 'private' ||
+        Q.Config.get(['Safecloud','ui','mode'],null) === 'local') return Promise.resolve();
 
     var evmPrivKey = Q.Config.get(['Safecloud', 'wallet', 'privateKey'], null);
     if (!evmPrivKey) {
@@ -1068,10 +1072,10 @@ Safecloud_Router.init = function (options) {
             });
 
     return delegationReady.then(function () {
-        _swarm = new Hyperswarm({ keyPair: noiseKeypair });
+        _swarm = new Hyperswarm({ keyPair: noiseKeypair, bootstrap: Q.Config.get(['Safecloud','swarm','bootstrap'],null) || undefined });
 
         var topic = crypto.createHash('sha256')
-            .update('safecloud-jets')
+            .update(Q.Config.get(['Safecloud','swarm','networkId'],'safecloud:jet:v1') === 'safecloud:jet:v1' ? 'safecloud-jets' : 'safecloud-jets:' + Q.Config.get(['Safecloud','swarm','networkId']))
             .digest();
 
         var discovery = _swarm.join(topic, { server: true, client: true });

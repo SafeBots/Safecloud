@@ -120,11 +120,16 @@ function leaksInternals(raw){
   // ══ Fragment endpoint ══
   section('/safecloud/fragment');
   const f1 = await req(server,'GET','/safecloud/fragment');
-  check('fragment without rootCid returns 400', f1.status===400);
+  check('public Jet does not expose fragment custody', f1.status===404);
   const f2 = await req(server,'GET','/safecloud/fragment?rootCid='+encodeURIComponent('../../secret'));
   check('fragment with traversal-ish rootCid returns 404 (no file access)', f2.status===404);
-  check('fragment sets permissive CORS for iframe embeds',
-    f1.headers['access-control-allow-origin']==='*');
+  // Exercise legacy behavior only after explicitly selecting the trusted
+  // local role. Public Jets must not expose this secret-custody interface.
+  configStore.Safecloud.ui={mode:'local'};
+  const local = await req(server,'GET','/safecloud/fragment');
+  check('local fragment without rootCid returns 400', local.status===400);
+  check('local fragment sets permissive CORS for iframe embeds',
+    local.headers['access-control-allow-origin']==='*');
 
   server.close();
   console.log(`\n${pass} passed, ${fail} failed`);

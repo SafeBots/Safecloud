@@ -1,0 +1,6 @@
+/**
+ * @safescript 2.1
+ * @needs input: Input
+ * @needs context: Context
+ */
+return context.actor === "buyer" && input.quantity === 1;

@@ -2,7 +2,8 @@
  * Q.Safecloud.Drops.getPaymentStats — payment-token statistics from IndexedDB.
  *
  * Complements the synchronous getStats(): safebuxEarned there is a served-MB
- * *estimate*; this reads the actual unredeemed tokens the Drop can claim.
+ * *estimate*. This reports locally held ceilings for the configured token
+ * and chain. No signature, available funds or settlement is verified here.
  *
  * @method getPaymentStats
  * @param {Function} [callback]
@@ -28,6 +29,23 @@ Q.exports(function (Q, _) {
                 req.onerror   = function (e) { reject(e.target.error); };
             });
         }).then(function (records) {
+            // Match claimPayments before grouping channels. Without a configured
+            // currency retain the legacy all-records view for offline callers.
+            var currency = _.jetInfo(['safebux', 'address'],
+                ['Safecloud', 'safebux', 'address'], null);
+            if (currency) {
+                var chain = _.jetInfo(['safebux', 'chainId'],
+                    ['Safecloud', 'safebux', 'chainId'], 'eip155:56');
+                records = records.filter(function (r) {
+                    var token = r && r.token;
+                    var stm = token && token.stm;
+                    return stm && typeof currency === 'string' && typeof stm.token === 'string'
+                        && stm.token.toLowerCase() === currency.toLowerCase()
+                        && (!stm.chainId || stm.chainId === chain)
+                        && Array.isArray(token.sig) && token.sig[0]
+                        && /^[1-9][0-9]{0,77}$/.test(String(stm.max));
+                });
+            }
             // Watermark semantics: claims per (payer, line) are cumulative
             // ceilings, not additive amounts. Claimable = the LATEST
             // watermark per channel, summed across channels. (On-chain spent

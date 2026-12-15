@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs state: State
+ */
+return state.state === "pending";

@@ -320,7 +320,7 @@ function verifySession(token) {
         catch (e) { return { ok: false, error: 'Invalid token payload' }; }
         if (payload.sub !== 'admin') return { ok: false, error: 'Not an admin token' };
         if (!payload.exp || payload.exp < Date.now()) return { ok: false, error: 'Token expired' };
-        if (_JetKey && !_JetKey.verify(payloadBuf.toString('utf8'), sigHex, _JetKey.publicKeyHex())) {
+        if (!_JetKey || !_JetKey.verify(payloadBuf.toString('utf8'), sigHex, _JetKey.publicKeyHex())) {
             return { ok: false, error: 'Invalid token signature' };
         }
         return { ok: true, payload: payload };

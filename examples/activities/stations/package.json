@@ -1,0 +1,33 @@
+{
+  "name": "stations",
+  "types": {
+    "catalog": {
+      "initial": {
+        "record": {
+          "title": "Demo station readings",
+          "source": "examples/activities/stations/samples.json",
+          "kind": "synthetic",
+          "license": "CC0-1.0",
+          "retrieved": "2026-12-13",
+          "bytes": 241,
+          "sha256": "13f48492a17323bca6ae893ceb21c661d44c09408ca87c903013b03aeef31252",
+          "cid": "bafkreiat6scjfilteo6knlujhtvsdrtb2rgasqemvb6jamatwa5o54yski"
+        },
+        "lastVerified": 0,
+        "checks": 0
+      },
+      "methods": {
+        "verify": {
+          "WHEN": "pass.safe",
+          "VALIDATE": "validate.safe",
+          "PROPOSE": "remember.safe",
+          "REQUIRE": "pass.safe",
+          "EMIT": "empty.safe"
+        }
+      }
+    }
+  },
+  "assets": {
+    "samples.json": "samples.json"
+  }
+}

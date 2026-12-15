@@ -61,7 +61,9 @@ async function withServer(app, fn) {
     await withServer(app, async (server) => {
       const h = await get(server, '/Safecloud/health');
       check('health responds 200 in demo mode', h.status===200, 'status '+h.status);
-      check('health reports signing:false when no wallet', h.body && h.body.signing===false);
+      // 5.0 persists a service wallet at first boot, even with empty config.
+      check('health reports signing:true with generated service wallet', h.body && h.body.signing===true);
+      check('generated service wallet address is valid', h.body && /^0x[0-9a-f]{40}$/i.test(h.body.jetAddress));
       check('health does not crash on missing safebux/openclaiming', !!h.body);
     });
   }

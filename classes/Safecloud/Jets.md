@@ -1,5 +1,7 @@
 # Q.Safecloud.Jets — Implementation Design Document
 
+This document describes the original design. For Safecloud 5, see the guide to [operating a Jet](../../docs/quickstart-jet.md) and the [verified features and limits](../../Safecloud-5.0-roadmap.md).
+
 ## Table of Contents
 
 - [Part 1 — Key Design Decisions](#part-1--key-design-decisions)
@@ -17,8 +19,8 @@
   - [1.12 Drop micropayments and Safebux claims](#112-drop-micropayments-and-safebux-claims)
   - [1.13 Jets.Router — pluggable Drop and Jet discovery](#113-jetsrouter--pluggable-drop-and-jet-discovery)
 - [Part 2 — External interfaces called by Jets](#part-2--external-interfaces-called-by-jets)
-  - [From Q.Safecloud.Client (client layer above Jets)](#from-qsafecloud-client-layer-above-jets)
-  - [From Q.Safecloud.Drops (storage layer below Jets)](#from-qsafedrops-storage-layer-below-jets)
+  - [From Q.Safecloud.Client (client layer above Jets)](#from-qsafecloudclient-client-layer-above-jets)
+  - [From Q.Safecloud.Drops (storage layer below Jets)](#from-qsafeclouddrops-storage-layer-below-jets)
   - [Platform: Q.Socket.connect](#platform-qsocketconnect)
   - [Platform: ethers.js provider](#platform-ethersjs-provider)
   - [Platform: Q.Data.Prolly](#platform-qdataprolly)
@@ -26,10 +28,10 @@
   - [Platform: Q.Data.Merkle.proof](#platform-qdatamerkleproof)
   - [Platform: Q.Utils.validateCapability](#platform-qutilsvalidatecapability)
   - [Platform: Streams access control](#platform-streams-access-control)
-  - [Platform: Q.Assets.OpenClaim (delegated, v2)](#platform-qassetopenclaim-delegated-v2)
+  - [Platform: Q.Assets.OpenClaim (delegated, v2)](#platform-qassetsopenclaim-delegated-v2)
 - [Part 3 — Socket and HTTP event protocol](#part-3--socket-and-http-event-protocol)
   - [Data flow diagram: Cloud, Jets, Drops, OCP](#data-flow-diagram-cloud-jets-drops-ocp)
-  - [OCP payload formats: grants vs payments](#ocp-payload-formats-grants-vs-payments)
+  - [OCP payload formats: grants (Role A) vs payments (Role B)](#ocp-payload-formats-grants-role-a-vs-payments-role-b)
   - [HTTP batch request format](#http-batch-request-format)
   - [HTTP error response format](#http-error-response-format)
   - [Cloud to Jet (socket.io and HTTP)](#cloud-to-jet-socketio-and-http)
@@ -38,12 +40,12 @@
   - [PHP to Jet internal (POST /Q/node)](#php-to-jet-internal-post-qnode)
   - [HTTP range request interface](#http-range-request-interface)
   - [x402 payment headers](#x402-payment-headers)
-- [Part 4 — Client: web/js/Safecloud/Jets.js](#part-4--client-webjssafejetsjs)
+- [Part 4 — Client: web/js/Safecloud/Jets.js](#part-4--client-webjssafecloudjetsjs)
   - [Internal helpers (implement first)](#internal-helpers-implement-first)
   - [Public methods](#public-methods)
-  - [Q.Safecloud.Jets Events](#qsafejets-events)
+  - [Q.Safecloud.Jets Events](#qsafecloudjets-events)
   - [Default Drop push handlers](#default-drop-push-handlers)
-- [Part 5 — Server: classes/Safecloud/Jets.js](#part-5--server-classessafejetsjs)
+- [Part 5 — Server: classes/Safecloud/Jets.js](#part-5--server-classessafecloudjetsjs)
   - [Internal helpers (implement first)](#internal-helpers-implement-first-1)
   - [Public methods](#public-methods-1)
   - [Safe Server Events](#safe-server-events)

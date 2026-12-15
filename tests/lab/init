@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+export PATH=/usr/bin:/bin HOME=/home/guest
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mkdir -p /dev/shm /dev/pts
+mount -t tmpfs tmpfs /dev/shm
+mount -t devpts devpts /dev/pts
+chmod 1777 /tmp
+n=$(sed -n 's/.* member=\([12]\).*/\1/p' /proc/cmdline)
+hostname "safecloud-$n"
+echo "Kernel $(uname -r), boot $(cat /proc/sys/kernel/random/boot_id)"
+for module in failover net_failover virtio_net; do insmod "/$module.ko"; done
+ip link set lo up
+ip link set eth0 up
+ip addr add "10.74.0.$n/24" dev eth0
+export NODE_EXTRA_CA_CERTS=/home/guest/ca.pem NODE_NO_WARNINGS=1
+cd /home/guest
+chown -R 1000:1000 /home/guest
+if [ "$n" = 1 ]; then
+    (
+        while [ ! -f /home/guest/request-cut ]; do sleep 1; done
+        ip link set eth0 down
+        touch /run/link-down
+        echo "Cut virtual NIC"
+        while [ ! -f /home/guest/request-reconnect ]; do sleep 1; done
+        ip link set eth0 up
+        touch /run/link-up
+        echo "Reconnected virtual NIC"
+    ) &
+fi
+if /usr/bin/setpriv --reuid=1000 --regid=1000 --clear-groups --no-new-privs node guest.cjs "$n"; then
+    echo "SC_LAB_PASS_$n"
+else
+    echo "SC_LAB_FAIL_$n"
+fi
+poweroff -f

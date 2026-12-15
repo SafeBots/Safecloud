@@ -1,0 +1,34 @@
+{
+  "name": "dispatch",
+  "types": {
+    "orders": {
+      "initial": {
+        "state": "idle",
+        "number": 0
+      },
+      "methods": {
+        "send": {
+          "WHEN": "ready.safe",
+          "VALIDATE": "validate.safe",
+          "PROPOSE": "hold.safe",
+          "REQUIRE": "pass.safe",
+          "EMIT": "mail.safe"
+        },
+        "accepted": {
+          "WHEN": "pending.safe",
+          "VALIDATE": "pass.safe",
+          "PROPOSE": "assign.safe",
+          "REQUIRE": "pass.safe",
+          "EMIT": "empty.safe"
+        },
+        "cancel": {
+          "WHEN": "pending.safe",
+          "VALIDATE": "pass.safe",
+          "PROPOSE": "release.safe",
+          "REQUIRE": "pass.safe",
+          "EMIT": "empty.safe"
+        }
+      }
+    }
+  }
+}

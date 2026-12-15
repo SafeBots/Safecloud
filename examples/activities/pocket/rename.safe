@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs input: Input
+ */
+return {state:{title:input.title},result:{title:input.title}};

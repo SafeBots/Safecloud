@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Intercloud assigns a voter set to a specific history. That group orders commitments. The application keeps the original rows, messages and replay inputs.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/intercloud.html">
+<title>Witness a shared history · Safecloud 5 Developers</title>
+<meta property="og:title" content="Witness a shared history · Safecloud 5 Developers">
+<meta property="og:description" content="Intercloud assigns a voter set to a specific history. That group orders commitments. The application keeps the original rows, messages and replay inputs.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/intercloud.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Witness a shared history · Safecloud 5 Developers">
+<meta name="twitter:description" content="Intercloud assigns a voter set to a specific history. That group orders commitments. The application keeps the original rows, messages and replay inputs.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html">SafeScript</a><a href="intercloud.html" aria-current="page">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html">Domains &amp; passkeys</a><a href="swarms.html">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Build an app</div><h1>Witness a shared history</h1><span class="pill info"><i></i>Controlled network</span><p>Intercloud assigns a voter set to a specific history. That group orders commitments. The application keeps the original rows, messages and replay inputs.</p></div>
+
+<figure class="flow"><figcaption>What crosses the witness boundary</figcaption><div class="steps"><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0"/></svg></span><strong>Authorized service</strong><small>Keeps signed intent and the private opening</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg></span><strong>Hiding commitment</strong><small>A fresh secret salt protects guessable values</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></svg></span><strong>Assigned voters</strong><small>Certify a scoped order and retain evidence</small></div></div></figure>
+<p>Provision the trusted genesis, epoch roster, application scope and keys first. Check membership, randomness, prior commitments, prepare and confirmation certificates. Recheck certified membership changes from the trusted anchor. The four-voter pilot needs three matching votes at each phase under its stated fault assumptions.</p>
+<p>Verification work is proportional to the assigned scope and its participants. Unrelated rooms do not need a common global order. A partition can stop progress. Do not lower the threshold or promote a stale writer when a peer disappears.</p>
+<h2 id="notifications"><a href="#notifications">Decide when to show a message</a></h2>
+<p>A witnessed local commit starts as provisional. An application can opt into provisional notifications or withhold history and live message delivery until certification. Access controls still apply as soon as the local change commits. Recheck the current subscription and recover missed events by cursor.</p>
+<h2 id="properties"><a href="#properties">Ask five different questions</a></h2>
+<div class="matrix"><table><thead><tr><th data-label="Property">Property</th><th data-label="Check">Check</th><th data-label="Limit">Limit</th></tr></thead><tbody><tr><td data-label="Property">Integrity</td><td data-label="Check">Recompute the content digest and compare the signed commitment.</td><td data-label="Limit">Matching bytes can still contain a wrong answer.</td></tr><tr><td data-label="Property">Validity</td><td data-label="Check">Replay public rules or check the approved private execution authority.</td><td data-label="Limit">A quorum that sees only hashes cannot judge hidden business rules.</td></tr><tr><td data-label="Property">Availability</td><td data-label="Check">Fetch and verify the actual data from independent stores.</td><td data-label="Limit">A successful retrieval is a point-in-time observation.</td></tr><tr><td data-label="Property">Freshness</td><td data-label="Check">Check a recent independently trusted head, writer epoch and clock.</td><td data-label="Limit">An old signed record may still have a valid signature.</td></tr><tr><td data-label="Property">Confidentiality</td><td data-label="Check">Keep plaintext and keys at approved endpoints. Encrypt objects and hide low-entropy commitments.</td><td data-label="Limit">Sizes, access timing and repeated ciphertext can reveal metadata.</td></tr></tbody></table></div>
+<h2 id="watchers"><a href="#watchers">Measure participation</a></h2>
+<p>Count opportunities, verified votes, signer bytes and unique signed observations under the applicable roster. The watcher report keeps unknown balances empty. A missed vote does not prove misconduct or automatically authorize a payment or penalty.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>npm run test:finality
+npm run test:stream-proofs
+npm run test:watchers</code></pre></div>
+<aside class="notice caution"><strong>Bounded deployment</strong><p>The witnessed Streams integration uses at most eight configured streams and 64 decisions in a pinned scope. Its local test network requires explicit operational setup. Public membership, unbounded retention and production-scale throughput remain open.</p></aside>
+<span class="path">Provisioning and proof checks <code>docs/stream-proofs.md</code></span>
+
+<a class="next" href="payments.html"><span>Next guide</span><strong>Compute payments <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

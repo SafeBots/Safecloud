@@ -13,10 +13,10 @@
 // ============================================================================
 
 const nodeCrypto = require('crypto');
-const { p256 } = require('@noble/curves/p256');
-const { secp256k1 } = require('@noble/curves/secp256k1');
-const { sha256 } = require('@noble/hashes/sha256');
-const { keccak_256 } = require('@noble/hashes/sha3');
+const { p256 } = require('@noble/curves/nist.js');
+const { secp256k1 } = require('@noble/curves/secp256k1.js');
+const { sha256 } = require('@noble/hashes/sha2.js');
+const { keccak_256 } = require('@noble/hashes/sha3.js');
 
 let pass = 0, fail = 0;
 function check(name, cond) {
@@ -45,7 +45,7 @@ function deriveK256Scalar(secret) {
   const digest = keccak_256(material);
   let k = 0n;
   for (const b of digest) k = (k << 8n) | BigInt(b);
-  k = k % secp256k1.CURVE.n;
+  k = k % secp256k1.Point.Fn.ORDER;
   const hexk = k.toString(16).padStart(64,'0');
   return Uint8Array.from(Buffer.from(hexk,'hex'));
 }
@@ -86,7 +86,7 @@ check('EVM address: browser == server', addr_browser === addr_server);
 // ---------------------------------------------------------------------------
 // TEST 2 — ES256 (P-256) sign/verify CROSS-RUNTIME
 //   The real question: browser signs -> server verifies, and vice-versa.
-//   Both sign SHA-256(canonicalBytes). Browser: noble.p256.sign(digest).normalizeS()
+//   Both sign SHA-256(canonicalBytes). Browser: noble.p256.sign(digest, key, {prehash:false,lowS:true})
 //   -> DER. Server: nodeCrypto.sign('sha256', canonBytes, pkcs8) -> DER (node hashes once).
 // ---------------------------------------------------------------------------
 console.log('\n\u2500\u2500 Test 2: ES256 sign/verify across runtimes \u2500\u2500');
@@ -96,8 +96,8 @@ const canonBytes = Buffer.from(canonical, 'utf8');
 const es256digest = sha256(canonBytes); // what browser signs
 
 // --- BROWSER sign (noble) ---
-const bSig = p256.sign(es256digest, p256sk).normalizeS(); // low-S
-const bSigDER = bSig.toDERRawBytes ? bSig.toDERRawBytes() : bSig.toDERBytes();
+const bSig = p256.Signature.fromBytes(p256.sign(es256digest, p256sk, {prehash:false,lowS:true})); // low-S
+const bSigDER = bSig.toBytes('der');
 
 // --- SERVER sign (node crypto), exactly like OpenClaim.js ---
 // Build SEC1 DER -> PrivateKey, then sign('sha256', canonBytes) (node hashes once)
@@ -167,17 +167,18 @@ check('ES256: SERVER (node) verifies BROWSER (noble) signature', serverVerifiesB
   // ---------------------------------------------------------------------------
   console.log('\n\u2500\u2500 Test 4: EIP712 secp256k1 sign / recover across runtimes \u2500\u2500');
   const msgDigest = keccak_256(Buffer.from('some eip712 digest bytes','utf8'));
-  const kSig = secp256k1.sign(msgDigest, k256sk); // low-S by default in noble
+  const kSig = secp256k1.Signature.fromBytes(
+    secp256k1.sign(msgDigest,k256sk,{prehash:false,lowS:true,format:'recovered'}),'recovered'); // low-S by default in noble
   const rs = new Uint8Array(65);
-  rs.set(kSig.toCompactRawBytes(), 0);
+  rs.set(kSig.toBytes('compact'), 0);
   rs[64] = 27 + kSig.recovery;
   // recover (browser verify.js path)
-  const sigObj = secp256k1.Signature.fromCompact(rs.slice(0,64)).addRecoveryBit(rs[64]-27);
-  const recoveredPub = sigObj.recoverPublicKey(msgDigest).toRawBytes(false);
+  const sigObj = secp256k1.Signature.fromBytes(rs.slice(0,64)).addRecoveryBit(rs[64]-27);
+  const recoveredPub = sigObj.recoverPublicKey(msgDigest).toBytes(false);
   const recoveredAddr = '0x' + hex(keccak_256(recoveredPub.slice(1)).slice(-20));
   check('secp256k1: recovered pubkey matches derived pubkey', hex(recoveredPub) === hex(k256pub_noble));
   check('secp256k1: recovered address matches derived address', recoveredAddr === addr_browser);
-  check('secp256k1: signature is low-S (EIP-2)', kSig.s <= secp256k1.CURVE.n/2n);
+  check('secp256k1: signature is low-S (EIP-2)', kSig.s <= secp256k1.Point.Fn.ORDER/2n);
 
   console.log('\n' + '='.repeat(60));
   console.log(`RESULT: ${pass} passed, ${fail} failed`);

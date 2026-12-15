@@ -1,0 +1,5 @@
+/**
+ * @safescript 2.1
+ * @needs input: Input
+ */
+return {state:{state:"sent",number:input.external.number},result:input.external.number};

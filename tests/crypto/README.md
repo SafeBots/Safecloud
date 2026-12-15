@@ -6,12 +6,13 @@ derivation, same digests, and each verifies the other's signatures.
 
 ## Deps
 ```bash
-npm install @noble/curves@1.4.0 @noble/hashes@1.4.0 crypto-js@4.2.0
+npm ci
 ```
 
 ## Run
 ```bash
-node tests/crypto/cross-runtime.test.js    # key derivation + ES256 + secp256k1 (15 assertions)
+node tests/crypto/literal-server-crypto.test.js  # shipped server modules
+node tests/crypto/cross-runtime.test.js    # key derivation + ES256 + secp256k1 (11 assertions)
 node tests/crypto/openclaim-layer.test.js  # OpenClaim raw-r||s round-trip (4 assertions)
 node tests/crypto/real-openclaim.test.js   # loads the REAL server OpenClaim.js (8 assertions)
 ```
@@ -46,8 +47,8 @@ closing the last unverified seam.
 
 Run:
 ```bash
-npm install @noble/secp256k1 @noble/curves @noble/hashes crypto-js
-SERVER_CLASSES=/path/to/classes node tests/crypto/literal-server-crypto.test.js
+npm ci
+node tests/crypto/literal-server-crypto.test.js
 ```
 
 Finding worth noting: `Q.Crypto.sign` (generic typed-data) uses Node's

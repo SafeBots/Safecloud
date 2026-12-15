@@ -1,5 +1,7 @@
 # Read-Only Git View
 
+> **5.0 status** · `npm run test:formats` verifies a materialized two-commit pack with the Git CLI, including UTF-8 paths, directory sorting, `index-pack --strict`, `fsck` and reading a file at HEAD. The network helper and remote backup transport below are design and integration notes. A remotely backed Git clone is outside this verification.
+
 ## What it does
 
 Safecloud 4.2 adds a read-only git materialization layer that lets any git client browse backup history. The existing `git-remote-safecloud` helper already supports `git push` and `git fetch` over the Drop mesh. The git view adds the ability to construct git objects on demand from the IPLD manifest, so the user can run `git log`, `git diff`, and `git show` against their backup history without storing git objects natively.

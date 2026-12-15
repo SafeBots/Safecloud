@@ -61,9 +61,13 @@ var GitView = {
         var children = manifestNode.children || [];
         // Sort entries by name (git requires byte-order sort)
         var sorted = children.slice().sort(function (a, b) {
-            var nameA = a.name.replace(/\/$/, '');
-            var nameB = b.name.replace(/\/$/, '');
-            return nameA < nameB ? -1 : nameA > nameB ? 1 : 0;
+            // Git compares UTF-8 bytes with a virtual trailing slash for
+            // directories (so "a.txt" sorts before the tree "a").
+            function bytes(entry) {
+                var dir = entry.children || entry.name.endsWith('/');
+                return Buffer.from(entry.name.replace(/\/$/, '') + (dir ? '/' : ''));
+            }
+            return Buffer.compare(bytes(a), bytes(b));
         });
 
         var buffers = [];

@@ -9,7 +9,7 @@
  * Usage:  node tests/browser_test.playwright.js
  */
 
-const { execSync } = require('child_process');
+const bundle = require('./browser_bundle.js');
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -18,10 +18,11 @@ const testsDir = __dirname;
 
 // 1. Build the browser bundle
 console.log('Building browser bundle…');
-execSync('node ' + path.join(testsDir, 'browser_bundle.js'), { stdio: 'inherit' });
+console.log(bundle.length+' characters');
 
 // 2. Serve the test files over HTTP
 const server = http.createServer((req, res) => {
+    if (req.url === '/favicon.ico') { res.writeHead(204).end(); return; }
     let filePath;
     if (req.url === '/' || req.url === '/browser_test.html') {
         filePath = path.join(testsDir, 'browser_test.html');
@@ -33,7 +34,7 @@ const server = http.createServer((req, res) => {
         return;
     }
 
-    const content = fs.readFileSync(filePath);
+    const content = req.url==='/browser_tests.bundle.js'?bundle:fs.readFileSync(filePath);
     const ext = path.extname(filePath);
     const types = { '.html': 'text/html', '.js': 'application/javascript' };
     res.writeHead(200, { 'Content-Type': types[ext] || 'text/plain' });
@@ -50,8 +51,7 @@ async function run() {
     let exitCode = 1;
     try {
         // Launch headless browser
-        const { chromium } = require('playwright');
-        const browser = await chromium.launch({ headless: true });
+        const browser = await require('./browser-launcher.cjs').launch();
         const page = await browser.newPage();
 
         // Collect console output

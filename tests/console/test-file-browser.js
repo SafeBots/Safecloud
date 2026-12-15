@@ -9,7 +9,7 @@ var fs = require('fs');
 var path = require('path');
 
 var htmlPath = path.resolve(__dirname, '../../web/console/file-browser.html');
-var ssDir = path.resolve(__dirname, '../../screenshots/file-browser');
+var ssDir = path.join(process.env.SAFECLOUD_SCREENSHOT_DIR || path.resolve(__dirname, '../../dist/screenshots'), 'file-browser');
 try { fs.mkdirSync(ssDir, { recursive: true }); } catch(e) {}
 
 var pass = 0, fail = 0;
@@ -133,11 +133,7 @@ function parseRgb(s) {
   var port = server.address().port;
   var baseUrl = 'http://127.0.0.1:' + port;
 
-  var playwright;
-  try { playwright = require('playwright'); }
-  catch(e) { console.log('Playwright not available, skipping'); server.close(); process.exit(0); }
-
-  var browser = await playwright.chromium.launch();
+  var browser = await require('../browser-launcher.cjs').launch();
 
   // ── LIGHT MODE ─────────────────────────────────────────────────────────
   section('Light mode — DOM structure');

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public datasets · Safecloud</title><meta name="description" content="Download and verify a sample dataset, then run a two-Jet catalog demonstration.">
+<link rel="canonical" href="https://safecloud.tech/datasets.html"><meta property="og:url" content="https://safecloud.tech/datasets.html"><meta property="og:type" content="website">
+<meta property="og:title" content="Public datasets · Safecloud"><meta property="og:description" content="Download and verify a sample dataset, then run a two-Jet catalog demonstration."><meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Public datasets · Safecloud"><meta name="twitter:description" content="Download and verify a sample dataset, then run a two-Jet catalog demonstration."><meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" href="web/developers/mark.svg"><link rel="stylesheet" href="site/style.css">
+<link rel="stylesheet" href="network-stats.css"><script src="network-stats.js" defer></script>
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav class="wrap"><a class="brand" href="index.html"><img src="web/developers/mark.svg" width="38" height="38" alt="">Safecloud</a>
+<a href="datasets.html">Datasets</a><a href="https://github.com/SafeBots/Safecloud">GitHub <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+<a href="https://safecloud.tech/drop.html">Launch a Drop</a><a href="https://safecloud.tech/safebux.html">Earn Safebux</a>
+<a href="web/developers/index.html"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.5 2.6 2.2 1.2 2.5-.9 2 3.4-2 1.8v3.6l2 1.8-2 3.4-2.5-.9-2.2 1.2L14 22h-4l-.5-2.6L7.3 18l-2.5.9-2-3.4 2-1.8v-3.6l-2-1.8 2-3.4 2.5.9 2.2-1.2L10 2ZM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></svg> Developers</a></nav></header>
+<main class="wrap article" id="main">
+<section class="article-head"><p class="eyebrow">Open data · Pilot catalog</p>
+<h1>Public datasets</h1>
+<p class="lede">Compare the bytes you receive with a published digest. A content identifier lets you verify what you fetched. Availability depends on who still holds a copy.</p></section>
+<section class="sample"><p class="eyebrow">Runnable example</p><h2>Two weather stations</h2>
+<p>Four synthetic observations from Alder and Birch, recorded 30 minutes apart. Temperatures are in hundredths of a degree Celsius. The example uses a CC0 dedication.</p>
+<div class="observations"><table><caption>Example temperature readings in °C</caption><thead><tr><th>Minute</th><th>Alder</th><th>Birch</th></tr></thead>
+<tbody><tr><td>0</td><td>14.10</td><td>16.05</td></tr><tr><td>30</td><td>14.35</td><td>16.30</td></tr></tbody></table></div>
+<dl><dt>SHA-256</dt><dd><code id="checksum">13f48492a17323bca6ae893ceb21c661d44c09408ca87c903013b03aeef31252</code></dd>
+<dt>Raw CIDv1</dt><dd><code>bafkreiat6scjfilteo6knlujhtvsdrtb2rgasqemvb6jamatwa5o54yski</code></dd></dl>
+<div class="actions"><a class="primary" href="examples/activities/stations/samples.json" download="samples.json">Download JSON · 241 bytes <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>
+<a href="https://github.com/SafeBots/Safecloud/blob/main/examples/registry/catalog.cjs">Read the example</a></div>
+<p>From a prepared checkout, run <code>npm run test:catalog</code>. It starts two local Jets, publishes and mirrors a signed package, retrieves the sample from both and checks each copy. The test shuts down both Jets when it finishes.</p>
+</section>
+<section><h2>What we plan to preserve</h2><p>These collections still need a license review, immutable source records and independent retrieval checks. They are proposals for future publication.</p>
+<div class="collections">
+<article><h3>Open-weight AI models</h3><p>Pin the model revision, license, tokenizers and configuration alongside the digest of every weight shard.</p></article>
+<article><h3>Public IPFS content</h3><p>Keep authorized public blocks with the root CID, verified links and a record of the latest successful read.</p><a class="textlink" href="web/developers/ipfs.html">IPFS support<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></article>
+<article><h3>Docker Hub and OCI images</h3><p>Preserve immutable manifest and layer digests for each platform. Tags alone can move.</p><a class="textlink" href="web/developers/docker.html">OCI support<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></article>
+<article><h3>Public Git repositories</h3><p>Record source, commit, object format, submodules and external large objects so a reader can reconstruct the tree.</p><a class="textlink" href="web/developers/git.html">Git support<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></article>
+</div></section>
+<section id="network-stats" hidden aria-labelledby="network-stats-title">
+<p class="eyebrow">Participating Jets</p><h2 id="network-stats-title">The public Safecloud network</h2>
+<p>Estimates from one fresh network view. Private networks and islands are excluded.</p>
+<div class="network-metrics"><div class="network-metric"><span>Available storage</span><strong data-stat="available"></strong></div>
+<div class="network-metric"><span>Offered capacity</span><strong data-stat="capacity"></strong></div>
+<div class="network-metric"><span>Reporting Jets</span><strong data-stat="jets"></strong></div>
+<div class="network-metric"><span>Connected Drops</span><strong data-stat="drops"></strong></div>
+<div class="network-metric"><span>Observed client accounts</span><strong data-stat="clients"></strong></div>
+<div class="network-metric"><span>Available GB per observed account</span><strong data-stat="average"></strong></div></div>
+<p class="network-note" data-stat-source></p><div class="network-charts" data-stat-charts></div>
+<p class="network-note">Drops report their own capacity. Each Jet counts distinct active accounts locally. Someone active at multiple Jets can appear more than once. <a href="datasets.html#methodology">How the estimates work</a></p>
+</section>
+<section id="methodology"><p class="eyebrow">Methodology</p><h2>How network statistics are measured</h2>
+<p>Opted-in public Jets exchange signed, bounded summaries. The dashboard uses one fresh bootstrap view and hides the charts when fresh data is unavailable. It never adds overlapping bootstrap responses. A signed report identifies the reporter. It cannot prove disk capacity or independent ownership.</p>
+<p>Private islands stay outside the totals. Duplicate sessions for one account on the same Jet count once. A person can hold more than one account or use several Jets. Server counts and available space are estimates.</p>
+<a class="textlink" href="https://github.com/SafeBots/Safecloud/blob/main/docs/public-network.md">Read about opt-in reporting<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></section>
+</main>
+<footer><div class="wrap"><strong>Safecloud 5.0</strong><a href="index.html#downloads">Downloads</a>
+<a href="protocol.html">Storage</a><a href="web/developers/support.html">Feature status</a>
+<a href="https://github.com/SafeBots/Safecloud/blob/main/VERIFICATION.md">Test results</a></div></footer>
+</body></html>

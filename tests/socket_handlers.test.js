@@ -117,16 +117,24 @@ const drop2 = new ethers.Wallet('0x'+'d1'.repeat(32));
 
   // ══ subtree/put then subtree/get ══
   section('Safecloud/subtree/put + get (real handlers)');
+  // Isolate the persisted index from other integration test invocations.
+  const rootCid = require('node:crypto').randomUUID();
+  const body = {rootCid, link:['track','data'], chunks:[{cid:'c1'},{cid:'c2'}], treeN:2, treeDepth:1};
   dropReply = { results:[{cid:'c1',stored:true}] };
-  const putR = await emit(c1,'Safecloud/subtree/put',
-    { rootCid:'r1', link:['track','data'], chunks:[{cid:'c1'},{cid:'c2'}], treeN:2, treeDepth:1 });
-  check('subtree/put succeeds', !putR.timeout && putR.res && Array.isArray(putR.res.results),
-    JSON.stringify(putR).slice(0,90));
+  const partial = await emit(c1,'Safecloud/subtree/put',body);
+  check('incomplete PUT reports only the acknowledged chunk',
+    partial.res?.results?.length===2 && partial.res.results[0].stored && !partial.res.results[1].stored);
+  const miss = await emit(c1,'Safecloud/subtree/get',{rootCid,link:body.link});
+  check('partial PUT stays out of the index',miss.err?.error?.code==='NotFound');
+  dropReply = { results:[{cid:'c1',stored:true},{cid:'c2',stored:true}] };
+  const putR = await emit(c1,'Safecloud/subtree/put',body);
+  check('subtree/put succeeds for the complete retry', !putR.timeout && putR.res?.results?.length===2 &&
+    putR.res.results.every(r=>r.stored), JSON.stringify(putR).slice(0,90));
 
   dropReply = { chunks:[{cid:'c1',ciphertext:'AAA=',tag:'BBB='},{cid:'c2',ciphertext:'CCC=',tag:'DDD='}] };
   const getR = await emit(c1,'Safecloud/subtree/get',
-    { rootCid:'r1', link:['track','data'] });
-  check('subtree/get returns chunks', !getR.timeout && getR.res && getR.res.chunks && getR.res.chunks.length>0,
+    { rootCid, link:body.link });
+  check('subtree/get returns chunks', !getR.timeout && getR.res && getR.res.chunks && getR.res.chunks.map(c=>c.cid).join(',')==='c1,c2',
     JSON.stringify(getR).slice(0,100));
 
   const getMissing = await emit(c1,'Safecloud/subtree/get',{ link:['track','data'] });

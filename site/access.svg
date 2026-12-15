@@ -1,0 +1,81 @@
+<svg viewBox="0 0 780 360" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:780px">
+        <defs>
+          <marker id="ha" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#a78bfa"/>
+          </marker>
+          <marker id="ha-blue" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#3B82F6"/>
+          </marker>
+          <marker id="ha-amber" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L7,3 z" fill="#E8A020"/>
+          </marker>
+        </defs>
+
+        <!--
+          Row layout (more vertical breathing room):
+          Row 0 — encryptionRoot:  y=16  h=36  bottom=52
+          gap 40px — label at y=62
+          Row 1 — track boxes:     y=76  h=36  bottom=112
+          gap 50px — label at y=124
+          Row 2 — node boxes:      y=148 h=36  bottom=184
+          gap 50px — label at y=196
+          Row 3 — chunk boxes:     y=220 h=30  bottom=250
+          Grant annotation: y=150  right side
+        -->
+
+        <!-- ── Row 0: encryptionRoot ── -->
+        <rect x="320" y="16" width="140" height="36" rx="8" fill="#26262c" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="390" y="39" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="700" font-family="system-ui">encryptionRoot</text>
+
+        <!-- Label between root and tracks -->
+        <text x="390" y="64" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">HKDF label: safecloud.track.data / safecloud.track.index</text>
+
+        <!-- ── Row 1: track boxes ── -->
+        <rect x="80"  y="76" width="150" height="36" rx="8" fill="#26262c" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="155" y="99" text-anchor="middle" fill="#fff" font-size="11" font-family="system-ui">track.data key</text>
+        <rect x="550" y="76" width="150" height="36" rx="8" fill="#26262c" stroke="#a78bfa" stroke-width="1.5"/>
+        <text x="625" y="99" text-anchor="middle" fill="#fff" font-size="11" font-family="system-ui">track.index key</text>
+
+        <!-- Arrows root → tracks -->
+        <line x1="350" y1="52" x2="218" y2="76" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#ha)"/>
+        <line x1="430" y1="52" x2="568" y2="76" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#ha)"/>
+
+        <!-- Label between tracks and nodes — placed ABOVE node boxes -->
+        <text x="170" y="136" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">safecloud.node.0 / safecloud.node.1</text>
+
+        <!-- ── Row 2: node boxes ── -->
+        <rect x="20"  y="148" width="130" height="36" rx="8" fill="#26262c" stroke="#3B82F6" stroke-width="1.5"/>
+        <text x="85"  y="171" text-anchor="middle" fill="#fff" font-size="11" font-family="system-ui">node[0] key</text>
+        <rect x="170" y="148" width="130" height="36" rx="8" fill="#26262c" stroke="#3B82F6" stroke-width="1.5"/>
+        <text x="235" y="171" text-anchor="middle" fill="#fff" font-size="11" font-family="system-ui">node[1] key</text>
+
+        <!-- Arrows track.data → nodes -->
+        <line x1="130" y1="112" x2="82"  y2="148" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#ha)"/>
+        <line x1="180" y1="112" x2="238" y2="148" stroke="#a78bfa" stroke-width="1.5" marker-end="url(#ha)"/>
+
+        <!-- Label between nodes and chunks — placed ABOVE chunk boxes -->
+        <text x="170" y="208" text-anchor="middle" fill="#9090a0" font-size="9" font-family="system-ui">safecloud.chunk.key.i / safecloud.chunk.iv.i</text>
+
+        <!-- ── Row 3: chunk boxes ── -->
+        <rect x="20"  y="220" width="65" height="30" rx="6" fill="#16161a" stroke="#4CAF50" stroke-width="1"/>
+        <text x="52"  y="240" text-anchor="middle" fill="#4CAF50" font-size="10" font-family="system-ui">chunk 0</text>
+        <rect x="95"  y="220" width="65" height="30" rx="6" fill="#16161a" stroke="#4CAF50" stroke-width="1"/>
+        <text x="127" y="240" text-anchor="middle" fill="#4CAF50" font-size="10" font-family="system-ui">chunk 1</text>
+        <rect x="170" y="220" width="65" height="30" rx="6" fill="#16161a" stroke="#4CAF50" stroke-width="1"/>
+        <text x="202" y="240" text-anchor="middle" fill="#4CAF50" font-size="10" font-family="system-ui">chunk 2</text>
+        <rect x="245" y="220" width="65" height="30" rx="6" fill="#16161a" stroke="#4CAF50" stroke-width="1"/>
+        <text x="277" y="240" text-anchor="middle" fill="#4CAF50" font-size="10" font-family="system-ui">chunk 3</text>
+
+        <!-- Arrows node[0] → chunks 0,1 -->
+        <line x1="68"  y1="184" x2="52"  y2="220" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#ha-blue)"/>
+        <line x1="102" y1="184" x2="127" y2="220" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#ha-blue)"/>
+        <!-- Arrows node[1] → chunks 2,3 -->
+        <line x1="218" y1="184" x2="202" y2="220" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#ha-blue)"/>
+        <line x1="252" y1="184" x2="277" y2="220" stroke="#3B82F6" stroke-width="1.5" marker-end="url(#ha-blue)"/>
+
+        <!-- ── Grant annotation ── -->
+        <rect x="430" y="148" width="185" height="50" rx="8" fill="rgba(232,160,32,0.1)" stroke="#E8A020" stroke-width="1" stroke-dasharray="4,3"/>
+        <text x="522" y="169" text-anchor="middle" fill="#E8A020" font-size="10" font-weight="700" font-family="system-ui">Grant at node[1]</text>
+        <text x="522" y="185" text-anchor="middle" fill="#E8A020" font-size="10" font-family="system-ui">→ unlocks chunks 2 &amp; 3 only</text>
+        <line x1="430" y1="173" x2="302" y2="166" stroke="#E8A020" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#ha-amber)"/>
+      </svg>

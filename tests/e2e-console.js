@@ -1,18 +1,11 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('playwright');
-
-const SC = '/home/claude/safebots/check42';
-const PORT = 9882;
-const OUT = '/home/claude/safebots/screenshots';
+const SC = path.resolve(__dirname,'..');
+let PORT = 0;
+const OUT = path.join(process.env.SAFECLOUD_SCREENSHOT_DIR || path.resolve(SC,'dist/screenshots'),'legacy-fixture');
 const NOW = Date.now();
-
-// Extract WelcomePanel HTML
-const wpSrc = fs.readFileSync(path.join(SC, 'classes/Safecloud/WelcomePanel.js'), 'utf8');
-const s = wpSrc.indexOf('var WELCOME_HTML = ');
-const e = wpSrc.indexOf('/* eslint-enable');
-const WELCOME_HTML = eval(wpSrc.slice(s + 'var WELCOME_HTML = '.length, e).trim().replace(/;\s*$/, ''));
+const WELCOME_HTML = require('../classes/Safecloud/JetPortal').welcome(false);
 
 let enJson = {};
 try { enJson = JSON.parse(fs.readFileSync(path.join(SC, 'text/Safecloud/content/en.json'), 'utf8')); } catch(e) {}
@@ -115,11 +108,12 @@ const server = http.createServer((req, res) => {
 });
 
 async function run() {
-  await new Promise(r => server.listen(PORT, r));
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  PORT = server.address().port;
   console.log(`Server on http://localhost:${PORT}`);
   fs.mkdirSync(OUT, {recursive:true});
 
-  const browser = await chromium.launch();
+  const browser = await require('./browser-launcher.cjs').launch();
 
   const shots = [
     // Welcome
@@ -178,7 +172,12 @@ async function run() {
       deviceScaleFactor:2,
       colorScheme:sh.dark?'dark':'light'
     });
+    await ctx.route('**/*',route=> {
+      const url=new URL(route.request().url());
+      return url.origin==='http://localhost:'+PORT ? route.continue() : route.abort();
+    });
     const page = await ctx.newPage();
+    page.setDefaultTimeout(4000);
     try { await page.goto(`http://localhost:${PORT}${sh.url}`,{waitUntil:'networkidle',timeout:8000}); await page.waitForTimeout(1500); } catch(e) {}
     if (sh.tab) { try { await page.click(`[data-tab="${sh.tab}"]`); await page.waitForTimeout(800); } catch(e) {} }
     if (sh.expand !== undefined) { try { const rows = await page.$$('.folder-expand'); if(rows[sh.expand]) { await rows[sh.expand].click(); await page.waitForTimeout(500); } } catch(e) {} }

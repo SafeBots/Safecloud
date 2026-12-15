@@ -1,0 +1,44 @@
+*{box-sizing:border-box}
+:root{background:#f6f5ee;color:#16392f;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0 auto;max-width:1080px;padding:36px 5%}
+header,footer,.top,.brand,.buttons,.connection,li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:52px}
+.brand{font-size:1.8rem;letter-spacing:-.065em;font-weight:750}
+.mark{width:32px;height:27px;background:repeating-linear-gradient(90deg,#153d34 0 4px,transparent 4px 8px);position:relative;transform:skew(-6deg)}
+.mark:after{content:"";position:absolute;inset:11px -3px;height:4px;background:#257e5c;transform:rotate(-30deg)}
+.connection{border:1px solid #c9d4c9;font-size:.8rem;padding:6px 12px;border-radius:99px;font-weight:550}
+.connection:before{content:"";width:8px;height:8px;border-radius:50%;background:#be6726}
+.connection[data-live=yes]:before{background:#1b9357}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(265px,1fr);border-radius:24px;border:1px solid #dee3d9;background:#fff;overflow:hidden;box-shadow:0 16px 46px #2c41290b}
+section{padding:clamp(26px,4vw,52px)}
+.board{color:#f6ffef;background:#153d34}
+.eyebrow,.integrity div:first-child{letter-spacing:.13em;text-transform:uppercase;font-size:.72rem;font-weight:700}
+.eyebrow{color:#b9e895}
+h1,h2,p{margin:0}
+h1{font-weight:500;letter-spacing:-.045em;font-size:clamp(1.65rem,3vw,2.4rem);margin:4px 0 30px}
+.dial{padding:12px 0 0;overflow:hidden}
+output{display:block;line-height:1.2;font-size:clamp(5rem,10vw,8.75rem);letter-spacing:-.06em;font-weight:590;text-align:center;font-variant-numeric:tabular-nums}
+output[data-wide=yes]{font-size:clamp(3.5rem,6.3vw,5rem)}
+.ticks{height:24px;margin:24px 0 36px;background:linear-gradient(#c6f496 0 0) center/3px 100% no-repeat,repeating-linear-gradient(90deg,#96b6aa 0 1px,transparent 1px 12px) center bottom/100% 10px no-repeat,repeating-linear-gradient(90deg,#96b6aa 0 1px,transparent 1px 60px) center bottom/100% 17px no-repeat;mask-image:linear-gradient(90deg,transparent,#000 20% 80%,transparent)}
+button{font:inherit;font-weight:620;cursor:pointer;border:none;border-radius:12px;background:#eef3ea;color:inherit;padding:8px 15px}
+button:focus-visible{outline:3px solid #e79d29;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+button:hover:enabled{filter:brightness(.94)}
+.buttons button{height:62px;font-size:1.1rem}
+#down{border:1px solid #76968b;background:#204b41;width:80px;font-size:2rem;font-weight:400}
+#up{display:flex;align-items:center;justify-content:space-between;flex:1;padding:0 24px;background:#c6f496;color:#11362b}
+#up span{font-size:1.65rem;font-weight:400}
+#status{color:#bbd5cc;font-size:.85rem;margin-top:18px;min-height:2.8em}
+.history{display:flex;flex-direction:column;gap:22px}
+h2{font-size:1.15rem;letter-spacing:-.03em}
+#sync,#discard{font-size:.8rem}
+ol{padding:0;margin:0;list-style:none;flex:1}
+li{padding:13px 0;border-top:1px solid #edf1ea;font-size:.92rem}
+li span,.integrity div:last-child,footer{color:#587266;font-size:.8rem}
+.integrity{font-size:.82rem;display:grid;gap:6px;border-top:1px solid #dce6dc;padding-top:22px}
+samp{font-size:.85rem;letter-spacing:.04em}
+#review{color:#8f410c;font-size:.88rem}
+#review button{margin-top:10px}
+footer{margin:26px 4px}
+footer span:first-child{font-weight:700}
+@media(max-width:700px){body{padding:22px 5%}header{margin-bottom:26px}main{display:block}h1{margin-bottom:14px}.ticks{margin:18px 0 24px}.history{min-height:250px}#status{min-height:1.6em}.buttons button{height:56px}}

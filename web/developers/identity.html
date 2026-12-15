@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Sign in with a passkey, bind the session to a temporary signing key and let the SDK sign each durable operation.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/identity.html">
+<title>Authorize every action · Safecloud 5 Developers</title>
+<meta property="og:title" content="Authorize every action · Safecloud 5 Developers">
+<meta property="og:description" content="Sign in with a passkey, bind the session to a temporary signing key and let the SDK sign each durable operation.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/identity.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Authorize every action · Safecloud 5 Developers">
+<meta name="twitter:description" content="Sign in with a passkey, bind the session to a temporary signing key and let the SDK sign each durable operation.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html" aria-current="page">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html">SafeScript</a><a href="intercloud.html">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html">Domains &amp; passkeys</a><a href="swarms.html">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Build an app</div><h1>Authorize every action</h1><span class="pill good"><i></i>Tested locally</span><p>Sign in with a passkey, bind the session to a temporary signing key and let the SDK sign each durable operation.</p></div>
+
+<figure class="flow"><figcaption>From sign-in to a signed mutation</figcaption><div class="steps"><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 13a5 5 0 1 0-4-4L3 17v4h4v-3h3v-3Z"/></svg></span><strong>Passkey</strong><small>Prove an enrolled identity</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5ZM8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg></span><strong>Session</strong><small>Bind a scoped browser key</small></div><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></i><div class="node"><span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg></span><strong>OCP intent</strong><small>Authorize one operation</small></div></div></figure>
+<p>The identity pilot keeps the user identifier stable through device-key rotation. Login verifies a challenge from the trusted relying party and binds a short-lived session to the browser’s non-exportable Ed25519 key. The passkey need not prompt on every message. A private key handle can still be used by compromised code on the same origin.</p>
+<h2 id="scope"><a href="#scope">Check an intent</a></h2>
+<p>Bind the action to the exact resource, operation, request payload, intended authority, nonce and expiration. Include an expected version when the action depends on prior state. Preserve the original signature even after the Jet assigns ordering information. Derive the author from verified authority. A publisher name in a request cannot grant access.</p>
+<p>Use OCP to delegate a particular operation to an enrolled key. Revoke the delegation or the session when it is no longer needed. Check read, write, administration, subscription, ephemeral send and delivery separately. Keep authentication cookies and key enrollment separate from arbitrary hosted applications.</p>
+<h2 id="evidence"><a href="#evidence">Know what each proof says</a></h2>
+<div class="matrix"><table><thead><tr><th data-label="Evidence">Evidence</th><th data-label="What it establishes">What it establishes</th><th data-label="What you still need">What you still need</th></tr></thead><tbody><tr><td data-label="Evidence">Client signature</td><td data-label="What it establishes">A signing key authorized these exact bytes.</td><td data-label="What you still need">An authenticated principal, safe UI and permission.</td></tr><tr><td data-label="Evidence">OCP grant</td><td data-label="What it establishes">The issuer authorized the stated scope and time window.</td><td data-label="What you still need">Current revocation, nonce and resource checks.</td></tr><tr><td data-label="Evidence">Jet receipt</td><td data-label="What it establishes">The Jet signed a result with ordering information.</td><td data-label="What you still need">Independent checks on execution and history.</td></tr><tr><td data-label="Evidence">Independent replay</td><td data-label="What it establishes">The supplied history produces the expected state under the pinned rules.</td><td data-label="What you still need">A trusted current head and available inputs.</td></tr><tr><td data-label="Evidence">Intercloud certificate</td><td data-label="What it establishes">The assigned quorum agreed on a commitment in a specific scope.</td><td data-label="What you still need">Evidence about hidden business rules and data availability.</td></tr><tr><td data-label="Evidence">Safebox evidence</td><td data-label="What it establishes">A genuine accepted attestation binds measurements to the session and workload.</td><td data-label="What you still need">Current state, approved policy and a secure release of keys.</td></tr></tbody></table></div>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>npm run test:identity
+npm run test:secure-streams</code></pre></div>
+<aside class="notice "><strong>Separate payment approval</strong><p>OCP authorizes operations. OpenClaiming pays for approved resources. A payment alone gives no rights to open a database or modify a stream.</p></aside>
+
+<a class="next" href="activities.html"><span>Next guide</span><strong>Activities <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

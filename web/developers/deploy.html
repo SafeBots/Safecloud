@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Choose the desktop Client for private apps and backups. Use the separate Jet program for operator-managed network services.">
+<meta name="theme-color" content="#10141b">
+<meta name="referrer" content="no-referrer">
+<link rel="canonical" href="https://safecloud.tech/developers/deploy.html">
+<title>Run the Client or a Jet · Safecloud 5 Developers</title>
+<meta property="og:title" content="Run the Client or a Jet · Safecloud 5 Developers">
+<meta property="og:description" content="Choose the desktop Client for private apps and backups. Use the separate Jet program for operator-managed network services.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Safecloud">
+<meta property="og:url" content="https://safecloud.tech/developers/deploy.html">
+<meta property="og:image" content="https://safecloud.tech/developers/social.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Safecloud developer guide and its protected storage illustration">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Run the Client or a Jet · Safecloud 5 Developers">
+<meta name="twitter:description" content="Choose the desktop Client for private apps and backups. Use the separate Jet program for operator-managed network services.">
+<meta name="twitter:image" content="https://safecloud.tech/developers/social.png">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<link rel="stylesheet" href="guide.css">
+<script defer src="topics.js"></script>
+<script defer src="guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><div class="bar">
+<button id="menuButton" aria-label="Open navigation" aria-controls="navigation" aria-expanded="false"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+<a class="brand" href="index.html"><img src="mark.svg" width="35" height="35" alt="">Safecloud</a>
+<span class="brandSection">Developers</span>
+<nav class="top" aria-label="Top links"><a href="index.html" class="selected">Guides</a><a href="examples.html">Examples</a><a href="support.html">Support matrix</a></nav>
+<button id="searchButton" aria-label="Search guides"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg><span>Search guides</span><kbd>/</kbd></button>
+<a class="source" href="https://github.com/SafeBots/Safecloud" target="_blank" rel="noreferrer">GitHub <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M7 5h12v12"/></svg></a>
+</div></header>
+<div id="shade" hidden></div>
+<div class="layout">
+<nav id="navigation" aria-label="Developer topics"><div class="edition">Safecloud 5.0 <span>Beta</span></div>
+<section><h2>Start here</h2><a href="index.html">Overview</a><a href="architecture.html">Architecture</a><a href="trust.html">Trust &amp; Safebox</a><a href="support.html">Support matrix</a></section>
+<section><h2>Build an app</h2><a href="examples.html">Examples</a><a href="streams.html">Streams &amp; Yjs</a><a href="identity.html">Identity &amp; OCP</a><a href="activities.html">Activities</a><a href="safescript.html">SafeScript</a><a href="intercloud.html">Intercloud</a><a href="payments.html">Compute payments</a></section>
+<section><h2>Integrations</h2><a href="integrations.html">Choose a connector</a><a href="mysql.html">MySQL &amp; SafeDB</a><a href="s3.html">S3 &amp; R2</a><a href="git.html">Git</a><a href="ipfs.html">IPFS &amp; IPNS</a><a href="docker.html">Docker &amp; OCI</a></section>
+<section><h2>Run Safecloud</h2><a href="deploy.html" aria-current="page">Desktop &amp; Jet</a><a href="operators.html">Jet administration</a><a href="domains.html">Domains &amp; passkeys</a><a href="swarms.html">Public &amp; private groups</a><a href="authors.html">Author licenses</a><a href="reservations.html">Reserved storage</a></section>
+</nav>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="trail"><a href="index.html">Guides</a><span>/</span>Run Safecloud</div><h1>Run the Client or a Jet</h1><span class="pill info"><i></i>Preview builds</span><p>Choose the desktop Client for private apps and backups. Use the separate Jet program for operator-managed network services.</p></div>
+
+<h2 id="downloads"><a href="#downloads">Download the right package</a></h2>
+<p>Check the artifact’s checksum, build origin and publisher signature before launching. The native workflow creates beta packages after all required jobs pass. See the <a href="https://github.com/SafeBots/Safecloud/releases" target="_blank" rel="noreferrer">release page</a> for published files. A source ZIP contains the repository and requires a build.</p>
+<div class="matrix"><table><thead><tr><th data-label="Computer">Computer</th><th data-label="Desktop archive">Desktop archive</th><th data-label="Start">Start</th></tr></thead><tbody><tr><td data-label="Computer">macOS 13 or later</td><td data-label="Desktop archive">Apple Silicon arm64 or Intel x64 ZIP</td><td data-label="Start">Extract Safecloud.app, move it to Applications and open it. Native builds include a menu bar control.</td></tr><tr><td data-label="Computer">Windows x64</td><td data-label="Desktop archive">Per-user Setup.exe or portable ZIP</td><td data-label="Start">Use the Start menu or extract all three executables and open Safecloud.exe.</td></tr><tr><td data-label="Computer">Linux</td><td data-label="Desktop archive">x64 or arm64 tar.gz</td><td data-label="Start">Extract and run <code>./install.sh</code>. Use the application menu. Use glibc 2.33 or later, libstdc++ from GCC 11 or later, xdg-utils, util-linux and a browser.</td></tr></tbody></table></div>
+<p>On first launch a private browser link connects to a loopback service. Use <strong>Quit</strong> in the dashboard. Reopening the app reuses a verified instance. The optional Jet and storage Drop are initially off. Select <strong>Network</strong> to start them. Neither is required for private apps or manual file backups.</p>
+<aside class="notice caution"><strong>Distribution checks</strong><p>CI Mac builds use ad hoc signatures and Windows beta builds are unsigned. Real Developer ID notarization, Authenticode signatures and Linux maintainer signatures require the release owner. Review <code>docs/release-signing.md</code>.</p></aside>
+<h2 id="local"><a href="#local">Try a local build</a></h2>
+<p>Install the dependencies listed in the <a href="index.html#quickstart">quickstart</a>. Use the exact pinned Node release and the native build toolchain for your OS.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>npm run build:native
+npm run test:desktop-apps:native
+npm run client</code></pre></div>
+<h2 id="directory"><a href="#directory">Discover registered Jets</a></h2>
+<p>For an operator-managed directory, place <code>public-directory.json</code> in the desktop account data folder. Set <code>peer</code> to the exact HTTPS Jet origin and <code>registrarKey</code> to an independently authenticated Ed25519 public key in hex. Choose <strong>Network → Verify directory</strong>. The Client checks the registrar signature, lifetime and latest local timestamp. Listed endpoints are contacted only when you select them.</p>
+<div class="example"><div class="codebar"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3ZM7 9l3 3-3 3m6 0h4"/></svg><span>Terminal</span><button type="button" data-copy><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8h11v13H9ZM4 16V3h11"/></svg><span>Copy</span></button></div><pre tabindex="0" aria-label="Terminal"><code>npm run test:directory</code></pre></div>
+<h2 id="deployment"><a href="#deployment">Operator boundaries</a></h2>
+<p>Managed naming uses a key-bound hostname, a signed registration challenge and proof of control. DNS-only activation precedes origin TLS and edge verification. A registered name confers no right to run code, view data or join a voting group. Operators can use their own domains. Distinguish HTTPS bootstrap addresses from peer-to-peer discovery.</p>
+<p>Use explicit configuration, keep administrative and Client routes private and separate tenant origins. The tested registrar, DNS provider contracts and local TLS paths still need public operator review before deployment. Do not use the desktop trial Jet as a public service.</p>
+<span class="path">Managed naming and rollout requirements <code>docs/jet-registration.md</code></span>
+
+<a class="next" href="operators.html"><span>Next guide</span><strong>Jet administration <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></strong></a>
+<footer><a class="brand" href="index.html"><img src="mark.svg" width="25" height="25" alt="">Safecloud</a>
+<a href="support.html">Feature status</a><a href="deploy.html#downloads">Desktop downloads</a><a href="#main">Back to top</a></footer>
+</main></div>
+<dialog id="search" aria-label="Find a guide"><div class="box"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6"/></svg>
+<input type="search" autocomplete="off" id="query" aria-label="Search by topic" placeholder="Find a guide">
+<button aria-label="Close search" id="closeSearch"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
+<div id="matches"></div></dialog>
+</body></html>

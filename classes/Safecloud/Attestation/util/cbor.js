@@ -15,16 +15,23 @@
  */
 function decodeCBOR(buf) {
     var view = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-    var pos  = { offset: 0 };
+    var pos  = { offset: 0, depth: 0, nodes: 0 };
     var val  = _readItem(view, pos);
+    if (pos.offset !== view.length) throw Error('cbor: trailing bytes');
     return val;
 }
 
 function _readItem(v, pos) {
+    if (++pos.depth > 24 || ++pos.nodes>8192 || pos.offset>=v.length) throw Error('cbor: truncated or oversized');
+    try { return _readValue(v,pos); } finally { pos.depth--; }
+}
+function _readValue(v, pos) {
     var b    = v[pos.offset++];
     var mt   = (b >> 5) & 0x07;   // major type (top 3 bits)
     var ai   = b & 0x1f;           // additional info (bottom 5 bits)
     var arg  = _readArg(v, pos, ai);
+    if (pos.offset>v.length || !Number.isSafeInteger(arg) ||
+        (mt>=2 && mt<=5 && arg>v.length-pos.offset)) throw Error('cbor: invalid argument');
 
     switch (mt) {
         case 0: // unsigned integer
@@ -39,19 +46,14 @@ function _readItem(v, pos) {
             return _readArray(v, pos, arg);
         case 5: // map
             return _readMap(v, pos, arg);
-        case 6: // tag — consume and recurse (we ignore the tag value)
+        case 6:
+            if (arg!==18 || pos.depth!==1) throw Error('cbor: unexpected tag');
             return _readItem(v, pos);
         case 7: // float/simple
             if (ai === 20) return false;
             if (ai === 21) return true;
             if (ai === 22) return null;
-            if (ai === 23) return undefined;
-            // float16 (ai=25), float32 (ai=26), float64 (ai=27)
-            // skip the bytes; return null (Nitro doesn't use floats here)
-            if (ai === 25) { pos.offset += 2; return null; }
-            if (ai === 26) { pos.offset += 4; return null; }
-            if (ai === 27) { pos.offset += 8; return null; }
-            return null;
+            throw Error('cbor: unsupported simple value');
         default:
             throw new Error('cbor: unknown major type ' + mt);
     }
@@ -92,7 +94,7 @@ function _readBytes(v, pos, len) {
 function _readText(v, pos, len) {
     var slice = v.slice(pos.offset, pos.offset + len);
     pos.offset += len;
-    return Buffer.from(slice).toString('utf8');
+    return new TextDecoder('utf-8',{fatal:true}).decode(slice);
 }
 
 function _readArray(v, pos, count) {
@@ -106,6 +108,9 @@ function _readMap(v, pos, count) {
     for (var i = 0; i < count; i++) {
         var key = _readItem(v, pos);
         var val = _readItem(v, pos);
+        if ((!Number.isSafeInteger(key) && typeof key !== 'string') ||
+            Object.hasOwn(map,key) || ['__proto__','prototype','constructor'].includes(key))
+            throw Error('cbor: invalid or repeated key');
         map[key] = val;
     }
     return map;

@@ -24,6 +24,24 @@ Q.exports(function (Q, _) {
         var SESSION_KEY = 'Q.Safecloud.Drops.lastRoot';
 
         var _promise = _.openDB().then(function (db) {
+            // A random, origin-local inventory identifier survives reconnection.
+            // The Jet uses it for placement only, never as a signing identity.
+            return new Promise(function (resolve,reject) {
+                var tx=db.transaction(_.STORES.meta,'readwrite');
+                var meta=tx.objectStore(_.STORES.meta);
+                var read=meta.get('reservationStore');
+                read.onsuccess=function () {
+                    var id=read.result?.value;
+                    if(!/^[a-f0-9]{64}$/.test(id||'')) {
+                        id=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
+                        meta.put({key:'reservationStore',value:id});
+                    }
+                    _._state.reserveStore=id;
+                };
+                tx.oncomplete=()=>resolve(db);
+                tx.onerror=tx.onabort=()=>reject(tx.error||Error('Cannot open the Drop inventory'));
+            });
+        }).then(function (db) {
 
             // Rehydrate storage stats from IndexedDB — usedBytes/storedChunks
             // are otherwise pure in-memory counters (see getStats.js's own
@@ -77,7 +95,12 @@ Q.exports(function (Q, _) {
                 return _ensureDelegation(db, options).then(function (delegation) {
 
                     // Step 5: replay full log to rebuild in-memory Prolly store
-                    return _replayLog(db).then(function () {
+                    return _replayLog(db).then(async function () {
+                        // A passkey prompt or a large local log can outlive a
+                        // recovery authorization. Refresh before sending data.
+                        if (options.authorizeRegistration) {
+                            await options.authorizeRegistration(_._state.usedBytes);
+                        }
 
                         // If wipe detected, register first then announce reset
                         // ── Serving policy ────────────────────────────────
@@ -99,15 +122,18 @@ Q.exports(function (Q, _) {
                             evmAddress:     _._state.evmAddress,
                             delegation:     delegation,
                             publicKey:      _._state.sessionKeyPub,
-                            storage:        { GB: Q.Config.get(['Safecloud', 'drop', 'storageGB'], 10) },
+                            storage:        { GB: Q.Config.get(['Safecloud', 'drop', 'storageGB'], 10),reserveStore:_._state.reserveStore },
                             servingPolicy:  _._state.servingPolicy,
                             connectionInfo: _getConnectionInfo()
                             // prollyRoot and bloomFilter fetched fresh by dropRegister
                         });
 
-                        return registerPromise.then(function (ack) {
+                        return registerPromise.then(async function (ack) {
                             _._state.dropId    = ack && ack.dropId;
                             _._state._initTime = Date.now();
+                            if (ack?.reservations || _._state.usedBytes > Math.floor(Number(Q.Config.get(['Safecloud','drop','storageGB'],10))*1073741824)) {
+                                await Q.Safecloud.Drops.put([], {trim:true,reservations:ack?.reservations});
+                            }
                             sessionStorage.setItem(SESSION_KEY, _._state.prollyRoot || 'null');
 
                             // Start monitoring connection changes so the
@@ -237,15 +263,16 @@ Q.exports(function (Q, _) {
         // WebAuthn PRF label — domain-separated, fixed string
         var PRF_LABEL = new TextEncoder().encode('safecloud.drop.session');
 
+        function fallback(){if(options.requirePasskey)return Promise.reject(new Error('A supported WebAuthn PRF passkey is required'));return _generateAnonymousSession()}
         // Check WebAuthn + PRF support
         if (!window.PublicKeyCredential ||
             !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable) {
-            return _generateAnonymousSession();
+            return fallback();
         }
 
         return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
         .then(function (available) {
-            if (!available) { return _generateAnonymousSession(); }
+            if (!available) { return fallback(); }
 
             // Try to load credential ID from IndexedDB.
             // If IDB is wiped, credential ID is gone too — correct: start fresh.
@@ -255,6 +282,7 @@ Q.exports(function (Q, _) {
                     // Known credential — authenticate silently
                     return _webAuthnGet(storedCredId, PRF_LABEL);
                 }
+                if (options.resumeOnly) throw Error('The original Drop passkey is unavailable.');
                 // No stored credential — register a new one.
                 // Each device gets its own credential (and therefore its own
                 // Drop identity) via a random device nonce mixed into user.id.
@@ -281,7 +309,7 @@ Q.exports(function (Q, _) {
         .then(function (result) {
             if (!result || !result.prfOutput) {
                 // PRF not supported by this authenticator — fall back
-                return _generateAnonymousSession();
+                return fallback();
             }
             return _deriveSessionFromPrf(result.prfOutput);
         })
@@ -290,9 +318,9 @@ Q.exports(function (Q, _) {
             // Logged with .stack: this catch also swallows non-WebAuthn bugs
             // further down the chain (e.g. inside _generateAnonymousSession),
             // and the message alone isn't enough to tell those apart.
-            Q.log('Q.Safecloud.Drops: WebAuthn failed (' + err.message + '), using anonymous session', 'Safecloud');
+            Q.log('Q.Safecloud.Drops: WebAuthn failed (' + err.message + '), passkey ceremony failed', 'Safecloud');
             if (err.stack) { console.warn(err.stack); }
-            return _generateAnonymousSession();
+            return fallback();
         });
     }
 
@@ -466,7 +494,7 @@ Q.exports(function (Q, _) {
                     sig: []
                 };
 
-                return Q.Crypto.OpenClaim.sign(claim, delSecret)
+                return Q.Crypto.OpenClaim.sign(claim, delSecret, {format:'ES256'})
                     .then(function (signedClaim) {
                         sessionStorage.setItem('Q.Safecloud.Drops.delegation', JSON.stringify({
                             exp:   exp,

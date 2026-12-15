@@ -50,16 +50,16 @@ function _verifyEd25519(payload, sig, pubKeyHex) {
 var PANEL_HTML = '<!doctype html>\n<html lang="en">\n<head>\n' +
 '<meta charset="utf-8">\n' +
 '<meta name="viewport" content="width=device-width,initial-scale=1">\n' +
-'<title>Safecloud Author Panel</title>\n' +
+'<title>Author panel · Safecloud 4</title><link rel="icon" href="/Safecloud/player/safecloud.svg">\n' +
 '<style>\n' +
 ':root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--danger:#f85149;--success:#3fb950;--warn:#d29922}\n' +
 '@media(prefers-color-scheme:light){:root{--bg:#f6f8fa;--surface:#ffffff;--border:#d0d7de;--text:#1f2328;--muted:#636c76;--accent:#0969da;--danger:#cf222e;--success:#1a7f37;--warn:#9a6700}}\n' +
 '*{box-sizing:border-box;margin:0;padding:0}\n' +
 'html,body{overflow-x:hidden;max-width:100vw}\n' +
 'body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}\n' +
-'header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:14px}\n' +
+'header{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}\n' +
 'header h1{font-size:1rem;font-weight:600}\n' +
-'header .pill{background:var(--accent);color:#fff;border-radius:9999px;padding:2px 10px;font-size:.75rem;font-weight:600}\n' +
+'header .pill{background:var(--accent);color:var(--bg);border-radius:9999px;padding:2px 10px;font-size:.75rem;font-weight:600}\n' +
 '.main{max-width:900px;margin:0 auto;padding:24px 16px}\n' +
 '.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:20px;overflow-x:auto}\n' +
 '.tab{padding:8px 16px;border:none;border-radius:6px 6px 0 0;background:transparent;color:var(--muted);cursor:pointer;font-size:.875rem;font-weight:500;white-space:nowrap}\n' +
@@ -79,7 +79,7 @@ var PANEL_HTML = '<!doctype html>\n<html lang="en">\n<head>\n' +
 '.badge-blue{background:rgba(88,166,255,.15);color:var(--accent)}\n' +
 '.badge-yellow{background:rgba(210,153,34,.15);color:var(--warn)}\n' +
 'button{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;font-size:.875rem}\n' +
-'button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}\n' +
+'button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}\n' +
 'button.primary:hover{opacity:.85}\n' +
 'button.danger{color:var(--danger);border-color:var(--danger)}\n' +
 'button.danger:hover{background:rgba(248,81,73,.1)}\n' +
@@ -101,12 +101,12 @@ var PANEL_HTML = '<!doctype html>\n<html lang="en">\n<head>\n' +
 '</style>\n' +
 '</head>\n<body>\n' +
 '<header>\n' +
-'  <h1>Safecloud Author Panel</h1>\n' +
-'  <span class="pill">Author</span>\n' +
+'  <img src="/Safecloud/player/safecloud.svg" width="35" height="35" alt=""><h1>Safecloud Author Panel</h1>\n' +
+'  <span class="pill">Legacy · 4.x</span>\n' +
 '  <span style="margin-left:auto;font-size:.8rem;color:var(--muted)" id="key-status">No keypair loaded</span>\n' +
 '</header>\n' +
 '<div class="main">\n' +
-'  <div class="tabs">\n' +
+'  <p class="desc">Manage existing 4.x certificates here. For a new license with daily playback and Safebux limits, open <strong>Authors</strong> in the Safecloud 5 desktop Client.</p><div class="tabs">\n' +
 '    <button class="tab active" data-tab="keypair">Keypair</button>\n' +
 '    <button class="tab" data-tab="roots">My Content</button>\n' +
 '    <button class="tab" data-tab="issue">Issue Cert</button>\n' +
@@ -116,7 +116,7 @@ var PANEL_HTML = '<!doctype html>\n<html lang="en">\n<head>\n' +
 '\n' +
 '  <!-- Keypair Tab -->\n' +
 '  <div class="panel active" id="tab-keypair">\n' +
-'    <div class="desc">Your <strong>author keypair</strong> is an Ed25519 key stored only in this browser. The <em>public key</em> is embedded in content you upload; the <em>private key</em> signs publisher certs. Never share your private key.</div>\n' +
+'    <div class="desc">This older panel saves your <strong>author keypair</strong> in this browser’s local storage. Use a private profile on a trusted computer. Export a backup before clearing site data and keep your private key secret.</div>\n' +
 '    <div id="kp-msg"></div>\n' +
 '    <div class="card">\n' +
 '      <h3>Public Key</h3>\n' +
@@ -228,7 +228,13 @@ var PANEL_HTML = '<!doctype html>\n<html lang="en">\n<head>\n' +
 // ── Generate keypair ───────────────────────────────────────────────────────
 'document.getElementById("btn-gen").addEventListener("click",async function(){\n' +
 '  if(_pubHex&&!confirm("Replace the existing keypair? The old private key cannot be recovered."))return;\n' +
-'  var kp=await crypto.subtle.generateKey({name:"Ed25519"},true,["sign","verify"]);\n' +
+'  var kp;\n' +
+'  for(var attempt=1; ; attempt++){\n' +
+'    try{kp=await crypto.subtle.generateKey({name:"Ed25519"},true,["sign","verify"]);break;}\n' +
+'    catch(err){if(!err||err.name!=="OperationError"||attempt>=4){\n' +
+'      _msg("kp-msg","Could not create a signing key. Check browser support for Ed25519.","err");return;\n' +
+'    }}\n' +
+'  }\n' +
 '  var privJwk=await crypto.subtle.exportKey("jwk",kp.privateKey);\n' +
 '  var spki=await crypto.subtle.exportKey("spki",kp.publicKey);\n' +
 // Raw Ed25519 pub is last 32 bytes of SPKI (44 bytes total)
@@ -263,16 +269,7 @@ var PANEL_HTML = '<!doctype html>\n<html lang="en">\n<head>\n' +
 '  var hex=document.getElementById("import-hex").value.trim();\n' +
 '  if(!/^[0-9a-f]{64}$/i.test(hex)){_msg("kp-msg","Invalid hex — must be 64 hex chars (32-byte Ed25519 private key).","err");return;}\n' +
 '  try{\n' +
-// Import from raw 32-byte d value as JWK
-'    var d=btoa(Array.from(hex.match(/.{2}/g).map(function(h){return parseInt(h,16);})).map(function(c){return String.fromCharCode(c);}).join("")).replace(/=/g,"").replace(/\+/g,"-").replace(/\//g,"_");\n' +
-// We need the public key point too — but SubtleCrypto Ed25519 importKey with JWK "OKP" needs both d and x, or we can importKey from pkcs8
-// The easiest: use raw format "raw" for public key then derive from private
-// Actually for Ed25519 SubtleCrypto: import private key from "jwk" with d, derive public
-// But subtle can't just import d alone without x — we need pkcs8 format or the full JWK with x
-// Alternative: import from pkcs8 (which embeds d inside a DER structure)
-// Let's build a minimal pkcs8 for Ed25519 from just d (32 bytes)
-// PKCS8 structure for Ed25519 private key: 48 bytes total
-// 302e 020100 300506032b6570 0422 0420 <32-byte-d>
+// Import the 32-byte seed in an Ed25519 PKCS#8 envelope.
 '    var privBytes=hex.match(/.{2}/g).map(function(h){return parseInt(h,16);});\n' +
 '    var pkcs8Header=[0x30,0x2e,0x02,0x01,0x00,0x30,0x05,0x06,0x03,0x2b,0x65,0x70,0x04,0x22,0x04,0x20];\n' +
 '    var pkcs8=new Uint8Array(pkcs8Header.concat(privBytes));\n' +

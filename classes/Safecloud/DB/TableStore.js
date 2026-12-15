@@ -17,6 +17,7 @@
 
 var fs = require('fs');
 var path = require('path');
+var Durable = require('./DurableFile');
 
 // ─── Binary search ────────────────────────────────────────────────────────────
 
@@ -113,11 +114,11 @@ TableStore.prototype.load = function () {
     if (!fs.existsSync(this._path)) return;
     var raw;
     try { raw = fs.readFileSync(this._path, 'utf8'); }
-    catch (e) { return; }
+    catch (e) { throw e; }
     var parsed;
     try { parsed = JSON.parse(raw); }
-    catch (e) { return; }
-    if (!parsed || !parsed.entries) return;
+    catch (e) { throw e; }
+    if (!parsed || !Array.isArray(parsed.entries)) throw Error('Invalid index store');
     var entries = inflate(parsed.entries);
     this._keys = entries.map(function (e) { return e.key; });
     for (var i = 0; i < entries.length; i++) {
@@ -152,9 +153,7 @@ TableStore.prototype.flush = function () {
     var json = JSON.stringify({ v: 1, entries: deflate(entries) });
     var dir  = path.dirname(this._path);
     var tmp  = this._path + '.tmp';
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(tmp, json, 'utf8');
-    fs.renameSync(tmp, this._path);
+    Durable.atomic(this._path, json);
     this._dirty = false;
 };
 

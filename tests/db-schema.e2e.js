@@ -1,132 +1,103 @@
-// Validates the REAL Safecloud Drops IndexedDB schema in a headless browser:
-// 5 stores, their keyPaths, indexes, autoIncrement, the token redeemed
-// lifecycle, and dedup (ConstraintError on duplicate tokenHash).
-//
-// The schema is transcribed from web/js/methods/Safecloud/Drops/_internal.js
-// (DB_NAME 'Q.Safecloud.Drops', stores: chunks/lru/log/tokens/meta).
-const { chromium } = require('playwright');
-const https = require('https');
-const fs = require('fs');
+'use strict';
+// Exercise the actual Drop software and Q.IndexedDB upgrade path instead of
+// testing a second, handwritten schema. All database state is in a fresh profile.
+const assert = require('node:assert/strict');
+const {cluster} = require('./support/cluster.cjs');
+const {launch} = require('./browser-launcher.cjs');
 
-(async () => {
-  const server = https.createServer(
-    { key: fs.readFileSync('/home/claude/e2e/key.pem'), cert: fs.readFileSync('/home/claude/e2e/cert.pem') },
-    (req, res) => { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<!doctype html><body>idb</body>'); }
-  );
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
-  const origin = 'https://localhost:' + server.address().port;
-
-  const browser = await chromium.launch({ args: ['--no-sandbox', '--ignore-certificate-errors'] });
-  const ctx = await browser.newContext({ ignoreHTTPSErrors: true });
-  const page = await ctx.newPage();
-  await page.goto(origin + '/');
-
-  const out = await page.evaluate(async () => {
-    const DB_NAME = 'Q.Safecloud.Drops';
-    // Open with the exact schema from _internal.js
-    function openDB() {
-      return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = (e) => {
-          const db = e.target.result;
-          const chunks = db.createObjectStore('chunks', { keyPath: 'cid' });
-          const lru = db.createObjectStore('lru', { keyPath: 'cid' });
-          lru.createIndex('lastAccessed', 'lastAccessed', { unique: false });
-          const log = db.createObjectStore('log', { keyPath: 'seq', autoIncrement: true });
-          log.createIndex('seq', 'seq', { unique: true });
-          const tokens = db.createObjectStore('tokens', { keyPath: 'tokenHash' });
-          tokens.createIndex('redeemed', 'redeemed', { unique: false });
-          db.createObjectStore('meta', { keyPath: 'key' });
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
-      });
+async function run() {
+    const c = cluster('sc-drop-schema-');
+    let browser;
+    try {
+        const jet = await c.start(await c.create('jet'));
+        browser = await launch();
+        const page = await browser.newPage();
+        const errors = [];
+        page.on('pageerror', e => errors.push(e.message));
+        await page.goto(jet.url + '/Drop');
+        async function stats() {
+            await page.waitForFunction(() => typeof window.Q?.Safecloud?.Drops?.getPaymentStats === 'function');
+            return page.evaluate(async () => {
+                const {tokens, totalWei} = await Q.Safecloud.Drops.getPaymentStats();
+                return {tokens,totalWei};
+            });
+        }
+        assert.deepEqual(await stats(), {tokens:0, totalWei:'0'});
+        const schema = await page.evaluate(async () => {
+            // The app above has already opened all five stores.
+            function request(req) {
+                return new Promise((resolve, reject) => {
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+            const db = await request(indexedDB.open('Q.Safecloud.Drops'));
+            try {
+                const store = (name, write = false) => db.transaction(name, write ? 'readwrite' : 'readonly').objectStore(name);
+                const definitions = Array.from(db.objectStoreNames, name => {
+                    const s = store(name);
+                    return [name, s.keyPath, s.autoIncrement,
+                        Array.from(s.indexNames, key => [key, s.index(key).keyPath, s.index(key).unique])];
+                });
+                await request(store('chunks',true).add({cid:'chunk',data:'opaque'}));
+                await request(store('lru',true).add({cid:'new',lastAccessed:100}));
+                await request(store('lru',true).add({cid:'old',lastAccessed:50}));
+                const earliest = await request(store('lru').index('lastAccessed').openCursor());
+                const first = await request(store('log',true).add({op:'put',cid:'chunk'}));
+                const second = await request(store('log',true).add({op:'get',cid:'chunk'}));
+                const add = (tokenHash, line, max, redeemed) => request(store('tokens',true).add({
+                    tokenHash, redeemed, token:{stm:{payer:'test',line,max}}
+                }));
+                // Production writes numeric 0 or 1 so the IndexedDB index can be used.
+                await add('h1',1,'30',0);
+                let duplicate;
+                try { await add('h1',1,'9000',0); } catch (e) { duplicate = e.name; }
+                await add('h2',1,'40',0);
+                await add('h3',2,'19',0);
+                await add('h4',2,'200',1);
+                const pending = await request(store('tokens').index('redeemed').getAllKeys(IDBKeyRange.only(0)));
+                await request(store('meta',true).put({key:'sample',value:'local'}));
+                return {definitions, oldest:earliest.value.cid, sequence:second - first,
+                    chunk:(await request(store('chunks').get('chunk'))).data,
+                    meta:(await request(store('meta').get('sample'))).value, duplicate, pending};
+            } finally { db.close(); }
+        });
+        assert.deepEqual(schema, {
+            definitions:[
+                ['chunks','cid',false,[]],
+                ['log','seq',true,[['seq','seq',true]]],
+                ['lru','cid',false,[['lastAccessed','lastAccessed',false]]],
+                ['meta','key',false,[]],
+                ['tokens','tokenHash',false,[['redeemed','redeemed',false]]]
+            ], oldest:'old', sequence:1, chunk:'opaque', meta:'local', duplicate:'ConstraintError',
+            pending:['h1','h2','h3']
+        });
+        assert.deepEqual(await stats(), {tokens:3,totalWei:'59'});
+        await page.evaluate(async () => {
+            const db = await new Promise((resolve,reject) => {
+                const req = indexedDB.open('Q.Safecloud.Drops');
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+            try {
+                await new Promise((resolve,reject) => {
+                    const tx = db.transaction('tokens','readwrite');
+                    const store = tx.objectStore('tokens');
+                    const req = store.get('h3');
+                    req.onsuccess = () => store.put({...req.result,redeemed:1});
+                    tx.oncomplete = resolve;
+                    tx.onabort = () => reject(tx.error);
+                });
+            } finally { db.close(); }
+        });
+        assert.deepEqual(await stats(), {tokens:2,totalWei:'40'});
+        await page.reload();
+        assert.deepEqual(await stats(), {tokens:2,totalWei:'40'});
+        assert.deepEqual(errors, []);
+        console.log('Drop IndexedDB stores, indexes, deduplication, cumulative ceilings, redemption and reload passed');
+    } finally {
+        await browser?.close();
+        await c.close();
     }
-    function tx(db, store, mode) { return db.transaction(store, mode).objectStore(store); }
-    function pr(req) { return new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); }
-
-    const db = await openDB();
-    const results = {};
-
-    // 1. all 5 stores exist
-    results.stores = Array.from(db.objectStoreNames).sort();
-
-    // 2. chunks keyed by cid
-    await pr(tx(db, 'chunks', 'readwrite').add({ cid: 'bafyA', data: 'x' }));
-    const gotChunk = await pr(tx(db, 'chunks', 'readonly').get('bafyA'));
-    results.chunkByCid = gotChunk && gotChunk.cid === 'bafyA';
-
-    // 3. lru with lastAccessed index — query by index
-    const lru = tx(db, 'lru', 'readwrite');
-    await pr(lru.add({ cid: 'c1', lastAccessed: 100 }));
-    await pr(tx(db, 'lru', 'readwrite').add({ cid: 'c2', lastAccessed: 50 }));
-    const idxStore = db.transaction('lru', 'readonly').objectStore('lru').index('lastAccessed');
-    const oldest = await pr(idxStore.openCursor()); // ascending by lastAccessed
-    results.lruIndexOldestFirst = oldest && oldest.value.cid === 'c2'; // 50 < 100
-
-    // 4. log autoIncrement seq
-    const seq1 = await pr(tx(db, 'log', 'readwrite').add({ op: 'put', cid: 'x' }));
-    const seq2 = await pr(tx(db, 'log', 'readwrite').add({ op: 'put', cid: 'y' }));
-    results.logAutoIncrement = (seq2 === seq1 + 1);
-
-    // 5. tokens: add, dedup (ConstraintError on same tokenHash), redeemed index + lifecycle
-    await pr(tx(db, 'tokens', 'readwrite').add({ tokenHash: 'h1', token: {a:1}, receivedAt: 1, redeemed: false }));
-    let dupRejected = false;
-    try { await pr(tx(db, 'tokens', 'readwrite').add({ tokenHash: 'h1', token: {a:2}, receivedAt: 2, redeemed: false })); }
-    catch (e) { dupRejected = (e && e.name === 'ConstraintError'); }
-    results.tokenDedup = dupRejected;
-
-    // add more tokens with mixed redeemed state
-    await pr(tx(db, 'tokens', 'readwrite').add({ tokenHash: 'h2', token: {a:2}, receivedAt: 2, redeemed: false }));
-    await pr(tx(db, 'tokens', 'readwrite').add({ tokenHash: 'h3', token: {a:3}, receivedAt: 3, redeemed: true }));
-
-    // query unredeemed via the redeemed index (IDBKeyRange.only)
-    // NB: IndexedDB can't index boolean directly in all engines — the platform
-    // stores redeemed:false/true; test that we can enumerate and filter.
-    const allTokens = await pr(tx(db, 'tokens', 'readonly').getAll());
-    const unredeemed = allTokens.filter(t => t.redeemed === false);
-    results.unredeemedCount = unredeemed.length; // h1, h2
-
-    // redeemed lifecycle: mark h2 redeemed via put (as _markRedeemed does)
-    const h2 = await pr(tx(db, 'tokens', 'readonly').get('h2'));
-    await pr(tx(db, 'tokens', 'readwrite').put(Object.assign({}, h2, { redeemed: true })));
-    const h2after = await pr(tx(db, 'tokens', 'readonly').get('h2'));
-    results.redeemedLifecycle = (h2after.redeemed === true);
-    const stillUnredeemed = (await pr(tx(db, 'tokens', 'readonly').getAll())).filter(t => t.redeemed === false);
-    results.afterRedeemUnredeemedCount = stillUnredeemed.length; // just h1
-
-    // 6. meta key-value
-    await pr(tx(db, 'meta', 'readwrite').put({ key: 'webauthnCredId', value: 'abc123' }));
-    const meta = await pr(tx(db, 'meta', 'readonly').get('webauthnCredId'));
-    results.metaKV = meta && meta.value === 'abc123';
-
-    // 7. persistence across "reopen" (close + reopen same DB)
-    db.close();
-    const db2 = await openDB();
-    const persisted = await pr(db2.transaction('tokens','readonly').objectStore('tokens').get('h1'));
-    results.persistsAcrossReopen = !!persisted;
-    db2.close();
-
-    return results;
-  });
-
-  let pass = 0, fail = 0;
-  const c = (n, ok, extra) => { ok ? pass++ : fail++; console.log(`  ${ok?'\u2713':'\u2717'} ${n}${extra!==undefined?'  ('+extra+')':''}`); };
-
-  console.log('\n\u2500\u2500 Safecloud IndexedDB schema (real browser) \u2500\u2500');
-  c('all 5 stores created', JSON.stringify(out.stores) === JSON.stringify(['chunks','log','lru','meta','tokens']), out.stores.join(','));
-  c('chunks keyed by cid', out.chunkByCid);
-  c('lru lastAccessed index orders ascending', out.lruIndexOldestFirst);
-  c('log autoIncrement seq', out.logAutoIncrement);
-  c('tokens dedup via ConstraintError on duplicate tokenHash', out.tokenDedup);
-  c('unredeemed tokens enumerable (h1,h2)', out.unredeemedCount === 2, out.unredeemedCount);
-  c('redeemed lifecycle: put flips redeemed→true', out.redeemedLifecycle);
-  c('after redeeming h2, one unredeemed left (h1)', out.afterRedeemUnredeemedCount === 1, out.afterRedeemUnredeemedCount);
-  c('meta key-value store works', out.metaKV);
-  c('data persists across DB reopen', out.persistsAcrossReopen);
-
-  console.log(`\n${pass} passed, ${fail} failed`);
-  await browser.close();
-  server.close();
-  process.exit(fail ? 1 : 0);
-})().catch(e => { console.error('FATAL', e); process.exit(1); });
+}
+run().catch(e => {console.error(e); process.exitCode=1;});
