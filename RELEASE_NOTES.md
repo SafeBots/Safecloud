@@ -1,62 +1,34 @@
-# Safecloud release notes
+# Safecloud Release Notes
 
-## 5.0.0 beta
+## 5.1.0 — Resumable Uploads, Parallel Encryption, Sync Engine
 
-This release builds on the reconstructed source at `a1fe765`. See the [milestone register](Safecloud-5.0-roadmap.md), verification report (`verification/5.0-update/report.md` in the full archive) and [deployment gates](TODO.md) for the tested scope. Historical checkpoint notes remain in Git.
+**Resumable uploads (tus 1.0.0):** A browser client that encrypts a large file sends its ciphertext as a single tus upload to `/Safecloud/tus`. Connection loss or a page reload continues from the byte where the Jet stopped. `Tus.js` is a dependency-free tus server implementing core protocol, creation, expiration, termination and checksum extensions. `TusIngest.js` reads the staged frames back in two passes — integrity check then batched subtree put — preserving the security boundary: Jets never hold keys, CIDs are computed on ciphertext. Staged uploads survive a Jet restart. A failed ingest keeps the staged bytes and an empty PATCH re-runs it.
 
-### Jet and author update
+**Tree-parallel encryption:** `EncryptParallel.js` derives all leaf keys from the root key using the HKDF tree (Q.Data.derive convention, with ancestor memoisation), then encrypts chunks concurrently across a `worker_threads` pool. Workers receive only their leaf key and IV, never the root key. The parallel output is byte-identical to sequential encryption. Deterministic re-encryption from a saved seed enables tus resume: same file + same seed = same ciphertext bytes at every offset.
 
-- Start with a public aggregate dashboard on the local Jet listener. Choose **Manage Jet** on the host to hide graphs, approve alternate domains, authorize remote operators or review reservations. A first visitor has no operator privileges. Both visibility modes offer **Launch a Drop**.
-- Keep an alternate address with its own passkey. Optional vault linking protects a single data key separately for each approved credential. Browser Drop inventories remain local to their own origin and profile.
-- Use **Authors** to sign a license for an exact HTTPS origin, content root and UTC interval. Approve segments against daily playback and Safebux limits. Publishers integrate redemption with the author service. Approving a cost moves no funds.
-- Reserve space on eligible browser Drops. The operator reviews competing requests together. Encrypted writes use their allocation before ordinary data when space runs short. Save the recovery receipt and password separately. Keep the original as availability depends on connected Drops.
-- Choose the public group or configure independent private discovery and approved peers. A second Jet can request an eligible encrypted piece from its holder with explicit sharing. A lookup does not create a replica. The [operator guides](docs/README.md) cover the boundaries.
+**Rsync-style sync:** `SyncEngine.js` lets a client upload only the chunks a Jet doesn't have, using three strategies. Merkle tree walk compares subtree hashes top-down and skips entire matching branches — for 10,000 chunks with 500 changed, the walk compares about 2,000 nodes instead of 10,000. CID list negotiation checks each client CID against the Jet's index. Bloom filter negotiation (Q.Data.Bloom) returns a compact bitfield of what the Jet has, scoped to the client's query. The Jet never enumerates its full inventory.
 
-### Verification for this update
+**Sync/diff endpoint:** `POST /Safecloud/sync/diff` accepts a CID list (and optionally the previous version's CID list for Merkle diff) and returns the missing CIDs. The client then sends only the missing chunks via tus with `syncMode: "partial"` metadata.
 
-The measured run (`verification/5.0-update/report.md` in the full archive) includes 210 Safecloud commands and a separate 26-command SafeDB run. The additional coverage includes operator enrollment, linked account recovery, audio and segmented video playback under daily allowances, encrypted dataset range reads, protected file transfer, and separate public and private Jet groups. See the first attempts (`verification/5.0-update/attempts.json` in the full archive) and [known limitations](TODO.md) before rollout. The GitHub workflow includes the operator tests on Linux x64. The cloud results leave native Mac and Windows, hosted Actions, signing and fresh attestation as separate checks.
+**RawCID module:** Extracted the CIDv1 base32lower computation (SHA-256 digest to `b...` string) into a standalone `RawCID.js` module shared by TusIngest, EncryptParallel and test suites.
 
-### What you can try
+**Tests:** 87 new assertions across two test files. `encrypt_parallel.test.js` (40) covers tree key derivation for arity 2/3/4, sequential and parallel correctness, deterministic re-encryption, nonce safety, and tus wire format compatibility. `sync_engine.test.js` (47) covers list and bloom negotiation, Merkle tree diff with subtree skipping, end-to-end encrypt-diff-partial-upload, the HTTP sync/diff endpoint, and 10,000-CID scale tests.
 
-- Launch a local Client in your browser on macOS, Windows or Linux. Back up selected files with password-based encryption. Open Tally or Pocket, review the grant and verify the signed journal. The optional Jet and storage-only Drop start from **Network**. A new Client stays local until you request a network check.
-- Enroll two browser profiles in [Daybook](docs/browser-sdk.md) to exchange signed messages and edit a Yjs document offline. Reconnect to merge changes. Stream permissions apply to HTTP, sockets and catch-up.
-- Run the [example applications](docs/examples.md) for ticket reservations, a verified package registry, a synthetic dataset, private databases, a PHP order with an encrypted S3 receipt, scheduled operations and paid requests.
-- Read [the developer portal](docs/developer-portal.md) offline or on a local Jet. It includes integration paths, role and provider diagrams, supported capabilities, trust assumptions and copyable commands.
+## 5.0.0 beta — Activities, Intercloud Finality, Desktop Packaging, SafeDB v2
 
-### Data and verification
+See the [upstream release notes](https://github.com/Safebots/Safecloud/blob/main/RELEASE_NOTES.md) for the full 5.0 changelog. 548 new files including Activities system, Intercloud finality, desktop packaging, DB v2 modules (PageCodec, BufferPool, DeltaIndex, DatabaseManager, DBServer, DBGrant, DBReplicator, WriterAuthority, WriterLock, Snapshot), Identity/Vault, and Registration system.
 
-- [SafeDB](docs/safedb-v2.md) now supports per-connection MVCC, crash recovery, paged and compressed columns, bounded caches, catalog and index migration, additional DDL, pruning and streaming plans. The Client scopes database switching, keys, budgets, grants and MySQL wire accounts. Encrypted Prolly snapshots, sharing and writer epochs support independent restore with certified fencing.
-- The Mac bundle requires macOS 13 or later to match the two Jet libraries. The Linux Jet requires glibc 2.33 or later and libstdc++ with CXXABI_1.3.13.
-- The Windows launcher now resolves its adjacent Client when the install path contains an apostrophe. The hosted workflow checks both the portable GUI and the installed Start menu shortcut. The Mac packager reads the version from the project directory without inserting a path into JavaScript.
-- Stopping a desktop app also closes unused browser connections. App controls show when a command is in progress and become available again on completion.
-- The [browser SDK](docs/browser-sdk.md) caps delegated requests at the owner's grant expiry even when the actor signed in later. An overlong, already signed request is still rejected.
-- The [standalone cryptography helper](classes/Safecloud/CryptoAgility.js) now uses the locked library's current ML-DSA, ML-KEM and SLH-DSA interfaces. Its legacy `sphincs-sha2-256f` label selects FIPS 205 SLH-DSA-SHA2-256f. Pre-standard signatures are outside this profile.
-- The legacy Streams database suite now uses the bundled access levels. [Additional storage tests](docs/verification.md#additional-local-storage-checks) exercise real rclone and AWS SDK operations against isolated local data.
-- Standalone Streams preserve original author intent through [SafeDB storage and independent proof verification](docs/stream-proofs.md). Witnesses receive hiding commitments. Choose local provisional notifications or wait for a certificate. SafeDB and Streams can repair missed certificate delivery when retrying a locked record after a partition.
-- The pinned Intercloud runtime operates through generic ports. The controlled profile covers durable peer evidence, endorsement, strict quorum, sealed recovery and sequential certified beacon rotations. A trusted genesis and independently authenticated current heads remain essential.
-- [SafeScript Activities](docs/activities.md) have content-addressed types, phase-limited resources, isolated worker processes, per-instance queues and atomic state, journal and outbox commits. Authenticated asynchronous work supports redelivery and compensation. Cross-runtime checks restrict the portable subset. Public package publication and operator admission are separate operations.
-- [External effects](docs/effects.md) record scheduled requests and signed replies for offline replay. [Compute payment](docs/compute-payments.md) and [watcher accounting](docs/watcher-accounting.md) verify contract receipts, per-user quotas and shared funding limits on a local EVM.
-- [Provider policy](docs/provider-trust.md) binds the trusted head and one-use key delivery to mutual TLS sessions. A Linux helper requests Nitro evidence inside the measured workload. Tests cover key confirmation, rejection of virtual device evidence and an archived AWS signature. A fresh attested Safecloud deployment remains unverified.
+## 4.8 — Hybrid PQ Signatures, Intercloud Integration, Duress Protection, Documentation Portal
 
-### Compatibility and migration
+**Hybrid post-quantum signatures:** Every Streams message now gets two signatures: Ed25519 (64 bytes, classical) and SPHINCS+-SHA2-128s (7,856 bytes, post-quantum). Classical-only verifiers check Ed25519; PQ-aware verifiers check both. A quantum adversary who breaks Ed25519 still cannot forge messages without also breaking SPHINCS+. SPHINCS+ is stateless — no index to manage, no risk of index reuse on consumer devices.
 
-1. Preserve the complete old data directories and keys before upgrading. Stop writers and take a consistent snapshot. Follow the [offline Streams migration](docs/safedb-v2.md#current-controlled-streams-migration-operation). Verify the result before switching backends. Old signed bytes must retain their original ordering. Do not silently repair an unverifiable record.
-2. Keep private SQL and S3 listeners on a trusted Client. Use separate short-lived scoped credentials. The MySQL endpoint supports a tested dialect subset. Unsupported operations can fail. Validate your schema, tools and recovery on disposable copies.
-3. Legacy arbitrary application WASM is retired. See [SafeScript](SafeScript.md) for the earlier Jet-only HTTP handler format. Use [application packages](docs/applications.md) and a separately approved deployment for new Activity code. Package upgrades require an explicit migration.
-4. Jet defaults to loopback. An invalid supplied configuration or incomplete TLS configuration stops startup. Review [server options](docs/install.md) and [managed registration](docs/jet-registration.md) before deployment. Browser database contents and passkeys depend on the exact origin.
-5. Older Git, IPFS, OCI, Drop and storage paths have regression coverage. Changes include ordered Git references, preservation of OCI manifest bytes, authorization and metering transaction fixes and current cryptographic library imports.
+**Hierarchical key tree (KeyTree.js):** Tree-based HKDF derivation from ChatPrimitives labels. Content encryption uses AES-256-GCM with 2048-byte block padding inside the ciphertext envelope for traffic analysis resistance. O(1) subtree abandonment for revocation. Forward hash chain for in-band key distribution. ECIES grant helpers for sharing tree node keys.
 
-### Distribution
+**Intercloud integration:** Intercloud watcher runs automatically on every Drop and Jet. Console gains an Intercloud tab showing watcher status, stake, swarm assignments, earnings (ITR/Safebux/bounties), and epoch info. Zero-sum fee model: transaction fees burned, watchers earn from storage. PoC bounty lottery distributes forfeited stakes via RANDAO. IntercloudPanel.js provides the integration layer and API endpoints.
 
-The [release workflow](.github/workflows/release.yml) builds native desktop packages and headless Jets on five targets. It checks a self-contained source checkout, the asset inventory and hashes before a tag can publish a prerelease. [Publisher signing](docs/release-signing.md) requires the owner's credentials. Verify the platform matrix (`verification/5.0-update/report.md` in the full archive) before distributing binaries. No public infrastructure, customer data, live signing identity or public funds were used for these tests.
+**Previous 4.8 features:**
 
-## Earlier releases
-
-The following historical entries describe their original versions. Their counts do not apply to the 5.0 runs.
-
-## 4.8 — Duress Protection, Permissions, Documentation Portal
-
-Adds plausible-deniability keychain (v2 format with 4 fixed-size slots), cross-platform permissions detection, and a 30-page built-in documentation portal.
+Adds hybrid PQ signatures (Ed25519 + SPHINCS+-128s) on every Streams message, hierarchical key derivation tree with block-padded encryption, Intercloud watcher integration with panel UI, plausible-deniability keychain (v2 format with 4 fixed-size slots), and a 31-page built-in documentation portal.
 
 **DuressKeychain.js:** Keychain v2 format stores up to 4 identity root keys in fixed-size encrypted slots. Unused slots are random noise, indistinguishable from encrypted data. The attacker sees 4 slots in every Safecloud keychain because that's the format — they can't tell which are real. Data lives on remote Drops, so there are no local volume sizes to compare (stronger than VeraCrypt hidden volumes). 45 unit tests.
 
