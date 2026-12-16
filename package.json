@@ -36,6 +36,7 @@
     "test:tus": "node tests/tus.test.js && node tests/tus_client.test.js",
     "test:encrypt": "node tests/encrypt_parallel.test.js",
     "test:sync": "node tests/sync_engine.test.js",
+    "test:stream": "node tests/streaming_uploader.test.js",
     "test:everything": "npm run test:all && npm run test:evm",
     "test:streaming": "node tests/playwright_streaming_test.js",
     "test:e2e": "node tests/playwright_e2e_test.js",

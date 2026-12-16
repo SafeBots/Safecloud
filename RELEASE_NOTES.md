@@ -1,5 +1,17 @@
 # Safecloud Release Notes
 
+## 5.2.0 — Streaming Pipeline, Archive Sync, Chunk-Level Resume
+
+**Streaming pipeline (StreamingUploader.js):** Encryption and upload are now pipelined — the encryption of batch N+1 overlaps with the transfer of batch N. Memory stays at batchSize × chunkSize instead of holding the entire file's ciphertext. The pipeline is transport-agnostic: the same code drives uploads to Jets over tus, writes to local .safecloud archives, writes to USB volumes, and archive-to-archive sync.
+
+**Chunk-level resume:** On retry, the pipeline asks the target which CIDs it already has (via SyncEngine or the archive's on-disk CID index). Chunks the target already has are skipped entirely — no re-encryption, no re-transfer. For a 1,000-chunk file where 950 chunks are already stored, the pipeline encrypts and sends only the 50 missing ones.
+
+**Pluggable sinks (ChunkSink interface):** Any storage target that implements `hasCids`, `putBatch`, and `finalize` works with the pipeline. Four built-in sinks ship in this release: `TusSink` for Jets over tus HTTP, `ArchiveSink` for local .safecloud archive files (including USB-detected volumes), `MemorySink` for testing, and the architecture supports a `DropSink` for direct-to-Drop writes.
+
+**Archive-to-archive sync:** Two .safecloud archives (on different volumes, different drives, local and USB) can be synced by pointing the pipeline at a source CID list and a destination ArchiveSink. The Merkle tree diff identifies which chunks are new and transfers only the delta. An existing archive's CID index is loaded from its SFCL footer on open — no full scan needed.
+
+**Tests:** 42 new assertions in `streaming_uploader.test.js` covering MemorySink pipeline, chunk-level resume (skip what target has), ArchiveSink with SFCL footer verification, resume into existing archives, archive-to-archive sync between volumes, full TusSink Jet integration with real tus and sync/diff endpoints, 500-chunk large-file simulation, deterministic re-encryption, and parallel-vs-sequential correctness.
+
 ## 5.1.0 — Resumable Uploads, Parallel Encryption, Sync Engine
 
 **Resumable uploads (tus 1.0.0):** A browser client that encrypts a large file sends its ciphertext as a single tus upload to `/Safecloud/tus`. Connection loss or a page reload continues from the byte where the Jet stopped. `Tus.js` is a dependency-free tus server implementing core protocol, creation, expiration, termination and checksum extensions. `TusIngest.js` reads the staged frames back in two passes — integrity check then batched subtree put — preserving the security boundary: Jets never hold keys, CIDs are computed on ciphertext. Staged uploads survive a Jet restart. A failed ingest keeps the staged bytes and an empty PATCH re-runs it.
