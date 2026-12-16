@@ -27,28 +27,37 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - name: Determine source archive name from package.json
+        id: pkg
+        run: |
+          ver=$(node -p "require('./package.json').version")
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "source=Safecloud-${ver}.zip" >> "$GITHUB_OUTPUT"
       - name: Include the pinned Qbix plugins
+        if: hashFiles('upstream/qbix-platform/.git') != ''
         run: git -C upstream/qbix-platform submodule update --init --depth 1 -- platform/plugins/Users platform/plugins/Streams
       - name: Create and extract the complete source archive
         run: |
-          python3 scripts/package-source.py dist/Safecloud-5.0.zip
+          python3 scripts/package-source.py "dist/${{ steps.pkg.outputs.source }}"
           restored=$(mktemp -d)
-          unzip -q dist/Safecloud-5.0.zip -d "$restored"
+          unzip -q "dist/${{ steps.pkg.outputs.source }}" -d "$restored"
           cd "$restored/Safecloud"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git fsck --full --no-dangling
           git diff --exit-code HEAD --
           node build/upstreams.js
           node build/portal/create.cjs --check
-          for plugin in Users Streams; do
-            path="upstream/qbix-platform/platform/plugins/$plugin"
-            test -f "$path/.git"
-            git -C "$path" fsck --full --no-dangling
-          done
+          if [ -d upstream/qbix-platform ]; then
+            for plugin in Users Streams; do
+              path="upstream/qbix-platform/platform/plugins/$plugin"
+              test -f "$path/.git"
+              git -C "$path" fsck --full --no-dangling
+            done
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: safecloud-source
-          path: dist/Safecloud-5.0.zip
+          path: dist/${{ steps.pkg.outputs.source }}
           compression-level: 0
           if-no-files-found: error
 

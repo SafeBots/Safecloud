@@ -2,7 +2,7 @@
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const target = require('../build/target.cjs');
 const version = require('../package.json').version;
-const source = 'Safecloud-5.0.zip';
+const source = 'Safecloud-' + version + '.zip';
 const targets = ['linux-x64','linux-arm64','macos-arm64','macos-x64','windows-x64'];
 
 function check(env) {
@@ -46,7 +46,7 @@ async function manifest(dir, env) {
     '* **macOS 13 or later** · Choose arm64 for Apple Silicon or x64 for Intel. Extract the ZIP and open Safecloud.app. These beta apps are ad hoc signed and have no Apple notarization.',
     '* **Windows x64** · Run Setup for a per-user Start menu installation, or extract the portable ZIP and open Safecloud.exe. These beta files are unsigned.',
     '* **Linux** · Extract the matching archive and run `./install.sh`, then open Safecloud from the applications menu. Use glibc 2.33+, libstdc++ from GCC 11 or later, util-linux, xdg-utils and a browser.',
-    '* **Developers** · Extract Safecloud-5.0.zip for the Git checkout with pinned dependency source. See BUILDING.md for setup.',
+    '* **Developers** · Extract ' + source + ' for the Git checkout with pinned dependency source. See BUILDING.md for setup.',
     '* **Jet operators** · The separate safecloud-jet downloads run headless. On Linux and macOS, restore the executable permission with chmod +x.',
     '',
     '[Installation, limitations and signing](' + doc + ')',

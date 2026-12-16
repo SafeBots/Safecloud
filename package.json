@@ -1,6 +1,6 @@
 {
   "name": "safecloud",
-  "version": "4.8.0",
+  "version": "5.3.0",
   "description": "Safecloud Jet server — distributed encrypted storage network",
   "main": "classes/Safecloud.js",
   "bin": {
@@ -37,6 +37,7 @@
     "test:encrypt": "node tests/encrypt_parallel.test.js",
     "test:sync": "node tests/sync_engine.test.js",
     "test:stream": "node tests/streaming_uploader.test.js",
+    "test:drop": "node tests/server_drop.test.js",
     "test:everything": "npm run test:all && npm run test:evm",
     "test:streaming": "node tests/playwright_streaming_test.js",
     "test:e2e": "node tests/playwright_e2e_test.js",

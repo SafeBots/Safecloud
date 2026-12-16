@@ -1,5 +1,19 @@
 # Safecloud Release Notes
 
+## 5.3.0 — Server Drops, Volume Discovery, Admin Panel, CI Fixes
+
+**Server Drops (ServerDrop.js):** Any Linux or BSD server with attached block storage can now run a filesystem-backed Drop. `ServerDrop` wraps the existing `Storage/Filesystem.js` backend with chunk-level stats tracking, Safebux earnings accounting (from spot-check passes and storage time), and state persistence across restarts. The existing `Drops.initStorage()` interface is unchanged — ServerDrop produces a store object that plugs directly into the Jet's Drop logic.
+
+**One-command setup (bin/setup-drop.js):** `node bin/setup-drop.js --earn` discovers attached volumes (EBS, GCP Persistent Disk, Azure Managed Disk, or any mounted filesystem), picks the largest non-root one, initialises the storage directory, generates an admin token, and starts a Jet with the Drop mounted. `--free` runs a local Jet+Drop for your own website without earning.
+
+**Volume discovery (VolumeDiscovery.js):** Uses `lsblk -J` on Linux to enumerate block devices with their mount points, filesystems, capacities, and removable status. Falls back to `df -k` on BSD or minimal Linux. Excludes root, boot, swap, and virtual filesystems. `bestVolume()` picks the largest non-root volume automatically.
+
+**Drop admin panel (DropAdmin.js):** A token-authenticated Express panel at `/drop-admin/` with a live dashboard (chunks stored, bytes, capacity, utilization, Safebux earned, spot-check history, uptime), volume listing, and tier configuration (online/detachable/local). The admin UI polls stats every 5 seconds and updates in place.
+
+**CI release workflow fix:** The release workflow and `scripts/release-assets.cjs` now derive the source archive name from `package.json` version instead of hardcoding `Safecloud-5.0.zip`. The `upstream/qbix-platform` submodule init is conditional on the submodule being present. The `package.json` version is updated to `5.3.0`.
+
+**Tests:** 51 new assertions in `server_drop.test.js` covering volume discovery, filesystem-backed chunk storage with stats, state persistence and restore, admin panel authentication and API, full Jet+ServerDrop+tus+sync integration with the streaming uploader, archive-to-Drop sync, and earning vs free mode.
+
 ## 5.2.0 — Streaming Pipeline, Archive Sync, Chunk-Level Resume
 
 **Streaming pipeline (StreamingUploader.js):** Encryption and upload are now pipelined — the encryption of batch N+1 overlaps with the transfer of batch N. Memory stays at batchSize × chunkSize instead of holding the entire file's ciphertext. The pipeline is transport-agnostic: the same code drives uploads to Jets over tus, writes to local .safecloud archives, writes to USB volumes, and archive-to-archive sync.

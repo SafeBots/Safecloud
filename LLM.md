@@ -1,6 +1,24 @@
-# Engineering guide for Safecloud 5
+# Engineering guide for Safecloud 5.3
 
 Read [README](README.md), the [32 gates](Safecloud-5.0-roadmap.md), verification evidence (`verification/5.0-update/report.md` in the full archive) and [open items](TODO.md) first. The tested scope is a controlled beta. `REFERENCE.md` describes older generations of storage and Qbix APIs. A scoped standalone service can diverge from an older plugin example.
+
+## 5.1–5.3 additions
+
+| Module | What it does | Tests |
+|---|---|---|
+| `Tus.js`, `TusIngest.js` | Dependency-free tus 1.0.0 resumable upload server and Safecloud ingest hook | `test:tus` |
+| `EncryptParallel.js`, `EncryptWorker.js` | Tree-parallel AES-256-GCM encryption via worker_threads; deterministic re-encryption for tus resume | `test:encrypt` |
+| `SyncEngine.js` | Rsync-style sync: Merkle tree walk, CID list negotiation, bloom filter negotiation | `test:sync` |
+| `StreamingUploader.js` | Pipelined encrypt-and-upload with pluggable ChunkSink (TusSink, ArchiveSink, MemorySink) | `test:stream` |
+| `ServerDrop.js` | Filesystem-backed Drop for cloud VMs; wraps Storage/Filesystem.js with stats, earnings, state persistence | `test:drop` |
+| `DropAdmin.js` | Admin panel (token auth): dashboard, volumes, config, Safebux earnings | `test:drop` |
+| `VolumeDiscovery.js` | Discovers attached block volumes (EBS, GCP PD, Azure MD) on Linux/BSD via lsblk/df | `test:drop` |
+| `RawCID.js` | Standalone CIDv1 base32lower computation extracted from Drops.js | — |
+| `bin/setup-drop.js` | One-command Jet+Drop setup: volume discovery, storage init, admin token, start | `test:drop` |
+
+The streaming pipeline (5.2) is transport-agnostic. The same `StreamingUploader.create()` call drives uploads to Jets over tus, writes to local .safecloud archives on any mounted volume, and archive-to-archive sync. The pipeline asks the target which CIDs it has and skips them: no re-encryption, no re-transfer.
+
+The server Drop (5.3) lets anyone with a Linux VM and attached storage earn Safebux by running `node bin/setup-drop.js --earn`. The Drop uses `Storage/Filesystem.js` (the same backend `Drops.initStorage()` accepts), tracks chunk-level stats and spot-check pass rates, and persists state across restarts. The admin panel at `/drop-admin/` is token-authenticated and shows storage utilization, earnings, volume info, and tier configuration.
 
 ## Source and builds
 
@@ -26,6 +44,8 @@ Run `npm run test:operators` and, after rebuilding, `npm run test:operators:nati
 | Finality and evidence | `classes/Safecloud/Intercloud`, `bin/watcher-report.js` | `tests/roadmap`, `test:kernels`, `test:watchers` |
 | SafeScript Activities | `classes/Safecloud/Activities`, `examples/activities` | `test:activities`, `test:applications`, `test:compute`, `market` |
 | Applications | `web/room`, `web/registry`, `web/js/activity-client.js` and `examples` | `test:sdk`, `test:daybook`, `test:room`, `test:registry`, `test:checkout` |
+| Uploads and sync | `classes/Safecloud/Tus`, `TusIngest`, `EncryptParallel`, `SyncEngine`, `StreamingUploader` | `test:tus`, `test:encrypt`, `test:sync`, `test:stream` |
+| Server Drop | `classes/Safecloud/ServerDrop`, `DropAdmin`, `VolumeDiscovery`, `bin/setup-drop.js` | `test:drop` |
 | Distribution | `build/desktop`, `scripts/build-native.cjs`, `scripts/package-source.py` and `.github/workflows/release.yml` | `test:release`, `test:image`, [desktop package tests](BUILDING.md#native-desktop-and-server-packages) |
 
 Commands in the last column are npm script names, apart from paths and linked instructions. Check `package.json` for native variants and the exact entry points.
