@@ -24,7 +24,7 @@ function bootJet(safecloudConfig) {
     makeEventEmitter:(o)=>{const ls={};o.on=(e,f)=>{(ls[e]=ls[e]||[]).push(f);};o.emit=(e,...a)=>{(ls[e]||[]).forEach(f=>f(...a));};},
     listen:()=>realServer,
     require:(n)=>{ if(n==='Users')return{Socket:{listen:()=>({io:{of:()=>({on:()=>{}})}})}}; throw new Error('no '+n); },
-    app:{DIR:'/tmp/sc-'+Math.random().toString(36).slice(2)}, Crypto:{OpenClaim:{EVM:{}}}, Data:{}, Assets:{}, Socket:{}, Safecloud:{}
+    app:{DIR:(function(){var d='/tmp/sc-'+Math.random().toString(36).slice(2);require('fs').mkdirSync(d+'/local',{recursive:true,mode:0o700});return d;})()}, Crypto:{OpenClaim:{EVM:{}}}, Data:{}, Assets:{}, Socket:{}, Safecloud:{}
   };
   const M=require('module'); const ol=M._load;
   M._load=function(r){ if(r==='Q')return Q; if(r==='./Client')return{verifyGrant:async()=>true};

@@ -16,6 +16,7 @@
       if (cfg?.enabled !== true) return null;
       if (!identity2 || !["127.0.0.1", "::1", "localhost"].includes(listenHost2)) throw Error("Secure Streams pilot requires identity and a loopback listener");
       const store = Store.open(dir, { allowAnonymousRead: cfg.allowAnonymousRead === true, backend: cfg.backend ?? "sqlite" });
+      const rateLimit = cfg.rateLimit || 96;
       let ns, closed = false, timer, windowStart = 0, count = 0;
       const sockets = /* @__PURE__ */ new Map();
       const scope = (s, p, n, operation) => !!s && identity2.active(s) && identity2.permits(s, { publisherId: p, streamName: n, operation });
@@ -70,7 +71,7 @@
             windowStart = t;
             count = 0;
           }
-          if (++count > 96) return res.sendStatus(429);
+          if (++count > rateLimit) return res.sendStatus(429);
           if (req.method !== "GET" && (req.method !== "POST" && req.method !== "PATCH" || !req.is("application/json"))) return res.sendStatus(415);
           next();
         });

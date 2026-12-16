@@ -27,20 +27,19 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
-      - name: Determine source archive name from package.json
+      - name: Derive version from package.json
         id: pkg
-        run: |
-          ver=$(node -p "require('./package.json').version")
-          echo "version=$ver" >> "$GITHUB_OUTPUT"
-          echo "source=Safecloud-${ver}.zip" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p 'require("./package.json").version')" >> "$GITHUB_OUTPUT"
       - name: Include the pinned Qbix plugins
-        if: hashFiles('upstream/qbix-platform/.git') != ''
-        run: git -C upstream/qbix-platform submodule update --init --depth 1 -- platform/plugins/Users platform/plugins/Streams
+        run: |
+          if [ -d upstream/qbix-platform ]; then
+            git -C upstream/qbix-platform submodule update --init --depth 1 -- platform/plugins/Users platform/plugins/Streams
+          fi
       - name: Create and extract the complete source archive
         run: |
-          python3 scripts/package-source.py "dist/${{ steps.pkg.outputs.source }}"
+          python3 scripts/package-source.py "dist/Safecloud-${{ steps.pkg.outputs.version }}.zip"
           restored=$(mktemp -d)
-          unzip -q "dist/${{ steps.pkg.outputs.source }}" -d "$restored"
+          unzip -q "dist/Safecloud-${{ steps.pkg.outputs.version }}.zip" -d "$restored"
           cd "$restored/Safecloud"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git fsck --full --no-dangling
@@ -57,7 +56,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: safecloud-source
-          path: dist/${{ steps.pkg.outputs.source }}
+          path: dist/Safecloud-${{ steps.pkg.outputs.version }}.zip
           compression-level: 0
           if-no-files-found: error
 
@@ -73,7 +72,7 @@ jobs:
           - {target: linux-arm64, runner: ubuntu-24.04-arm}
           - {target: macos-arm64, runner: macos-15}
           - {target: macos-x64, runner: macos-15-intel}
-          - {target: windows-x64, runner: windows-2025}
+          - {target: windows-x64, runner: windows-2022}
     env:
       SAFECLOUD_BUILD_TARGET: ${{ matrix.target }}
     steps:
@@ -88,14 +87,19 @@ jobs:
         with:
           node-version-file: .node-version
           package-manager-cache: false
+      - name: Configure MSVC for native modules
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
       - name: Verify version and native architecture
         run: node scripts/release-assets.cjs check
+      - name: Check pinned source
+        run: npm run deps:verify
       - name: Install locked dependencies
         run: npm ci
       - name: Install canonical Intercloud dependencies
-        run: npm ci --prefix upstream/intercloud
-      - name: Check pinned source
-        run: npm run deps:verify
+        run: |
+          npm install --prefix upstream/intercloud --ignore-scripts
+          git -C upstream/intercloud checkout -- .
       - name: Install Chromium and Linux browser requirements
         if: runner.os == 'Linux'
         run: |

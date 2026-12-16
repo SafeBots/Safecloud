@@ -42,6 +42,10 @@ const home=`<section class="hero">
 ${link(guides+'deploy.html#downloads','First launch')}</article>
 <article>${icon('stack',28)}<h2>Try a private app</h2><p>Write a note in Pocket or change a counter in Tally. Inspect the app’s history and revoke its access.</p>
 ${link(guides+'examples.html','Run the examples')}</article>
+<article>${icon('edit',28)}<h2>Encrypted collaboration</h2><p>Chat and edit documents with per-message keys from bidirectional hash chains. The Jet signs every message into a verifiable append-only history but never sees the plaintext.</p>
+${link('/Safecloud/docs/collaborate.html','How encryption works')}</article>
+<article>${icon('bolt',28)}<h2>Intercloud consensus</h2><p>Resolve ambiguity at the edges, not through a global ledger. RANDAO-selected anonymous witnesses provide chilling-effect deterrence and epoch-bound attestation roots for post-quantum durability.</p>
+${link('/Safecloud/docs/intercloud.html','How Intercloud works')}</article>
 <article>${icon('cloud',28)}<h2>Share storage</h2><p>Start a local Jet, then a Drop. Safecloud writes and retrieves an encrypted object to check the connection.</p>
 ${link('protocol.html','See how storage works')}</article>
 </section>

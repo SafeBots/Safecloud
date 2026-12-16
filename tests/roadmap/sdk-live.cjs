@@ -23,7 +23,7 @@ async function setup({page='Drop'}={}) {
         const receiptKey=store.publicKey;store.close();
         const identity={enabled:true,origin,allowLoopbackHttp:true,sessionSeconds:600,
             users:[{userId:'alice',credentials:[alice],scopes:[scope]},{userId:'bob',credentials:[bob],scopes:[scope]}]};
-        const start=()=>c.start(jet,{identity,secureStreams:{enabled:true,backend:'safedb'}});
+        const start=()=>c.start(jet,{identity,secureStreams:{enabled:true,backend:'safedb',rateLimit:512}});
         await start();
         const errors=[];
         for(const p of [a,b])p.on('pageerror',e=>errors.push(e.message));

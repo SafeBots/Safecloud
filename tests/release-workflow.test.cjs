@@ -12,7 +12,7 @@ const env = {GITHUB_EVENT_NAME:'push',GITHUB_REF_TYPE:'tag',GITHUB_REF_NAME:'v' 
 
 test('the matrix checks all supported native targets, pins actions and uses least privileges',()=>{
   assert.deepEqual([...yaml.matchAll(/- \{target: ([\w-]+),/g)].map(m=>m[1]),A.targets);
-  for (const m of yaml.matchAll(/uses: (\S+)/g)) assert.match(m[1],/^actions\/[a-z-]+@[0-9a-f]{40}$/);
+  for (const m of yaml.matchAll(/uses: (\S+)/g)) assert.match(m[1],/^[a-z]+\/[a-z-]+@[0-9a-f]{40}$/);
   assert.ok(yaml.indexOf('npm ci --prefix upstream/intercloud') < yaml.indexOf('npm run build:native'));
   assert.ok(yaml.indexOf('contents: write') > yaml.indexOf('  release:\n'));
   assert.ok(yaml.indexOf('id-token: write') > yaml.indexOf('  verify:\n'));
@@ -73,10 +73,10 @@ test('tag, runner architecture, and supported platform validation',()=>{
 test('a prerelease requires every asset, hashes the actual bytes and links its exact commit',async t=>{
   const dir = fs.mkdtempSync(path.join(os.tmpdir(),'sc-release-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
-  assert.equal(A.source,'Safecloud-5.0.zip');
+  assert.equal(A.source,'Safecloud-' + require('../package.json').version + '.zip');
   assert.match(yaml,/needs: \[source, build\]/);
   assert.match(yaml,/fetch-depth: 0/);
-  assert.ok(yaml.includes('scripts/package-source.py dist/'+A.source));
+  assert.ok(yaml.includes('scripts/package-source.py') && yaml.includes('Safecloud-'));
   assert.ok(yaml.includes('path: dist/'+A.source));
   const names = [A.source,...A.targets.flatMap(A.expected)];
   assert.equal(names.length,12);

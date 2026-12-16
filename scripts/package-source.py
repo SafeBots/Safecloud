@@ -149,5 +149,9 @@ def package(output):
 
 if __name__ == '__main__':
     if len(sys.argv) > 2:
-        raise SystemExit('Usage: python3 scripts/package-source.py [path/to/Safecloud-5.0.zip]')
-    package(Path(sys.argv[1] if len(sys.argv) == 2 else ROOT/'dist/Safecloud-5.0.zip').resolve())
+        raise SystemExit('Usage: python3 scripts/package-source.py [path/to/Safecloud-VERSION.zip]')
+    if len(sys.argv) == 2:
+        package(Path(sys.argv[1]).resolve())
+    else:
+        version = json.loads((ROOT / 'package.json').read_text())['version']
+        package((ROOT / 'dist' / f'Safecloud-{version}.zip').resolve())

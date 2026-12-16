@@ -86,6 +86,7 @@ var express     = require('express');
 // Server-side Safe layer helpers (same plugin, sibling files)
 var Safecloud_Client = require('./Client');
 var Safecloud_Drops  = require('./Drops');
+var JetPortal        = require('./JetPortal');
 
 // JetSwarm (Jet-to-Jet peering) is optional/experimental (Safecloud.swarm.enabled,
 // default false) and depends on hyperswarm, which pulls in the native udx-native
@@ -373,6 +374,9 @@ var _cidIndex = _cidIndexPersist.data;
 
 /** @private Grace-period sweep interval handle */
 var _graceSweepInterval = null;
+var _reservationPool = null;
+var _meshProfile = null;
+var PeerObject = require('./PeerObject');
 
 /** @private Cached listen() result for idempotency */
 var _listenResult = null;
@@ -645,6 +649,14 @@ Safecloud_Jets._checkPayerBalance = function (payer, token, amount, chainId, lin
 Safecloud_Jets.callDrop = function (drop, method, payload, timeoutMs) {
     timeoutMs = timeoutMs || CALL_DROP_TIMEOUT_DEFAULT;
 
+    // Reservation-aware put: rewrite the payload to include the Drop's
+    // reservation plan so the Drop marks stored chunks as reserved.
+    if (method === 'Safecloud/drop/put' && _reservationPool && drop && drop.reserveStore) {
+        var plan = _reservationPool.plan(drop, payload._award);
+        if (payload._award && !plan) return Promise.reject(Error('Reservation unavailable'));
+        payload = { chunks: payload.chunks, options: plan ? { reservations: plan } : {} };
+    }
+
     // Safecloud 3.4 — local storage bypass: when the drop record has no socket
     // but is marked as a local drop (storage.backend is "s3" or similar), route
     // the chunk I/O directly through Drops._store instead of socket.io.
@@ -697,6 +709,7 @@ Safecloud_Jets.callDrop = function (drop, method, payload, timeoutMs) {
             drop.socket.emit(method, payload, function (err, result) {
                 clearTimeout(timer);
                 if (err) { return reject(typeof err === 'object' && err.error ? new Error(err.error.message) : err); }
+                JetPortal.note(method, payload, result);
                 resolve(result);
             });
         } catch(e) {
@@ -1512,7 +1525,13 @@ Safecloud_Jets.listen = function (options) {
     });
 
     // ── 1b. /health — operator monitoring endpoint ────────────────────────────
+    var _healthPolicy = options.dashboardAccess || require('./JetDashboard').policy(Q.Config.get(['Safecloud'], {}));
     server.attached.express.get('/Safecloud/health', function (req, res) {
+        res.set('Cache-Control', 'no-store');
+        if (!_healthPolicy.public) {
+            return res.json({ ok: true, signing: !!_getJetWallet(),
+                requirePayment: !!Q.Config.get(['Safecloud', 'requirePayment'], false) });
+        }
         var wallet = _getJetWallet();
         var health = {
             ok:          true,
@@ -1561,7 +1580,8 @@ Safecloud_Jets.listen = function (options) {
     }, options));
 
     // ── 3. /Safecloud/ namespace handlers ──────────────────────────────────────────
-    socket.io.of('/Safecloud/cloud').on('connection', function (client) {
+    var cloudNamespace = socket.io.of('/Safecloud/cloud');
+    cloudNamespace.on('connection', function (client) {
         // client.capability — set by Q.Socket middleware (userId may be null for anon Drops)
         var userId = client.capability && client.capability.userId || null;
 
@@ -1618,6 +1638,7 @@ Safecloud_Jets.listen = function (options) {
         // Author registers a random entropy fragment alongside createShareLink.
         // The Jet holds it and releases via HTTP /safecloud/fragment endpoint.
         on('Safecloud/content/registerFragment', function (payload, ack) {
+            if (Q.Config.get(['Safecloud','ui','mode'],'jet') !== 'local') return ack && ack({error:{code:'Forbidden',message:'Public Jets do not hold key fragments'}});
             if (!payload || !payload.rootCid || !payload.fragment) {
                 return ack && ack({ error: { code: 'BadRequest',
                     message: 'rootCid and fragment required' } });
@@ -1632,6 +1653,7 @@ Safecloud_Jets.listen = function (options) {
         // per-chunk keys on demand — the root key NEVER leaves the Jet.
         // Payload: { rootCid, rootKey (base64), accessModel? }
         on('Safecloud/content/registerRootKey', function (payload, ack) {
+            if (Q.Config.get(['Safecloud','ui','mode'],'jet') !== 'local') return ack && ack({error:{code:'Forbidden',message:'Public Jets never accept user root keys'}});
             if (!payload || !payload.rootCid || !payload.rootKey) {
                 return ack && ack({ error: { code: 'BadRequest',
                     message: 'rootCid and rootKey required' } });
@@ -1889,6 +1911,50 @@ Safecloud_Jets.listen = function (options) {
         https: Q.Config.get(['Q', 'node', 'https'], false) || {}
     });
     var app = pubServer.attached.express;
+
+    // ── Archive browser storage (restored from 5.0) ──────────────────────────
+    var pageCall = function (handler) {
+        return function (payload) {
+            return new Promise(function (resolve, reject) {
+                var timeout = setTimeout(function () { reject(Error('Drop unavailable.')); }, 35000);
+                var client = {capability: {userId: null}};
+                handler(client, null, payload, function (error, result) {
+                    clearTimeout(timeout);
+                    if (error) reject(Error('Drop unavailable.')); else resolve(result);
+                });
+            });
+        };
+    };
+    _reservationPool = options.reservationPool || null;
+    if (_reservationPool) {
+        _reservationPool.attach(function () { return Object.values(Safecloud_Jets.drops); });
+    }
+    var stopArchives = require('./ArchiveDemo').mount(app, {
+        settings: Q.Config.get(['Safecloud', 'archiveDemo'], {}),
+        privateNetwork: Q.Config.get(['Safecloud', 'network', 'mode'], 'public') === 'private',
+        restricted: !!Q.Config.get(['Safecloud', 'requireGrants'], false),
+        originAllowed: options.archiveOriginAllowed,
+        accountPageAllowed: options.accountPageAllowed,
+        pool: _reservationPool,
+        hasDrops: function () {
+            return Object.values(Safecloud_Jets.drops).some(function (d) {
+                return d.socket && d.socket.connected !== false && !d.offlineSince;
+            });
+        },
+        dropBytes: function () {
+            var offered = Object.values(Safecloud_Jets.drops).reduce(function (total, d) {
+                var gb = Number(d.storage && d.storage.GB);
+                return total + (d.socket && d.socket.connected !== false && !d.offlineSince && gb > 0 && Number.isFinite(gb)
+                    ? Math.floor(Math.min(65536, gb) * 1073741824) : 0);
+            }, 0);
+            var priority = (_reservationPool && _reservationPool.info().grants.reduce(function (n, g) { return n + g.online; }, 0)) || 0;
+            return Math.max(0, offered - priority);
+        },
+        put: pageCall(_handleSubtreePut),
+        get: pageCall(_handleSubtreeGet)
+    });
+    (pubServer.http || pubServer.attached.http)?.once?.('close', stopArchives);
+
     _registerHttpRoutes(app);
 
     // ── 5. Grace-period sweep ─────────────────────────────────────────────────
@@ -2004,13 +2070,33 @@ Safecloud_Jets.listen = function (options) {
 
     // ── 4.6: welcome panel / onboarding hub ──────────────────────────────
     if (WelcomePanel) {
-        var editorPort = Q.Config.get(['Editors', 'sandbox', 'port'], null);
-        WelcomePanel.registerRoutes(app, {
-            port:            Q.Config.get(['Q', 'node', 'port'], 8080),
-            editorPort:      editorPort,
-            rightsManager:   _rightsManager
-        });
+        var dashboardAccess = options.dashboardAccess || require('./JetDashboard').policy(Q.Config.get(['Safecloud'], {}));
+        var portalOptions = {
+            jets: Safecloud_Jets,
+            version: require('../../package.json').version,
+            sockets: function () { return cloudNamespace && cloudNamespace.sockets; },
+            accounts: options.accounts,
+            mesh: function () {
+                if (!_meshProfile || !JetSwarm) return null;
+                var s = JetSwarm.stats();
+                return { state: s.state, privateMesh: s.privateMesh, networkId: s.networkId,
+                    publicKey: s.pubkeyHex, peerCount: s.peerCount,
+                    approved: _meshProfile.trustedPeers.length, sharing: s.canServe };
+            },
+            mode: Q.Config.get(['Safecloud','ui','mode'], 'jet'),
+            signing: function () { return !!_getJetWallet(); },
+            requiresPayment: function () { return !!Q.Config.get(['Safecloud','requirePayment'], false); },
+            payments: function () { return !!(Q.Config.get(['Safecloud','requirePayment'], false) &&
+                Q.Config.get(['Safecloud','safebux','address'], null) && Q.Config.get(['Safecloud','openclaiming','address'], null)); },
+            addresses: options.addresses,
+            accountPageAllowed: options.accountPageAllowed
+        };
+        var dashboardMonitor = WelcomePanel.registerRoutes(app, portalOptions, dashboardAccess);
+        if (typeof options.onDashboard === 'function') options.onDashboard(dashboardMonitor);
         Q.log('Q.Safecloud.Jets: welcome hub at / and /Safecloud/', 'Safecloud');
+        try { require('./JetOperator').register(app, Q.Config.get(['Safecloud', 'admin'], {}),
+            dashboardMonitor, options.operatorSites); }
+        catch (e) { Q.log('Operator panel disabled: ' + e.message, 'Safecloud'); }
     }
 
     // ── 9. MySQL protocol server for the DB engine (Safecloud 3.7) ───────────
@@ -2149,6 +2235,8 @@ function _registerDrop(client, userId, payload, ack,
         delegation:       delegation,
         publicKey:        publicKey,
         storage:          storage,
+        reserveStore:     typeof payload.storage?.reserveStore === 'string' && /^[0-9a-f]{64}$/.test(payload.storage.reserveStore)
+                              ? payload.storage.reserveStore : null,
         used:             (function (u) {
                               var n = (typeof u === 'number') ? u : parseFloat(u);
                               return (Number.isFinite(n) && n >= 0) ? n : 0;
@@ -2198,7 +2286,9 @@ function _registerDrop(client, userId, payload, ack,
         Q.Safecloud.Router.onDropRegistered(drop, prollyRoot);
     }
 
-    ack && ack(null, { dropId: dropId, cold: cold, minStake: minStake });
+    var reservationPlan = _reservationPool && drop.reserveStore && _reservationPool.plan(drop);
+    ack && ack(null, { dropId: dropId, cold: cold, minStake: minStake,
+        ...(reservationPlan ? { reservations: reservationPlan } : {}) });
 }
 
 function _handleDropAnnounce(client, payload, ack) {
@@ -2500,6 +2590,28 @@ function _handleSubtreePut(client, userId, payload, ack) {
     var publisherId = payload.publisherId || null;
     var streamName  = payload.streamName  || null;
 
+    // Peer-sharing gate — only a self-addressed, free encrypted piece that
+    // the uploader explicitly marked may be served to another Jet.
+    var shared = payload.shareWithPeers === true;
+    if (shared && (!_meshProfile || !_meshProfile.shareCiphertext || !PeerObject.offer(payload, link))) {
+        return ack && ack({ error: { code: 'PeerSharingUnavailable',
+            message: 'This Jet cannot share this object.' } });
+    }
+
+    // Reservation authorization — validate a signed reservation batch before
+    // proceeding with the write so the pool can direct chunks to their
+    // allocated Drops.
+    var award = null;
+    if (payload.reservation != null) {
+        try {
+            if (!_reservationPool || chunks.length !== payload.chunks.length) throw Error();
+            award = _reservationPool.authorize(payload);
+        } catch (_) {
+            return ack && ack({ error: { code: 'ReservationDenied',
+                message: 'Use an active signed reservation for this batch.' } });
+        }
+    }
+
     // 1. OCP Role A grant verification (link-path model)
     // Uploads are authored writes, not paid consumption — never gated by
     // requirePayment. If grants are supplied (authorized re-upload) verify
@@ -2534,63 +2646,78 @@ function _handleSubtreePut(client, userId, payload, ack) {
                     return ack && ack({ error: { code: 'PaymentRequired', message: 'Insufficient balance' } });
                 }
 
-                // 4. Store CID index keyed by rootCid + link path
-                if (chunks.length > 0) {
-                    var cids = chunks.map(function (c) { return c.cid; });
-                    // rootCid: from payload directly (new uploads pass it explicitly),
-                    // or fall back to extracting from grant context (re-uploads with grants)
-                    var rootCid = payload.rootCid || null;
-                    if (!rootCid && grants[0] && grants[0].statement) {
-                        try { rootCid = JSON.parse(grants[0].statement.context).rootCid; } catch(e) {}
-                    }
-                    if (rootCid) {
-                        if (!_cidIndex[rootCid]) { _cidIndex[rootCid] = {}; }
-                        var linkKey = link.join('/');
-                        // Large uploads arrive as several batched put calls for
-                        // the SAME link (Jets/put.js splits one track's chunks
-                        // across multiple emits to stay under the socket.io
-                        // maxHttpBufferSize) — chunkOffset/totalChunks say where
-                        // this batch's cids belong in the full per-link array,
-                        // so a later batch never clobbers an earlier one, and a
-                        // retried batch (same offset resent) is a no-op rather
-                        // than a duplicate/corruption. A put with no offset info
-                        // (single-batch — the common case for small tracks like
-                        // track/index or track/meta) behaves exactly as before.
-                        var totalForLink = payload.totalChunks || cids.length;
-                        var offsetInLink = payload.chunkOffset || 0;
-                        var existingCids = _cidIndex[rootCid][linkKey];
-                        if (!Array.isArray(existingCids) || existingCids.length < totalForLink) {
-                            var mergedCids = new Array(totalForLink);
-                            if (Array.isArray(existingCids)) {
-                                for (var ei = 0; ei < existingCids.length; ei++) {
-                                    mergedCids[ei] = existingCids[ei];
-                                }
+                // 4. Prepare CID index data — written only after Drops confirm storage.
+                var cids = chunks.length > 0 ? chunks.map(function (c) { return c.cid; }) : [];
+                var rootCid = payload.rootCid || null;
+                if (!rootCid && grants[0] && grants[0].statement) {
+                    try { rootCid = JSON.parse(grants[0].statement.context).rootCid; } catch(e) {}
+                }
+                function _commitCidIndex(storedResults) {
+                    if (!rootCid || !cids.length) return;
+                    // Only index when every chunk in this batch was stored.
+                    if (storedResults && !storedResults.every(function (r) { return r && r.stored; })) return;
+                    if (!_cidIndex[rootCid]) { _cidIndex[rootCid] = {}; }
+                    var linkKey = link.join('/');
+                    // Large uploads arrive as several batched put calls for
+                    // the SAME link (Jets/put.js splits one track's chunks
+                    // across multiple emits to stay under the socket.io
+                    // maxHttpBufferSize) — chunkOffset/totalChunks say where
+                    // this batch's cids belong in the full per-link array,
+                    // so a later batch never clobbers an earlier one, and a
+                    // retried batch (same offset resent) is a no-op rather
+                    // than a duplicate/corruption. A put with no offset info
+                    // (single-batch — the common case for small tracks like
+                    // track/index or track/meta) behaves exactly as before.
+                    var totalForLink = payload.totalChunks || cids.length;
+                    var offsetInLink = payload.chunkOffset || 0;
+                    var existingCids = _cidIndex[rootCid][linkKey];
+                    if (!Array.isArray(existingCids) || existingCids.length < totalForLink) {
+                        var mergedCids = new Array(totalForLink);
+                        if (Array.isArray(existingCids)) {
+                            for (var ei = 0; ei < existingCids.length; ei++) {
+                                mergedCids[ei] = existingCids[ei];
                             }
-                            existingCids = mergedCids;
                         }
-                        for (var ci = 0; ci < cids.length; ci++) {
-                            existingCids[offsetInLink + ci] = cids[ci];
-                        }
-                        _cidIndex[rootCid][linkKey] = existingCids;
-                        // Store treeN if provided so GET can resolve leaf link ranges
-                        if (payload.treeN)     { _cidIndex[rootCid]['_treeN']     = payload.treeN; }
-                        if (payload.treeDepth) { _cidIndex[rootCid]['_treeDepth'] = payload.treeDepth; }
-
-                        // Cache metadata for price enforcement.
-                        // When track/meta is uploaded, store the metaCid and any
-                        // price hint from chunk tags.
-                        if (link.join('/') === 'track/meta' && chunks[0]) {
-                            _cidIndex[rootCid]['_metaCid'] = chunks[0].cid;
-                            var metaTags2 = chunks[0].tags || [];
-                            metaTags2.forEach(function (tag) {
-                                if (typeof tag === 'string' && tag.startsWith('safecloud.price:')) {
-                                    _cidIndex[rootCid]['_perChunkWei'] = tag.slice(16);
-                                }
-                            });
-                        }
-                        // Persist the index (debounced) so a restart keeps it.
-                        _cidIndexPersist.markDirty();
+                        existingCids = mergedCids;
                     }
+                    for (var ci = 0; ci < cids.length; ci++) {
+                        existingCids[offsetInLink + ci] = cids[ci];
+                    }
+                    _cidIndex[rootCid][linkKey] = existingCids;
+                    // Record peer-sharing eligibility in the CID index
+                    if (shared && _meshProfile) _cidIndex[rootCid]._peerNetwork = _meshProfile.networkId;
+                    else delete _cidIndex[rootCid]._peerNetwork;
+                    // Store treeN if provided so GET can resolve leaf link ranges
+                    if (payload.treeN)     { _cidIndex[rootCid]['_treeN']     = payload.treeN; }
+                    if (payload.treeDepth) { _cidIndex[rootCid]['_treeDepth'] = payload.treeDepth; }
+
+                    // Cache metadata for price enforcement.
+                    // When track/meta is uploaded, store the metaCid and any
+                    // price hint from chunk tags.
+                    if (link.join('/') === 'track/meta' && chunks[0]) {
+                        _cidIndex[rootCid]['_metaCid'] = chunks[0].cid;
+                        var metaTags2 = chunks[0].tags || [];
+                        metaTags2.forEach(function (tag) {
+                            if (typeof tag === 'string' && tag.startsWith('safecloud.price:')) {
+                                _cidIndex[rootCid]['_perChunkWei'] = tag.slice(16);
+                            }
+                        });
+                    }
+                    // Persist the index (debounced) so a restart keeps it.
+                    _cidIndexPersist.markDirty();
+                }
+
+                // 4b. Reservation write path — write to the allocated Drops
+                // instead of the random fan-out below.
+                if (award) {
+                    return _reservationPool.write(award, chunks, function (drop, part, lease) {
+                        return Safecloud_Jets.callDrop(drop, 'Safecloud/drop/put',
+                            { chunks: part, _award: lease },
+                            Math.max(PUT_TIMEOUT_BASE_MS, part.length * PUT_TIMEOUT_PER_CHUNK_MS));
+                    }).then(function (result) {
+                        _commitCidIndex(result && result.results);
+                        ack && ack(null, result);
+                    });
                 }
 
                 // 5. Fan-out to Drops
@@ -2630,6 +2757,7 @@ function _handleSubtreePut(client, userId, payload, ack) {
                             });
                             return { cid: c.cid, stored: stored };
                         });
+                        _commitCidIndex(merged);
                         ack && ack(null, { results: merged });
                     });
                 });
@@ -2721,6 +2849,16 @@ function _handleSubtreeGet(client, userId, payload, ack) {
                     linkCids = [];
                 }
             }
+            // A caller may explicitly request a free shared piece by its exact
+            // raw CID on a second Jet. Never infer a private manifest or
+            // reveal ordinary lookups, grant details or payment material.
+            var canRelay = _meshProfile && _meshProfile.shareCiphertext &&
+                payload.allowPeerFetch === true && PeerObject.request(payload, link);
+            if (canRelay && !linkCids.length && !Object.hasOwn(_cidIndex, rootCid)) {
+                return _swarmFallback([rootCid], null, ack, function (chunks) {
+                    ack && ack(null, { chunks: chunks });
+                });
+            }
             // If no CIDs found for this link path, the content hasn't been
             // uploaded to this Jet yet (or Jet restarted and lost _cidIndex)
             if (!linkCids.length && rootCid) {
@@ -2792,7 +2930,10 @@ function _handleSubtreeGet(client, userId, payload, ack) {
                 // Attach revenue metadata for creator royalty routing
                 var _revenue = payload.revenue || null;
                 if (_revenue) { payload._revenue = _revenue; }
-                _handleSubtreeGet_step4(cids, payload, grants[0] || null, ack,
+                var canRelay = _meshProfile && _meshProfile.shareCiphertext &&
+                    payload.allowPeerFetch === true && PeerObject.request(payload, link) &&
+                    PeerObject.published(_cidIndex, rootCid, _meshProfile.networkId);
+                _handleSubtreeGet_step4(cids, payload, canRelay, ack,
                     function _attachProofsAndAck(chunks) {
                         return Safecloud_Jets.buildMerkleProofs(rootCid, cids, link)
                             .then(function (proofs) {
@@ -2823,7 +2964,9 @@ function _handleSubtreeGet(client, userId, payload, ack) {
 
 function _initSwarm(options) {
     // ── 6a. Existing Router ───────────────────────────────────────────────────
-    if (Q.Safecloud.Router && typeof Q.Safecloud.Router.init === 'function') {
+    // Private groups never start the public Router service.
+    if (Q.Safecloud.Router && typeof Q.Safecloud.Router.init === 'function' &&
+        Q.Config.get(['Safecloud', 'network', 'mode'], null) !== 'private') {
         Q.Safecloud.Router.init(options).catch(function (err) {
             Q.log('Q.Safecloud.Router.init error: ' + err, 'Safecloud');
         });
@@ -2833,47 +2976,37 @@ function _initSwarm(options) {
     // Default false: the inter-Jet mesh (JetSwarm + Router hyperswarm) is
     // experimental in 1.0.0-beta.1 — enable via Safecloud.swarm.enabled and
     // set Safecloud.wallet.privateKey for authenticated Router hellos.
-    var swarmEnabled = Q.Config.get(['Safecloud', 'swarm', 'enabled'], false);
-    if (!swarmEnabled) { return; }
-
     if (!JetSwarm) {
         Q.log('Q.Safecloud.Jets: Safecloud.swarm.enabled is true but JetSwarm '
             + 'failed to load (see earlier warning) — swarm stays disabled', 'Safecloud');
         return;
     }
 
-    var seedHex   = Q.Config.get(['Safecloud', 'swarm', 'seed'], null);
-    var seed      = seedHex ? Buffer.from(seedHex, 'hex') : null;
-    if (!seed) {
-        Q.log('Q.Safecloud.Jets: WARNING — no Safecloud.swarm.seed configured. '
-            + 'Jet DHT identity will change on restart. Set Safecloud.swarm.seed '
-            + 'to a persistent 32-byte hex string in local/app.json.', 'Safecloud');
-    }
+    var SwarmProfile = require('./SwarmProfile');
+    _meshProfile = typeof options.swarmProfile === 'function' ? options.swarmProfile() :
+        SwarmProfile.resolve(Q.Config.get(['Safecloud'], {}),
+            require('path').join(Q.app && Q.app.DIR || process.cwd(), 'local/app.json'));
+    if (!_meshProfile) return;
 
-    var bootstrap = Q.Config.get(['Safecloud', 'swarm', 'bootstrap'], null);
-    var networkId = Q.Config.get(['Safecloud', 'swarm', 'networkId'], 'safecloud:jet:v1');
-    var secureIds = Q.Config.get(['Safecloud', 'swarm', 'secureIds'], false);
-
-    JetSwarm.init({
-        seed:        seed,
-        networkId:   networkId,
-        secureIds:   secureIds,
-        bootstrap:   bootstrap || undefined,
-        onChunkRequest: function (cids, grant) {
-            return Safecloud_Jets.selectDrops(cids, { forGet: true }).then(function (drops) {
-                if (!drops.length) { return cids.map(function () { return null; }); }
-                return Promise.all(cids.map(function (cid) {
-                    var drop = drops[0];
-                    return Safecloud_Jets.callDrop(drop, 'Safecloud/drop/get', { cids: [cid] })
-                        .then(function (res) {
-                            return (res && res.chunks && res.chunks[0]) || null;
-                        })
-                        .catch(function () { return null; });
-                }));
+    var config = _meshProfile;
+    var serve = function (cids) {
+        return Promise.all(cids.map(function (cid) {
+            if (_meshProfile !== config || !config.shareCiphertext ||
+                !PeerObject.published(_cidIndex, cid, config.networkId)) return Promise.resolve(null);
+            return Safecloud_Jets.selectDrops([cid], { forGet: true }).then(function (drops) {
+                if (!drops.length) return null;
+                return Safecloud_Jets.callDrop(drops[0], 'Safecloud/drop/get', { cids: [cid] }, 3000)
+                    .then(function (res) {
+                        var chunk = PeerObject.verified(cid, res && res.chunks && res.chunks[0]);
+                        return chunk || null;
+                    })
+                    .catch(function () { return null; });
             });
-        }
-    }).then(function () {
-        _refreshSwarmRanges();
+        }));
+    };
+
+    JetSwarm.init(Object.assign({}, config, { onChunkRequest: serve })).then(function () {
+        if (_meshProfile === config) _refreshSwarmRanges();
         Q.log('Q.Safecloud.Jets: JetSwarm ready — ' + JSON.stringify(JetSwarm.stats()), 'Safecloud');
     }).catch(function (err) {
         Q.log('Q.Safecloud.Jets: JetSwarm init error: ' + err, 'Safecloud');
@@ -2895,8 +3028,8 @@ function _refreshSwarmRanges() {
     );
 }
 
-function _handleSubtreeGet_step4(cids, payload, grant, ack, _attachProofsAndAck) {
-    var swarmEnabled = JetSwarm && Q.Config.get(['Safecloud', 'swarm', 'enabled'], true);
+function _handleSubtreeGet_step4(cids, payload, canRelay, ack, _attachProofsAndAck) {
+    var swarmEnabled = JetSwarm && canRelay === true;
 
     Q.log('Q.Safecloud.Jets._handleSubtreeGet_step4: requesting ' + cids.length
         + ' cid(s), first=' + cids[0], 'Safecloud');
@@ -2915,7 +3048,7 @@ function _handleSubtreeGet_step4(cids, payload, grant, ack, _attachProofsAndAck)
                     return ack && ack({ error: { code: 'ServiceUnavailable',
                         message: 'No Drops returned the requested chunks' } });
                 }
-                return _swarmFallback(cids, grant, ack, _attachProofsAndAck);
+                return _swarmFallback(cids, null, ack, _attachProofsAndAck);
             });
         }
 
@@ -2928,7 +3061,7 @@ function _handleSubtreeGet_step4(cids, payload, grant, ack, _attachProofsAndAck)
             return ack && ack({ error: { code: 'ServiceUnavailable',
                 message: 'No Drops available and no peer Jets connected' } });
         }
-        return _swarmFallback(cids, grant, ack, _attachProofsAndAck);
+        return _swarmFallback(cids, null, ack, _attachProofsAndAck);
 
     }).catch(function (err) {
         Q.log('Q.Safecloud.Jets._handleSubtreeGet fetch error: ' + err, 'Safecloud');
@@ -2951,12 +3084,12 @@ function _getManifestPrice(rootCid) {
 }
 
 function _swarmFallback(cids, grant, ack, _attachProofsAndAck) {
-    if (!JetSwarm) {
+    if (!JetSwarm || !_meshProfile || !_meshProfile.shareCiphertext) {
         return ack && ack({ error: { code: 'ServiceUnavailable',
             message: 'No local Drops could serve the requested chunks' } });
     }
     Q.log('Q.Safecloud.Jets: local miss on ' + cids.length + ' CIDs — trying JetSwarm', 'Safecloud');
-    JetSwarm.fetchChunks(cids, grant).then(function (result) {
+    JetSwarm.fetchChunks(cids).then(function (result) {
         var chunks = result.chunks;
         if (!chunks || chunks.every(function (ch) { return !ch; })) {
             return ack && ack({ error: { code: 'ServiceUnavailable',
@@ -3134,6 +3267,9 @@ function _registerHttpRoutes(app) {
     // Rate-limited fragment endpoint: 3 attempts per IP per rootCid per hour.
     var _fragmentRateLimit = new _bounded.BoundedMap({ max: 100000, ttlMs: 3600000 });
     app.get('/safecloud/fragment', function (req, res) {
+        if (Q.Config.get(['Safecloud','ui','mode'],'jet') !== 'local') {
+            return res.status(404).end();
+        }
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Access-Control-Allow-Methods', 'GET');
         var rootCid = req.query.rootCid;
@@ -3515,12 +3651,18 @@ function _registerHttpRoutes(app) {
     // clients that have no socket connection to the Jet.
     // Body: { rootCid, fragment } — fragment is the base64/hex server half.
     app.options('/safecloud/fragment', function (req, res) {
+        if (Q.Config.get(['Safecloud','ui','mode'],'jet') !== 'local') {
+            return res.status(404).end();
+        }
         res.setHeader('Access-Control-Allow-Origin', '*');
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
         res.status(204).end();
     });
     app.post('/safecloud/fragment', function (req, res) {
+        if (Q.Config.get(['Safecloud','ui','mode'],'jet') !== 'local') {
+            return res.status(404).end();
+        }
         res.setHeader('Access-Control-Allow-Origin', '*');
         var body = req.body;
         if (!body || !body.rootCid || !body.fragment) {

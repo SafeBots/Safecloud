@@ -4,8 +4,8 @@
     "intercloud": {
       "repository": "https://github.com/Intercoin/Intercloud.git",
       "path": "upstream/intercloud",
-      "revision": "8445dc90e20cbf07bda2fb252c11e021a53f1262",
-      "tree": "a1b4b6845c4dbc2232c492b2593ad68e9a8bb673"
+      "revision": "f1705a4ef2cc5b52109ee27d0bca0c0dbf718d8b",
+      "tree": "90c5302c16d84c2152000c348b80f7ac334db5d8"
     },
     "safescript": {
       "repository": "https://github.com/SafeScript/safescript.git",

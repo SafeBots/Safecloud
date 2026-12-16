@@ -36,6 +36,9 @@ async function main() {
         execFileSync('openssl', ['req','-x509','-newkey','rsa:2048','-nodes','-days','1',
             '-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1',
             '-keyout',key,'-out',cert], {stdio:'ignore'});
+        // Wallet auto-generation writes to local/app.json — create the directory
+        // so it can persist the generated key (otherwise signing stays false).
+        fs.mkdirSync(path.join(c.dir, 'local'), {recursive: true, mode: 0o700});
         const n = c.processFor('jet', args, c.dir);
         const port = await until(() => n.log.match(/Jet listening on 127\.0\.0\.1:(\d+)/)?.[1]);
         const result = await new Promise((resolve, reject) => {

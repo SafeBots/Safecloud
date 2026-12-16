@@ -34,4 +34,4 @@ Quit first and back up the whole account folder to preserve app keys and data.
 Safecloud is distributed under GNU AGPL version 3 without warranty. Run the
 Client or Jet program with --licenses to read the embedded license notices.
 Get the corresponding source, pinned dependencies, build instructions and
-verification report from Safecloud-5.0.zip alongside this release.
+verification report from the Safecloud source archive alongside this release.

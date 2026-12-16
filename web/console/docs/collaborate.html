@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Collaborate — Safecloud Docs</title>
-<meta name="description" content="Share encrypted folders with other people. Invite contacts, control access, and edit documents together in real time.">
+<title>Collaborate and Chat — Safecloud Docs</title>
+<meta name="description" content="Encrypted collaboration and chat with per-message keys, bidirectional hash chains, HKDF key delegation, and signed append-only history.">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
 <link rel="stylesheet" href="/Safecloud/docs/style.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -22,7 +22,7 @@
     <a href="/Safecloud/docs/getting-started.html">Get Started</a>
     <a href="/Safecloud/docs/backup.html">Backup</a>
     <a href="/Safecloud/docs/sync.html">Sync</a>
-    <a href="/Safecloud/docs/collaborate.html" class="active">Collaborate</a>
+    <a href="/Safecloud/docs/collaborate.html" class="active">Collaborate and Chat</a>
     <a href="/Safecloud/docs/devices.html">Devices</a>
     <a href="/Safecloud/docs/security.html">Security</a>
     <a href="/Safecloud/docs/drops.html">Drops</a>
@@ -47,7 +47,7 @@
     <div class="s-label">Features</div>
     <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
     <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
-    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate" class="active">Collaborate</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate" class="active">Collaborate and Chat</a>
     <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
     <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
     <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
@@ -85,8 +85,8 @@
 </aside>
 
 <main class="content">
-  <h1>Collaborate</h1>
-  <p class="subtitle">Share encrypted folders with other people. Everyone sees changes in real time, with per-person access control and full version history.</p>
+  <h1>Collaborate and Chat</h1>
+  <p class="subtitle">Encrypted collaboration, chat, and real-time editing with per-message keys, signed history, and hierarchical key delegation.</p>
 
   <h2>How collaborate mode works</h2>
   <p>When a folder is set to <span class="badge badge-collab">Collaborate</span>, it becomes a shared encrypted folder. You invite contacts, they accept, and from that point their devices sync the folder just like yours. Every participant sees changes from every other participant, with each edit tracked in the version history.</p>
@@ -167,6 +167,38 @@
   </div>
 
   <p>This design means the Drops never see the folder key in the clear. A compromised Drop sees encrypted chunks and encrypted folder keys — useless without someone's private key.</p>
+
+  <h2>Encryption for chat and history</h2>
+  <p>Chat messages and edit histories are encrypted with per-message keys derived from two independent hash chains running in opposite directions. Each conversation starts with a forward chain (F[0] → F[n], where each step is SHA-256 of the previous) and a backward chain (B[n] → B[0], running the other way). The key for message <em>k</em> is:</p>
+
+  <pre>K[k] = HKDF-SHA256(salt = conversationId, IKM = F[k] ‖ B[k], info = "msg-key-v1" | k | senderId)</pre>
+
+  <p>An attacker who obtains one chain learns nothing: both F[k] and B[k] are needed to derive K[k]. This gives forward secrecy (exposing F[n] does not reveal earlier keys) and backward secrecy (exposing B[k] does not reveal later keys) simultaneously.</p>
+
+  <p>When a new participant joins mid-conversation, they receive sub-chain seeds starting from their join index. They can derive keys forward from that point but cannot reconstruct keys for earlier messages.</p>
+
+  <h2>Key delegation tree</h2>
+  <p>All conversation and file keys are derived from a single root secret through a hierarchical HKDF tree. <code>Q.Crypto.delegate()</code> derives labeled sub-keys at each level:</p>
+
+  <pre>rootSecret → "safecloud.chat" → "safecloud.chat.time"
+  → year → quarter → month → week → day</pre>
+
+  <p>Thread keys branch separately (<code>safecloud.chat.thread.&lt;id&gt;</code>), and epoch keys mark rotation boundaries (<code>safecloud.chat.epoch.&lt;i&gt;</code>). A user at the "content" access level can see that a file exists but receives no delegation call, so they cannot derive the decryption key. A user at "edit" receives a delegation of the folder key and can derive every file key beneath it.</p>
+
+  <p>Revoking access at any level revokes all descendant keys. Rotating an epoch key means no previous key material works for new messages.</p>
+
+  <h2>Signed append-only history</h2>
+  <p>Every message in a Stream carries a hash chain link: <code>prev_hash</code> is the SHA-256 of the previous message's signing payload, and <code>sig</code> is an Ed25519 signature by the Jet. The Jet's public key is pinned in the client's launch link. Any insertion, deletion, or reordering of messages breaks the chain, and every client can detect it independently.</p>
+
+  <p>Cryptographic receipts bind the intent (what the user asked to do), the grant (the owner's delegation), the message hash, and the authorization levels into a single signed envelope. An independent verifier can check every authorization decision without trusting the Jet's current state.</p>
+
+  <h2>Per-update encryption for editors</h2>
+  <p>When multiple people edit a document, spreadsheet, or presentation through the Safecloud Editors, each Yjs update is encrypted with a unique key derived via HKDF from the document key and a monotonic counter. The counter travels in the message instructions so other participants can derive the same key. The Jet sees only ciphertext and a counter — never the document content.</p>
+
+  <p>The Editors integration uses a non-exportable AES-256-GCM document key with authenticated additional data binding each encrypted update to its author, document, and Jet audience. Applications can supply custom encryption hooks for their own key management.</p>
+
+  <h2>Per-chunk keys for streaming</h2>
+  <p>For pay-per-minute video and audio, the Jet holds the stream's root encryption key server-side and releases per-chunk derived keys to paying clients: <code>chunkKey[i] = HKDF-SHA256(rootKey, "safecloud.chunk.v1.&lt;i&gt;")</code>. The derivation is one-way: holding any single chunk key reveals neither the root key nor any other chunk key. The Jet issues keys only for the chunks the client is currently permitted to decode.</p>
 
   <div class="page-nav">
     <a href="/Safecloud/docs/sync.html">

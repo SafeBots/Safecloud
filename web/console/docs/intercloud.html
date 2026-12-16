@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intercloud — Safecloud Docs</title>
+<meta name="description" content="Intercloud consensus without a blockchain: edge-based resolution, chilling-effect deterrence, epoch-bound attestation witnessing with post-quantum durability.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<meta property="og:title" content="Intercloud — Safecloud Docs">
+<meta property="og:description" content="Edge-based consensus for InterActivities. No global ledger, no blockchain, no post-quantum signatures needed.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://safecloud.dev/Safecloud/docs/intercloud.html">
+<meta property="og:image" content="https://safebots.ai/img/safecloud-og.png">
+<meta property="og:image:secure_url" content="https://safebots.ai/img/safecloud-og.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Intercloud — Safecloud Docs">
+<meta name="twitter:description" content="Edge-based consensus for InterActivities. No global ledger, no blockchain, no post-quantum signatures needed.">
+<meta name="twitter:image" content="https://safebots.ai/img/safecloud-og.png">
+<meta name="twitter:url" content="https://safecloud.dev/Safecloud/docs/intercloud.html">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>⛅</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate and Chat</a>
+    <a href="/Safecloud/docs/intercloud.html" class="active">Intercloud</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<main>
+
+<h1>Intercloud</h1>
+<p class="subtitle">Edge-based consensus for InterActivities, without a global ledger.</p>
+
+<section class="card" id="insight">
+<h2>The central insight</h2>
+<p>Blockchains resolve ambiguity by forcing every node to agree on one global sequence. This is the most expensive possible answer, because it demands global coordination for every local interaction.</p>
+<p>Intercloud resolves ambiguity at the edges. The parties involved in a specific InterActivity reach agreement between themselves. Randomly selected anonymous watchers provide the deterrent that keeps them honest. If there is no ambiguity, there is nothing to resolve. If there is, the edges involved settle it, not the whole network.</p>
+<p>The security model (hash-linked knowledge chains, signed entries, Proof-of-Conflict from equivocation) is prior work from the <a href="https://intercoin.org/technology.pdf">2018 Intercoin whitepaper</a>. The Intercloud contribution is the consensus mechanism for InterActivities: how to resolve the last mile without falling back to a global total order.</p>
+</section>
+
+<section class="card" id="knowledge-chains">
+<h2>Knowledge chains</h2>
+<p>Each participant maintains an append-only hash chain. Every entry is signed by the author and links to the hash of the previous entry. This gives tamper evidence (any modification breaks the chain), non-repudiation (each entry carries a signature), and a total order within one author's history.</p>
+<p>If a participant signs two different entries at the same position, the two conflicting signatures constitute a Proof-of-Conflict (PoC). A single honest observer who holds both signatures can expose the equivocation.</p>
+<pre><code>entry[k] = {
+  body:      content,
+  previous:  SHA-256(entry[k-1]),
+  signature: sign(privateKey, body || previous)
+}</code></pre>
+</section>
+
+<section class="card" id="chilling-effect">
+<h2>The chilling effect</h2>
+<p>Each epoch, a RANDAO seed deterministically selects a candidate set of watchers. The selection is anonymous: you can verify membership after the epoch, but you cannot predict or target the watchers during it.</p>
+<p>This anonymity is the chilling effect. A participant considering equivocation does not know who is watching. Corrupting all watchers requires identifying them first, and the RANDAO makes that infeasible. Any single honest watcher in the candidate set can produce a PoC that slashes the equivocator.</p>
+<p>The 1-of-n threshold means the system degrades gracefully with dropout. If 8 of 20 selected witnesses go offline, the remaining 12 still observe and can report conflicts.</p>
+</section>
+
+<section class="card" id="epoch-witnessing">
+<h2>Epoch-bound attestation witnessing</h2>
+<p>The same RANDAO-selected witnesses that provide the chilling effect also build a Merkle tree of attestation hashes during each epoch. When the epoch closes, the attestation root is committed alongside the RANDAO output.</p>
+
+<h3>How it works</h3>
+<ol>
+<li>RANDAO produces the epoch seed and selects the candidate witness set (anonymous).</li>
+<li>During the epoch, witnesses accept attestation submissions and hash them into an incremental Merkle tree (SHA-256).</li>
+<li>On submission, the witness returns the leaf index to the attester. The attester stores their Merkle inclusion proof (under 1 KB for a 64K-leaf tree).</li>
+<li>The epoch closes. The attestation root is committed alongside the RANDAO seed in the finality certificate.</li>
+<li>Witnesses can be revealed for verification and rewards.</li>
+</ol>
+
+<h3>Data responsibility</h3>
+<p>The committed root is public and durable. Each attester is responsible for keeping their own inclusion proof (self-custody). If lost, a neighbor in the Merkle tree shares most of the same path; the overlap is O(log n) − 1 nodes. Witnesses retain full trees for a configurable retention window and then prune to just the root.</p>
+
+<h3>Post-quantum defense</h3>
+<p>Proof-of-Conflict requires both conflicting attestations to carry a Merkle inclusion proof against the same epoch's attestation root. A signature forged after the epoch cannot produce a valid inclusion proof, because the forged attestation was never submitted to any witness during that epoch.</p>
+<p>This means classical-security signatures (ES256, 64 bytes) suffice for attestations. No 8 KB SPHINCS+ signatures are needed. The epoch root (SHA-256, 128-bit quantum security via Grover's) is the durable part. The signature is a session credential that only needs to hold for the epoch's duration.</p>
+<pre><code>// PoC validation
+if (!merkleVerify(epochRoot, hashA, proofA)) reject();
+if (!merkleVerify(epochRoot, hashB, proofB)) reject();
+if (proofA.epochNumber !== proofB.epochNumber) reject();
+if (!conflicting(attestationA, attestationB)) reject();
+// Valid PoC — slash the equivocator</code></pre>
+</section>
+
+<section class="card" id="cross-chain-time">
+<h2>Cross-chain time</h2>
+<p>Knowledge chains order entries within a single actor's history but cannot relate events across different actors. Epochs provide a shared time reference: "this attestation was witnessed during epoch E." Two independent knowledge chains indexed against the same epoch timeline gain relative ordering without global coordination.</p>
+<p>This is the bridge between "my private append-only log" and "a verifiable shared history."</p>
+</section>
+
+<section class="card" id="lineage">
+<h2>Design lineage</h2>
+<table>
+<thead><tr><th>Year</th><th>System</th><th>Mechanism</th><th>What it adds</th></tr></thead>
+<tbody>
+<tr><td>2018</td><td>Intercoin PTN</td><td>Notaries + Merkle Stream + PoC</td><td>No global consensus needed. Signatures must hold forever.</td></tr>
+<tr><td>2026</td><td>Intercloud</td><td>Watchers + epoch attestation roots + PoC with inclusion proofs</td><td>Edge-based resolution. Signatures hold for one epoch. Post-quantum for free.</td></tr>
+</tbody>
+</table>
+<p>The Intercoin Permissionless Timestamping Network (2018) used a continuous Merkle Stream: each participant hashed and signed neighbors' latest hashes. The Intercloud version discretizes this into epochs with RANDAO-committed attestation roots, which is what enables the post-quantum defense and cross-chain time.</p>
+</section>
+
+<section class="card" id="api">
+<h2>Implementation</h2>
+<p>The epoch witnessing system is implemented in three modules:</p>
+<pre><code>EpochTree      — Incremental Merkle tree per epoch. insert(), close(), proof(), verify().
+EpochWitness   — Manages epoch lifecycle. openEpoch(), submit(), closeEpoch(), proof().
+PoCValidator   — Validates PoC with epoch-bound inclusion proofs.</code></pre>
+<p>Configuration lives in <code>Safecloud.intercloud</code> in <code>local/app.json</code>. See the <a href="/Safecloud/docs/getting-started.html">Getting Started</a> guide for initial setup.</p>
+</section>
+
+</main>
+
+<script>
+document.querySelectorAll('.sidebar a').forEach(a=>{if(a.href===location.href)a.classList.add('active')});
+</script>
+</body>
+</html>

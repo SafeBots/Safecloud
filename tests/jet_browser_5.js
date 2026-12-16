@@ -13,7 +13,7 @@ const base=(process.argv[2]||'').replace('://127.0.0.1:', '://localhost:');if(!b
  if(process.env.SAFECLOUD_BROWSER_DEBUG==='1'){page.on('console',m=>console.log('BROWSER',m.type(),m.text()));page.on('requestfailed',r=>console.log('REQUEST FAILED',r.url(),r.failure()));}
  for(const width of [320,390,768,1440]){
   await page.setViewportSize({width,height:900});await page.goto(base+'/Safecloud/');
-  await page.waitForFunction(()=>document.querySelector('#health').textContent.includes('v5.0.0'));
+  await page.waitForFunction(()=>/v\d+\.\d+\.\d+/.test(document.querySelector('#health').textContent));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.match(await page.locator('#payments').innerText(),/Volunteer pilot/);
   assert.equal(await page.locator('a[href="/developers/payments.html"]').count(),1);

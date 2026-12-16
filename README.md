@@ -1,26 +1,10 @@
-# Safecloud 5.3
+# Safecloud 5.4
 
-**A storage network no one owns.** Anyone can contribute storage by running a Drop on a cloud VM or in a browser tab. The server stores and serves encrypted pieces of files. You can also run a Jet, the server that helps people find those pieces. Jet operators can join the public network or keep a group private.
+**A storage network no one owns.** Anyone can contribute storage by opening a Drop in a browser tab. The browser stores and serves encrypted pieces of files without mining. You can also run a Jet, the server that helps people find those pieces. Jet operators can join the public network or keep a group private.
 
 The desktop Client opens in your default browser. You can back up files and run private apps on your own computer before connecting to a Jet. Developers can also ask a group of independent nodes to witness selected changes.
 
-[Back up in your browser](docs/browser-archives.md) · [Install the desktop Client](docs/desktop.md) · [Run a Jet](docs/install.md) · [Run a Drop on a server](docs/quickstart-server-drop.md) · [Public and private groups](docs/jet-swarms.md) · [Build from source](BUILDING.md) · [Try the examples](docs/examples.md) · [Test evidence](VERIFICATION.md)
-
-## Run a Drop on a server and earn Safebux
-
-Any Linux or BSD server with attached storage (EC2 + EBS, GCP + Persistent Disk, Azure + Managed Disk, bare metal with extra drives) can run a Drop in one command:
-
-```sh
-node bin/setup-drop.js --earn --port 8080
-```
-
-The setup script discovers attached volumes, picks the largest non-root one, initialises the filesystem storage backend, and starts a Jet with the Drop mounted. The admin panel at `/drop-admin/` shows storage stats, Safebux earnings, volumes, and configuration. Authentication is token-based.
-
-For a free self-hosted Jet+Drop (no Safebux, just your own encrypted storage):
-
-```sh
-node bin/setup-drop.js --free --port 8080
-```
+[Back up in your browser](docs/browser-archives.md) · [Install the desktop Client](docs/desktop.md) · [Run a Jet](docs/install.md) · [Public and private groups](docs/jet-swarms.md) · [Build from source](BUILDING.md) · [Try the examples](docs/examples.md) · [Test evidence](VERIFICATION.md)
 
 **Updating an existing 4.8 checkout?** Follow the [GitHub merge instructions](MERGE_README.md) before installing dependencies.
 
@@ -52,7 +36,7 @@ From a Git clone, run `git submodule update --init --depth 1` to fetch the four 
 
 ```sh
 npm ci
-npm ci --prefix upstream/intercloud
+npm install --prefix upstream/intercloud
 npm run deps:verify
 npm run build:runtime
 npm run build:intercloud

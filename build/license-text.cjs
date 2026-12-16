@@ -80,7 +80,7 @@ function write(kind, assets, ...metafiles) {
         notice(pkg.name + ' ' + pkg.version + ' · ' + (pkg.license || link), body);
     }
     const out = 'dist/notices/' + kind + '.txt';
-    const heading = 'Safecloud 5 license notices\nCorresponding source and build instructions are in Safecloud-5.0.zip with this release.\n';
+    const heading = 'Safecloud 5 license notices\nCorresponding source and build instructions are in Safecloud-' + require('../package.json').version + '.zip with this release.\n';
     const body = [...groups].map(([body, names]) => [...names].sort().join('\n') + '\n\n' + body).join('\n\n' + '-'.repeat(72) + '\n\n');
     fs.mkdirSync(path.join(root, 'dist/notices'), {recursive:true});
     fs.writeFileSync(path.join(root, out), heading + '\n' + body + '\n');
