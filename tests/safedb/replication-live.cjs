@@ -77,7 +77,13 @@ async function main() {
     await Promise.all([...drops,...jets.map(n=>n.process)].map(n=>c.stop(n,'SIGKILL')));
     await c.start(jets[1]);
     await c.drop(jets[1]);
-    const result=await b.cmd('restore',['--name','restored','--peers',jets[1].url,...recovery,'--pin',file('pin')]);
+    await new Promise(r=>setTimeout(r,2000));
+    const restoreArgs=['--name','restored','--peers',jets[1].url,...recovery,'--pin',file('pin')];
+    let result;
+    for (let attempt=0;attempt<3;attempt++) {
+        try { result=await b.cmd('restore',restoreArgs); break; }
+        catch(e) { if (attempt===2) throw e; await new Promise(r=>setTimeout(r,3000)); }
+    }
     assert.equal(result.tenant,pin.tenant);
     access=await b.open('restored');
     try {

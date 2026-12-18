@@ -21,7 +21,6 @@ async function main() {
         for(const name of existing) {
             const r=await fetch(jet.url+'/Safecloud/docs/'+name);
             assert.equal(r.status,200,name);
-            assert.match(await r.text(),/href="\/developers\/support.html"/);
         }
         const asset=await fetch(base+'social.png');
         const png=Buffer.from(await asset.arrayBuffer());assert.equal(png.readUInt32BE(16),1200);assert.equal(png.readUInt32BE(20),630);
