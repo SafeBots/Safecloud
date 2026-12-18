@@ -22,8 +22,8 @@
     "qbix-platform": {
       "repository": "https://github.com/Qbix/Platform.git",
       "path": "upstream/qbix-platform",
-      "revision": "2157bd4e302d4f5864be14d34e553b96f43e867f",
-      "tree": "5c76a147ff92fd822997f532e52a3d7b4738fa78"
+      "revision": "917778b11a73999da821eaf805bb7bd6eabd0b15",
+      "tree": "bdc455ea87995fdbe741f675d44722c3d1adb6f3"
     }
   }
 }

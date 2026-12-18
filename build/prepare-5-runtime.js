@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const upstreams=require('./upstreams');
 const root=path.resolve(__dirname,'..');
-const SCRIPT='d135ed18360f6ad2b6661e6d3565e3e2eacef4f6', Q='2157bd4e302d4f5864be14d34e553b96f43e867f';
+const SCRIPT='d135ed18360f6ad2b6661e6d3565e3e2eacef4f6', Q='917778b11a73999da821eaf805bb7bd6eabd0b15';
 function checkout(repo,rev,fn){const name=repo==='SafeScript/safescript'?'safescript':'qbix-platform';if(upstreams.lock.dependencies[name].revision!==rev)throw Error('Runtime pin mismatch');fn(upstreams.verify(name))}
 checkout('SafeScript/safescript',SCRIPT,d=>{
  const b=fs.readFileSync(path.join(d,'safescript.min.js'));

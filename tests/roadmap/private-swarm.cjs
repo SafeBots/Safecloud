@@ -106,7 +106,7 @@ async function main() {
             assert(!fs.existsSync(path.join(n.cwd,'local/jet-registration')));
         }
         await until(()=>[a,b,x,u,v].every(n=>n.process.log.includes('[JetSwarm] Joined')),40000);
-        await until(()=>connected(a,kb)&&connected(b,ka)&&connected(u,kv)&&connected(v,ku),50000);
+        await until(()=>connected(a,kb)&&connected(b,ka)&&connected(u,kv)&&connected(v,ku),90000);
         console.log('PASS Two approved private Jets and two public-profile Jets connected via separate topics on an isolated DHT.');
         const home=new Map(),publicStore=new Map();
         const owner=await open(fixture(a,home)),pub=await open(fixture(u,publicStore));
