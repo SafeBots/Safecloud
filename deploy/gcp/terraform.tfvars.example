@@ -1,0 +1,16 @@
+project       = "my-gcp-project"
+region        = "us-east1"
+zone          = "us-east1-b"
+machine_type  = "e2-small"
+storage_gb    = 100
+ssh_public_key = "ssh-ed25519 AAAA... user@host"
+
+# Option A: your own domain (create a Cloud DNS managed zone first)
+# domain      = "jet.example.com"
+# dns_zone    = "example-com"
+
+# Option B: managed safecloud.network name (auto-registered via OCP)
+# registrar_url = "https://registrar.safecloud.network"
+# registrar_key = "REPLACE_WITH_64_HEX_REGISTRAR_PUBLIC_KEY"
+
+# Option C: leave both empty — access by IP, no TLS until you set up DNS

@@ -1,0 +1,24 @@
+compartment_id      = "ocid1.compartment.oc1..aaaa..."
+availability_domain = "Uocm:US-ASHBURN-AD-1"
+ssh_public_key      = "ssh-ed25519 AAAA... user@host"
+
+# Default: VM.Standard.E4.Flex (x86, 1 OCPU, 8 GB RAM)
+# shape    = "VM.Standard.E4.Flex"
+# ocpus    = 1
+# memory_gb = 8
+
+# Always Free tier: VM.Standard.A1.Flex (ARM Ampere A1)
+# Up to 4 OCPUs, 24 GB RAM, 200 GB block storage — all free, permanently.
+# Uses the linux-arm64 binary.
+# shape     = "VM.Standard.A1.Flex"
+# ocpus     = 2
+# memory_gb = 12
+
+storage_gb = 100
+
+# Option A: your own domain
+# domain = "jet.example.com"
+
+# Option B: managed safecloud.network name
+# registrar_url = "https://registrar.safecloud.network"
+# registrar_key = "REPLACE_WITH_64_HEX_REGISTRAR_PUBLIC_KEY"

@@ -4,7 +4,7 @@
 
 The desktop Client opens in your default browser. You can back up files and run private apps on your own computer before connecting to a Jet. Developers can also ask a group of independent nodes to witness selected changes. A [Safebox](docs/Safebox.md) extends a Jet with attested compute — async workflows, trusted AI, and server-side SafeScript execution in an environment the operator cannot inspect.
 
-[Back up in your browser](docs/browser-archives.md) · [Install the desktop Client](docs/desktop.md) · [Run a Jet](docs/install.md) · [Safebox architecture](docs/Safebox.md) · [Public and private groups](docs/jet-swarms.md) · [Build from source](BUILDING.md) · [Try the examples](docs/examples.md) · [Test evidence](VERIFICATION.md)
+[Back up in your browser](docs/browser-archives.md) · [Install the desktop Client](docs/desktop.md) · [Run a Jet](docs/install.md) · [Deploy to AWS/Azure](docs/cloud-deploy.md) · [Safebox architecture](docs/Safebox.md) · [Public and private groups](docs/jet-swarms.md) · [Build from source](BUILDING.md) · [Try the examples](docs/examples.md) · [Test evidence](VERIFICATION.md)
 
 **Updating an existing 4.8 checkout?** Follow the [GitHub merge instructions](MERGE_README.md) before installing dependencies.
 

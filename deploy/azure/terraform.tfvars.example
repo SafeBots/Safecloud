@@ -1,0 +1,14 @@
+location            = "eastus"
+vm_size             = "Standard_B2s"
+storage_gb          = 100
+ssh_public_key_path = "~/.ssh/id_rsa.pub"
+dns_label           = "my-safecloud-jet"
+
+# Option A: your own domain (point an A record at the public IP after deploy)
+# domain            = "jet.example.com"
+
+# Option B: managed safecloud.network name
+# registrar_url     = "https://registrar.safecloud.network"
+# registrar_key     = "REPLACE_WITH_64_HEX_REGISTRAR_PUBLIC_KEY"
+
+# Option C: use Azure's auto-DNS — <dns_label>.<region>.cloudapp.azure.com

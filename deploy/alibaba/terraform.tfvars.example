@@ -1,0 +1,14 @@
+region        = "us-east-1"
+zone          = "us-east-1a"
+instance_type = "ecs.t6-c1m1.large"
+storage_gb    = 100
+ssh_key_name  = "my-key"
+
+# Option A: your own domain (point an A record at the public IP after deploy)
+# domain = "jet.example.com"
+
+# Option B: managed safecloud.network name
+# registrar_url = "https://registrar.safecloud.network"
+# registrar_key = "REPLACE_WITH_64_HEX_REGISTRAR_PUBLIC_KEY"
+
+# Option C: leave both empty — access by IP
