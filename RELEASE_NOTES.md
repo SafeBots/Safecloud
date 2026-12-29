@@ -1,5 +1,17 @@
 # Safecloud release notes
 
+## 5.5.0 — Safebox architecture, auto-TLS, OCP registrar
+
+**Safebox documentation** (`docs/Safebox.md`): Comprehensive architecture document covering the progression from browser Drop to full Safebox tenant. Describes auto-TLS integration (built-in ACME, eliminating nginx/Caddy), OCP-based registrar protocol for automatic domain names, archive-backed Drops on server volumes, Safebux on-chain settlement, async SafeScript workflows, trusted AI in attested enclaves, and the unified operator panel.
+
+**Auto-TLS design**: The Jet handles TLS termination directly using Node's `tls.createServer` with SNI callback and built-in ACME HTTP-01 provisioning. No external reverse proxy required.
+
+**OCP registrar protocol**: Jet registration uses OpenClaiming Protocol claim chains for auditable domain name assignment. The Jet signs a registration claim, the registrar counter-signs after verifying reachability, and the claim chain is independently verifiable.
+
+**Archive-backed Drops**: Persistent Drops backed by Safecloud archive files on disk instead of IndexedDB. Autodiscover attached volumes, survive reboots, no domain-handoff needed (addressed by content hash, not browser origin).
+
+**Version bump**: 5.4.0 → 5.5.0.
+
 ## 5.4.0 — Intercloud security hardening, 462-test E2E suite, Economics proofs
 
 **Supermajority threshold fix (CRITICAL):** The BFT quorum threshold in `Finality.js` was `Math.ceil(2n/3)`, which is unsafe when swarm size is divisible by 3 — two non-overlapping sets of size `ceil(2×36/3) = 24` could both reach threshold, violating BFT safety. Fixed to `Math.floor(2n/3) + 1`, matching the production `finality.mjs` and the Lean proof.

@@ -1,10 +1,10 @@
-# Safecloud 5.4
+# Safecloud 5.5
 
 **A storage network no one owns.** Anyone can contribute storage by opening a Drop in a browser tab. The browser stores and serves encrypted pieces of files without mining. You can also run a Jet, the server that helps people find those pieces. Jet operators can join the public network or keep a group private.
 
-The desktop Client opens in your default browser. You can back up files and run private apps on your own computer before connecting to a Jet. Developers can also ask a group of independent nodes to witness selected changes.
+The desktop Client opens in your default browser. You can back up files and run private apps on your own computer before connecting to a Jet. Developers can also ask a group of independent nodes to witness selected changes. A [Safebox](docs/Safebox.md) extends a Jet with attested compute — async workflows, trusted AI, and server-side SafeScript execution in an environment the operator cannot inspect.
 
-[Back up in your browser](docs/browser-archives.md) · [Install the desktop Client](docs/desktop.md) · [Run a Jet](docs/install.md) · [Public and private groups](docs/jet-swarms.md) · [Build from source](BUILDING.md) · [Try the examples](docs/examples.md) · [Test evidence](VERIFICATION.md)
+[Back up in your browser](docs/browser-archives.md) · [Install the desktop Client](docs/desktop.md) · [Run a Jet](docs/install.md) · [Safebox architecture](docs/Safebox.md) · [Public and private groups](docs/jet-swarms.md) · [Build from source](BUILDING.md) · [Try the examples](docs/examples.md) · [Test evidence](VERIFICATION.md)
 
 **Updating an existing 4.8 checkout?** Follow the [GitHub merge instructions](MERGE_README.md) before installing dependencies.
 
@@ -58,6 +58,16 @@ A SafeScript **Activity** owns a versioned state and journal. Independent Activi
 - [Manage a Jet](docs/jet-portal.md) from its launcher. Give visitors a public dashboard or restrict the numbers to operators. Both views let visitors launch a Drop. Visiting a new Jet never confers ownership.
 - [Choose a Jet group](docs/jet-swarms.md) and, optionally, [request a name](docs/jet-registration.md) such as `foo-bar-jet.safecloud.network`. An operator can also use independent DNS and HTTPS. Set up [separate passkeys and account recovery](docs/account-continuity.md) for each permitted origin before an outage.
 - In **Authors**, [issue a domain license](docs/quickstart-author.md) with a UTC interval, daily playback minutes and a daily Safebux ceiling. [Request storage](docs/reservations.md) separately. A reservation protects eligible writes on an assigned Drop. Keep another copy of important files.
+
+## Safebox and trusted compute
+
+A Jet stores encrypted data. A [Safebox](docs/Safebox.md) runs computation on that data in an attested environment — the operator never sees the plaintext.
+
+- **Async workflows** — submit SafeScript handlers that run server-side 24/7 without a browser tab open. Automatic licensing, multi-party signing, storage settlement.
+- **Trusted AI** — inference inside an attested enclave. PII redaction, content moderation, language detection, AI agents acting on encrypted data while the user is offline.
+- **On-chain settlement** — the [OpenClaiming](docs/deploy.md) contract and the Safebux ERC-20 token handle payments. Atomic policy splits distribute each payment to creator, infrastructure, and protocol in one transaction. See `local-evm/` for the contracts and deployment scripts.
+
+The progression from Drop to Safebox is documented in [docs/Safebox.md](docs/Safebox.md).
 
 ## What has been verified
 
