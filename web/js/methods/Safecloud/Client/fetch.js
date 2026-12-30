@@ -97,11 +97,89 @@ Q.exports(function (Q, _) {
 
         // ─────────────────────────────────────────────────────────────────────
         // Main pipeline — everything flows through the chain with no shared state
+        //
+        // When options.adaptive is true and there are enough chunks to benefit,
+        // the AdaptiveStreamer's parallel pipeline is used instead of Promise.all.
+        // The pipeline fetches chunks from multiple Drops simultaneously (like
+        // BitTorrent), reassembles them in order, and continuously re-ranks Drops
+        // by throughput.
         // ─────────────────────────────────────────────────────────────────────
         var _promise = resolveLeafKeys()
 
         // Step 2 — fetch each chunk by its own leaf link path
         .then(function (leafKeyEntries) {
+            var pipelineDepth = Q.Config.get(['Safecloud', 'adaptive', 'pipelineDepth'], 6);
+            var useAdaptive = options.adaptive !== false
+                && leafKeyEntries.length >= pipelineDepth
+                && Q.Safecloud.Client.AdaptiveStreamer;
+
+            if (useAdaptive) {
+                // ── Parallel pipeline path ────────────────────────────────
+                var streamer = new Q.Safecloud.Client.AdaptiveStreamer(
+                    manifest, capability, {
+                        payments:    options.payments,
+                        skipPayment: options.skipPayment
+                    }
+                );
+
+                // Build a leafKey lookup by absIdx
+                var leafKeyMap = {};
+                leafKeyEntries.forEach(function (e) {
+                    leafKeyMap[e.absIdx] = e.leafKey;
+                });
+
+                return streamer.probe().then(function () {
+                    var items = new Array(leafKeyEntries.length);
+                    var pipeline = streamer.createPipeline({
+                        totalChunks: leafKeyEntries.length,
+                        startIndex:  0,
+                        fetchChunk: function (chunkIndex, dropId) {
+                            var e = leafKeyEntries[chunkIndex];
+                            var leafLink = _.chunkLinkPath(e.absIdx, manifest);
+                            return Q.Safecloud.Jets.get({
+                                rootCid:     manifest.rootCid,
+                                link:        leafLink,
+                                grants:      capability.grants || [],
+                                preferDrops: [dropId]
+                            }, {
+                                authorizations: options.authorizations,
+                                payments:       options.payments,
+                                skipPayment:    options.skipPayment
+                            }).then(function (result) {
+                                return result.chunks && result.chunks[0];
+                            });
+                        },
+                        onChunk: function (chunkIndex, chunk) {
+                            var e = leafKeyEntries[chunkIndex];
+                            items[chunkIndex] = {
+                                absIdx:  e.absIdx,
+                                leafKey: e.leafKey,
+                                chunk:   chunk
+                            };
+                        },
+                        onProgress: function (progress) {
+                            if (options.onProgress) {
+                                options.onProgress(progress.fetched, leafKeyEntries.length);
+                            }
+                        }
+                    });
+
+                    return pipeline.promise.then(function () {
+                        streamer.destroy();
+
+                        // Record Jet in the client cache if JetCache is available
+                        if (Q.Safecloud.Client.JetCache) {
+                            Q.Safecloud.Client.JetCache.record(
+                                Q.Safecloud.Jets.url || Q.nodeUrl()
+                            );
+                        }
+
+                        return items;
+                    });
+                });
+            }
+
+            // ── Sequential Promise.all path (small files or adaptive off) ─
             var fetchPromises = leafKeyEntries.map(function (e) {
                 var leafLink = _.chunkLinkPath(e.absIdx, manifest);
                 return Q.Safecloud.Jets.get({
