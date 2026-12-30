@@ -405,6 +405,195 @@ Third-party operators follow the same process:
 
 The registrar operator whitelists each Jet's registration public key before it can register.
 
+## Jet network modes
+
+A Jet can operate in three network modes, controlled by `Safecloud.network.mode` in `local/app.json`. The mode determines whether the Jet joins the public Safecloud network, serves a specific domain, or both.
+
+### Public mode (`"public"`)
+
+The Jet registers with the Safecloud registrar and receives a `*.safecloud.network` subdomain. It participates in the public storage network: accepts chunks from any publisher, serves data to any client, earns Safebux through the settlement flow. The bootstrap Jets (jet1–jet4.safecloud.network) run in public mode.
+
+```json
+{
+  "Safecloud": {
+    "network": { "mode": "public", "networkId": "safecloud-public-v1" },
+    "jetRegistration": {
+      "enabled": true,
+      "registrarUrl": "https://registrar.safecloud.network",
+      "registrarKey": "REGISTRAR_PUBLIC_KEY_HEX"
+    }
+  }
+}
+```
+
+When a third-party operator registers a public Jet, the registrar assigns an auto-generated subdomain like `silver-otter-8f2c41a9d0-jet.safecloud.network`. The name is permanently bound to the Jet's Ed25519 registration key — it follows the Jet even if the IP changes. The operator does not need to own a domain.
+
+### Hybrid mode (`"hybrid"`)
+
+The Jet registers with the public network (gets a `*.safecloud.network` name) **and** serves a specific domain. It participates in the public storage market and also hosts SafecloudApp sites mapped to its own domain. This is the recommended mode for operators who want to earn Safebux while also hosting their own site.
+
+```json
+{
+  "Safecloud": {
+    "network": { "mode": "hybrid", "networkId": "safecloud-public-v1" },
+    "jetRegistration": {
+      "enabled": true,
+      "registrarUrl": "https://registrar.safecloud.network",
+      "registrarKey": "REGISTRAR_PUBLIC_KEY_HEX"
+    },
+    "apps": {
+      "mysite.example.com": "bafy...appCid"
+    }
+  }
+}
+```
+
+### Private mode (`"private"`)
+
+The Jet does **not** register with the public network. It serves a specific domain and stores data only for its own operator. No `*.safecloud.network` subdomain is assigned. The Jet operator manages their own DNS and TLS certificates.
+
+```json
+{
+  "Safecloud": {
+    "network": { "mode": "private" },
+    "apps": {
+      "files.mycompany.com": "bafy...appCid"
+    }
+  }
+}
+```
+
+### Summary
+
+| Feature | Public | Hybrid | Private |
+|---|---|---|---|
+| Gets `*.safecloud.network` subdomain | Yes | Yes | No |
+| Serves public storage network | Yes | Yes | No |
+| Earns Safebux | Yes | Yes | No |
+| Hosts operator's own domain | No | Yes | Yes |
+| Needs own DNS | No | Optional | Yes |
+| Needs own TLS | No (Cloudflare) | For own domain | Yes |
+
+## TLS for Jets
+
+How a Jet gets TLS depends on its network mode and whether it uses the registrar.
+
+### Public and hybrid Jets (registrar-managed)
+
+Jets with a `*.safecloud.network` subdomain get TLS through Cloudflare. The registrar creates DNS records in the `safecloud.network` zone, which has Universal SSL active. Cloudflare terminates TLS at their edge and proxies to the Jet. The Jet itself listens on port 8080 behind the Cloudflare proxy.
+
+This means public Jets do not need to provision their own TLS certificates. The registrar handles DNS, Cloudflare handles TLS.
+
+### Hybrid Jets with their own domain
+
+A hybrid Jet serves its `*.safecloud.network` name through Cloudflare (no cert needed) and its own domain through a separate TLS certificate. For the operator's own domain, there are two approaches:
+
+**Certbot (Let's Encrypt)** — standard ACME HTTP-01 or DNS-01 challenge:
+
+```sh
+sudo apt install certbot
+sudo certbot certonly --standalone -d files.mycompany.com
+```
+
+Configure in `local/app.json`:
+
+```json
+{
+  "Safecloud": {
+    "tls": {
+      "key": "/etc/letsencrypt/live/files.mycompany.com/privkey.pem",
+      "cert": "/etc/letsencrypt/live/files.mycompany.com/fullchain.pem"
+    }
+  }
+}
+```
+
+**Cloudflare Origin CA** — if the operator's own domain is also on Cloudflare, they can use an Origin CA certificate and proxy through Cloudflare the same way the public jets work.
+
+### Private Jets
+
+Private Jets manage their own TLS entirely. Use certbot, Cloudflare Origin CA, or any ACME client. The Jet needs `tls.key` and `tls.cert` in its config pointing to the PEM files. Set up a cron job or systemd timer for automatic renewal:
+
+```sh
+# Certbot auto-renewal (runs twice daily by default)
+sudo systemctl enable certbot.timer
+```
+
+### Future: built-in ACME
+
+The Jet will handle TLS termination directly using Node's `tls.createServer` with an SNI callback and built-in ACME HTTP-01 provisioning, similar to [Autohost](https://github.com/SafeBots/Autohost). When this ships, Jets will auto-provision certificates without needing certbot or an external reverse proxy. The config will be:
+
+```json
+{
+  "Safecloud": {
+    "tls": { "acme": true, "email": "admin@example.com" }
+  }
+}
+```
+
+## Bootstrap Jet architecture
+
+The Safecloud network relies on four bootstrap Jets as its HTTPS entry points. The desktop Client tries these addresses for health and peer discovery.
+
+### Current bootstrap subdomains
+
+| Subdomain | Region | Purpose |
+|---|---|---|
+| `jet1.safecloud.network` | us-east-1 | Primary US East |
+| `jet2.safecloud.network` | eu-west-1 | Europe |
+| `jet3.safecloud.network` | ap-southeast-1 | Asia-Pacific |
+| `jet4.safecloud.network` | us-west-2 | US West (redundancy) |
+
+These four names are **fixed infrastructure** — they are created as manual DNS records in Cloudflare, not through the auto-registration flow. The Client hardcodes these as its bootstrap list.
+
+### Setting up the bootstrap Jets with Terraform
+
+For each bootstrap Jet, use the AWS Terraform module:
+
+```sh
+cd deploy/aws
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Edit for each Jet (example for jet1):
+
+```hcl
+region            = "us-east-1"
+instance_type     = "t3.medium"
+storage_gb        = 500
+ssh_key_name      = "safecloud-prod"
+safecloud_version = "5.6.0"
+registrar_url     = "https://registrar.safecloud.network"
+registrar_key     = "REGISTRAR_PUBLIC_KEY_HEX"
+domain            = "jet1.safecloud.network"
+```
+
+```sh
+terraform init && terraform apply
+```
+
+After the instance is up, create the DNS record manually in Cloudflare:
+
+```
+jet1.safecloud.network → A → <instance IP> (proxied)
+```
+
+Repeat for jet2 (eu-west-1), jet3 (ap-southeast-1), jet4 (us-west-2).
+
+### How third-party Jets join the network
+
+A third-party operator deploys a Jet anywhere (any cloud, any VPS, bare metal) and configures `jetRegistration.enabled: true` with the registrar URL and key. The enrollment flow:
+
+1. Operator generates a registration key pair on first run (`local/jet-registration/seed`)
+2. Operator sends the hex public key to the Safecloud team
+3. The Safecloud team adds the key to the registrar's `allowedJetKeys`
+4. On next start, the Jet sends a signed OCP registration claim
+5. The registrar creates `<random-name>-jet.safecloud.network → Jet IP` in Cloudflare
+6. The registrar verifies HTTPS reachability, promotes to proxied, issues a 1-hour lease
+7. The Jet auto-renews before the lease expires; IP changes trigger a fresh proof
+
+The Jet is now part of the public network, discoverable by Clients, and earning Safebux for chunks it stores and serves.
+
 ## Operational checklist
 
 - [ ] Registrar deployed with TLS cert and Cloudflare token

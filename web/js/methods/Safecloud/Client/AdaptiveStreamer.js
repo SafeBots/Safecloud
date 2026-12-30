@@ -435,6 +435,163 @@ Q.exports(function (Q, _) {
         this._ranked    = [];
         this._inFlight  = {};
         this._payments  = {};
+        if (this._pipeline) {
+            this._pipeline.destroyed = true;
+            this._pipeline = null;
+        }
+    };
+
+    // ─── Parallel pipeline — multi-Drop interleaved fetch ───────────────────
+
+    /**
+     * Create a parallel pipeline that fetches chunks from multiple Drops
+     * simultaneously, reassembling them in order. Like BitTorrent: different
+     * chunks fly from different Drops at the same time.
+     *
+     * @param {Object}   options
+     * @param {Number}   options.totalChunks    Total chunks to fetch
+     * @param {Function} options.fetchChunk     fn(chunkIndex, dropId) → Promise<chunk>
+     * @param {Function} [options.onChunk]      fn(chunkIndex, chunk) — called in order
+     * @param {Function} [options.onProgress]   fn({ fetched, total, bps })
+     * @param {Number}   [options.startIndex]   First chunk index (default 0)
+     * @return {Pipeline}
+     */
+    AdaptiveStreamer.prototype.createPipeline = function (options) {
+        var self = this;
+        var depth       = _cfg('pipelineDepth') || 6;
+        var stallMs     = _cfg('stallTimeoutMs') || 10000;
+        var maxBuffered = _cfg('maxBufferedChunks') || 16;
+
+        var pipeline = {
+            destroyed:    false,
+            nextToAssign: options.startIndex || 0,
+            nextToDeliver: options.startIndex || 0,
+            totalChunks:  options.totalChunks,
+            buffer:       {},       // chunkIndex → chunk (arrived but not yet delivered)
+            inFlight:     {},       // chunkIndex → { dropId, startTime, timer }
+            delivered:    0,
+            fetchChunk:   options.fetchChunk,
+            onChunk:      options.onChunk || function () {},
+            onProgress:   options.onProgress || function () {},
+            _resolve:     null,
+            _reject:      null
+        };
+
+        self._pipeline = pipeline;
+
+        // Fill the window
+        function fillWindow() {
+            if (pipeline.destroyed) return;
+            var buffered = Object.keys(pipeline.buffer).length;
+            var flying   = Object.keys(pipeline.inFlight).length;
+
+            while (flying + buffered < maxBuffered
+                && flying < depth
+                && pipeline.nextToAssign < pipeline.totalChunks) {
+
+                var idx = pipeline.nextToAssign;
+                var dropId = self.assignDrop();
+                if (!dropId) break; // all Drops busy
+
+                pipeline.nextToAssign++;
+                flying++;
+                launchFetch(idx, dropId);
+            }
+        }
+
+        function launchFetch(idx, dropId) {
+            if (pipeline.destroyed) return;
+            self.startFetch(dropId);
+
+            var startTime = performance.now();
+
+            // Stall timer: re-assign if this chunk takes too long
+            var timer = setTimeout(function () {
+                if (pipeline.destroyed || pipeline.buffer[idx]) return;
+                // Cancel and re-assign
+                delete pipeline.inFlight[idx];
+                self.endFetch(dropId);
+                self.recordResult(dropId, false, 0, stallMs);
+
+                // Pick a different Drop
+                var altDrop = self.assignDrop();
+                if (altDrop && altDrop !== dropId) {
+                    launchFetch(idx, altDrop);
+                } else if (altDrop) {
+                    launchFetch(idx, altDrop);
+                }
+                // else: no Drops available, the pipeline stalls until one frees up
+            }, stallMs);
+
+            pipeline.inFlight[idx] = { dropId: dropId, startTime: startTime, timer: timer };
+
+            pipeline.fetchChunk(idx, dropId).then(function (chunk) {
+                if (pipeline.destroyed) return;
+                clearTimeout(timer);
+                delete pipeline.inFlight[idx];
+                self.endFetch(dropId);
+
+                var elapsed = performance.now() - startTime;
+                var bytes   = chunk && chunk.ciphertext
+                    ? Math.floor(chunk.ciphertext.length * 3 / 4) : 0;
+                self.recordResult(dropId, !!chunk, bytes, elapsed);
+
+                if (chunk) {
+                    self.recordDelivery(dropId);
+                    pipeline.buffer[idx] = chunk;
+                    flush();
+                    fillWindow();
+                }
+            }).catch(function () {
+                if (pipeline.destroyed) return;
+                clearTimeout(timer);
+                delete pipeline.inFlight[idx];
+                self.endFetch(dropId);
+                self.recordResult(dropId, false, 0, performance.now() - startTime);
+
+                // Re-assign to a different Drop
+                var altDrop = self.assignDrop();
+                if (altDrop) {
+                    launchFetch(idx, altDrop);
+                }
+            });
+        }
+
+        // Deliver buffered chunks in order
+        function flush() {
+            while (pipeline.buffer[pipeline.nextToDeliver] !== undefined) {
+                var idx   = pipeline.nextToDeliver;
+                var chunk = pipeline.buffer[idx];
+                delete pipeline.buffer[idx];
+                pipeline.nextToDeliver++;
+                pipeline.delivered++;
+
+                pipeline.onChunk(idx, chunk);
+                pipeline.onProgress({
+                    fetched: pipeline.delivered,
+                    total:   pipeline.totalChunks,
+                    bps:     self._ranked.length > 0
+                        ? self._ranked.reduce(function (sum, id) {
+                            return sum + (self._drops[id] ? self._drops[id].emaBps : 0);
+                        }, 0)
+                        : 0
+                });
+            }
+
+            // Done?
+            if (pipeline.delivered >= pipeline.totalChunks && pipeline._resolve) {
+                pipeline._resolve(pipeline.delivered);
+            }
+        }
+
+        // Start the pipeline and return a promise that resolves when all chunks are delivered
+        pipeline.promise = new Promise(function (resolve, reject) {
+            pipeline._resolve = resolve;
+            pipeline._reject  = reject;
+        });
+
+        fillWindow();
+        return pipeline;
     };
 
     // ─── Helpers ─────────────────────────────────────────────────────────────

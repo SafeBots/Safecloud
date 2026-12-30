@@ -1,5 +1,23 @@
 # Safecloud release notes
 
+## 5.6.0 — Multi-Drop parallel streaming, StoragePool, distribution docs
+
+**Multi-Drop parallel pipeline** (`AdaptiveStreamer.js`): BitTorrent-style interleaved chunk fetching from multiple Drops simultaneously. Sliding window of `pipelineDepth` (default 6) chunks in flight, out-of-order reassembly buffer, stall detection with automatic re-assignment, backpressure when consumer is slow.
+
+**Distribution documentation** (`docs/distribution.md`): Full write-path and read-path allocation strategy. Weighted random Drop selection (stake × reliability × √storage), Bloom filter dedup, priority boosts, relay fallback to peer Jets, request coalescing, continuous re-ranking by EMA throughput.
+
+**StoragePool smart contract** (`local-evm/contracts/StoragePool.sol`): Multi-sponsor storage funding — multiple parties deposit Safebux to fund storage of specific content. Drops claim via ECDSA-signed OCP claims with spot-check proof-of-storage verification.
+
+**Identity exchange** (`docs/identity-exchange.md`): Profile exchange using Qbix Streams types (Streams/user/profile, icon, firstName, etc.) over E2E encrypted Yjs awareness + chat channel.
+
+**Storage pools and CID aliases** (`docs/storage-pools.md`): Data-derived CID aliases (sha256-whole, ipfs-cid, blake3, git-blob) for cross-system deduplication.
+
+**External node references** (`docs/external-nodes.md`): Lazy CID references in archive tree descriptors. `externalChildren: "cid"` for on-demand branch loading — map tile quadtrees, large dataset indexing.
+
+**Terraform for 5 cloud providers**: AWS, Azure, GCP, Oracle Cloud (Always Free tier), Alibaba Cloud — each with main.tf, startup script, and tfvars example.
+
+**Operator guide** (`docs/operator-guide.md`): Step-by-step production deployment: registrar, bootstrap Jets, server-side Drops on EC2, on-chain settlement, Safebux redemption.
+
 ## 5.5.0 — Safebox architecture, auto-TLS, OCP registrar
 
 **Safebox documentation** (`docs/Safebox.md`): Comprehensive architecture document covering the progression from browser Drop to full Safebox tenant. Describes auto-TLS integration (built-in ACME, eliminating nginx/Caddy), OCP-based registrar protocol for automatic domain names, archive-backed Drops on server volumes, Safebux on-chain settlement, async SafeScript workflows, trusted AI in attested enclaves, and the unified operator panel.

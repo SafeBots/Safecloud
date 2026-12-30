@@ -1,4 +1,4 @@
-# Safecloud 5.5
+# Safecloud 5.6
 
 **A storage network no one owns.** Anyone can contribute storage by opening a Drop in a browser tab. The browser stores and serves encrypted pieces of files without mining. You can also run a Jet, the server that helps people find those pieces. Jet operators can join the public network or keep a group private.
 

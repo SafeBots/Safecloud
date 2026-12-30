@@ -1,6 +1,6 @@
 {
   "name": "safecloud",
-  "version": "5.5.0",
+  "version": "5.6.0",
   "description": "Safecloud Jet server — distributed encrypted storage network",
   "main": "classes/Safecloud.js",
   "bin": {
