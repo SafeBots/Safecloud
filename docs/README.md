@@ -7,6 +7,7 @@ Start with [desktop installation](desktop.md), [the build guide](../BUILDING.md)
 | Goal | Guide |
 |---|---|
 | Back up files, run Tally or Pocket, control the optional Jet and Drop | [Desktop](desktop.md) |
+| Share a folder with invited contacts, chat, manage roles and nicknames | [Groups and nicknames](identity-exchange.md) |
 | Launch a browser Drop and choose a quota | [Volunteer storage](quickstart-drop.md) |
 | Operate the visitor page and approve remote administrators | [Start a Jet](quickstart-jet.md) and [Jet management](jet-portal.md) |
 | Prepare for a browser Drop's change of address | [Save or copy a Drop](drop-continuity.md) and [configure the Jet](drop-continuity-operator.md) |

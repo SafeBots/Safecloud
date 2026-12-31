@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Groups — Safecloud Docs</title>
+<meta name="description" content="Manage collaboration groups — invite participants, assign nicknames, track edits across shared folders and documents.">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
+<link rel="stylesheet" href="/Safecloud/docs/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+</head>
+<body>
+
+<div class="topnav">
+  <a href="/Safecloud/admin/" class="back-link">← Control Panel</a>
+  <div class="logo"><span>🌦️</span> Safecloud Docs</div>
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <nav>
+    <a href="/Safecloud/docs/index.html">Home</a>
+    <a href="/Safecloud/docs/getting-started.html">Get Started</a>
+    <a href="/Safecloud/docs/backup.html">Backup</a>
+    <a href="/Safecloud/docs/sync.html">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html">Collaborate</a>
+    <a href="/Safecloud/docs/devices.html">Devices</a>
+    <a href="/Safecloud/docs/security.html">Security</a>
+    <a href="/Safecloud/docs/drops.html">Drops</a>
+    <a href="/Safecloud/docs/cli.html">CLI</a>
+  </nav>
+</div>
+
+<div class="page-wrap">
+<aside class="sidebar">
+  <div class="s-group">
+    <div class="s-label">Safecloud 5</div>
+    <a href="/developers/index.html">Developer guide</a>
+    <a href="/developers/support.html">Current feature status</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Getting Started</div>
+    <a href="/Safecloud/docs/index.html" data-page="index">Overview</a>
+    <a href="/Safecloud/docs/getting-started.html" data-page="getting-started">Installation</a>
+    <a href="/Safecloud/docs/troubleshooting.html" data-page="troubleshooting">Troubleshooting</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Features</div>
+    <a href="/Safecloud/docs/backup.html" data-page="backup">Backup</a>
+    <a href="/Safecloud/docs/sync.html" data-page="sync">Sync</a>
+    <a href="/Safecloud/docs/collaborate.html" data-page="collaborate">Collaborate</a>
+    <a href="/Safecloud/docs/restore.html" data-page="restore">Restore</a>
+    <a href="/Safecloud/docs/file-browser.html" data-page="file-browser">File Browser</a>
+    <a href="/Safecloud/docs/history.html" data-page="history">Version History</a>
+    <a href="/Safecloud/docs/player.html" data-page="player">Player</a>
+    <a href="/Safecloud/docs/editors.html" data-page="editors">Editors</a>
+    <a href="/Safecloud/docs/author-panel.html" data-page="author-panel">Author Panel</a>
+    <a href="/Safecloud/docs/chunking.html" data-page="chunking">Chunking &amp; Dedup</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Management</div>
+    <a href="/Safecloud/docs/devices.html" data-page="devices">Devices</a>
+    <a href="/Safecloud/docs/contacts.html" data-page="contacts">Contacts</a>
+    <a href="/Safecloud/docs/groups.html" data-page="groups" class="active">Groups</a>
+    <a href="/Safecloud/docs/archives.html" data-page="archives">Archives</a>
+    <a href="/Safecloud/docs/storage-backends.html" data-page="storage-backends">Storage Backends</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Security</div>
+    <a href="/Safecloud/docs/security.html" data-page="security">How encryption works</a>
+    <a href="/Safecloud/docs/duress.html" data-page="duress">Duress protection</a>
+    <a href="/Safecloud/docs/permissions.html" data-page="permissions">Permissions</a>
+    <a href="/Safecloud/docs/attestation.html" data-page="attestation">SafeBoxes &amp; Attestation</a>
+  </div>
+  <div class="s-group">
+    <div class="s-label">Infrastructure</div>
+    <a href="/Safecloud/docs/drops.html" data-page="drops">Drops</a>
+    <a href="/Safecloud/docs/network.html" data-page="network">Network</a>
+    <a href="/Safecloud/docs/intercloud.html" data-page="intercloud">Intercloud</a>
+    <a href="/Safecloud/docs/embedding.html" data-page="embedding">Embedding</a>
+    <a href="/Safecloud/docs/safebux.html" data-page="safebux">Safebux &amp; Earning</a>
+    <a href="/Safecloud/docs/git-integration.html" data-page="git-integration">Git Integration</a>
+    <a href="/Safecloud/docs/safedb.html" data-page="safedb">SafeDB</a>
+    <a href="/Safecloud/docs/streams.html" data-page="streams">Streams</a>
+    <a href="/Safecloud/docs/url-scheme.html" data-page="url-scheme">URL Scheme</a>
+    <a href="/Safecloud/docs/cli.html" data-page="cli">CLI reference</a>
+  </div>
+</aside>
+
+<main class="content">
+  <h1>Groups</h1>
+  <p class="subtitle">A group is the set of people collaborating on a shared folder, document, or stream. Each group has its own participants, nicknames, and edit history.</p>
+
+  <h2>The groups list</h2>
+  <p>The Groups tab shows every group you participate in — ones you created and ones you were invited to. Each entry shows:</p>
+  <table>
+    <tr><th>Column</th><th>What it shows</th></tr>
+    <tr><td><strong>Name</strong></td><td>The folder or document name, or a label you gave the group. Only you see this name — it is not broadcast.</td></tr>
+    <tr><td><strong>Participants</strong></td><td>Nicknames of the people in the group. The count badge shows unread edits.</td></tr>
+    <tr><td><strong>Last activity</strong></td><td>Timestamp of the most recent edit, message, or join event.</td></tr>
+    <tr><td><strong>Items</strong></td><td>Number of files and subfolders in the shared tree.</td></tr>
+  </table>
+  <p>Tap a group to open it. The group view shows the shared folder tree on the left and the participant list on the right.</p>
+
+  <h2>Creating a group</h2>
+  <p>Every shared folder is a group. When you set a folder's mode to Collaborate (in the Sync tab), a group is created for it. You can also create a group from the Groups tab by tapping <strong>+ New group</strong> and picking a folder or document to share.</p>
+
+  <h2>Inviting participants</h2>
+  <p>Tap <strong>+ Invite</strong> inside a group. You can pick from your contacts or type a phone number or email. The client sends the invite link through the native messaging app:</p>
+  <div class="feature-grid">
+    <div class="feature-card"><div class="icon">💬</div><h4>SMS</h4><p>Opens your phone's messaging app with the link pre-filled. Works on iOS, Android, macOS, and Windows.</p></div>
+    <div class="feature-card"><div class="icon">✉️</div><h4>Email</h4><p>Opens your default mail client with the link in the body.</p></div>
+    <div class="feature-card"><div class="icon">🔗</div><h4>Link</h4><p>Copies the one-time pairing URL. Paste it anywhere.</p></div>
+    <div class="feature-card"><div class="icon">📱</div><h4>QR code</h4><p>Show on screen. The other person scans with their Safecloud client.</p></div>
+  </div>
+  <p>The first time you invite a contact to any group, the client asks for a <strong>nickname</strong> to share with the other participants. The text field is pre-filled with the contact's first name (selected, so you can type over it). Names like "Sally" tend to stay. Names like "Mom" get changed to something the group should see.</p>
+  <p>Your private contact name stays in your contacts list. The group sees the nickname.</p>
+
+  <h2>Nicknames</h2>
+  <p>Each participant in a group has a nickname. The nickname is a label — anyone in the group can set it, and nobody outside the group can verify it. There is no cryptographic binding between a nickname and a real identity.</p>
+  <table>
+    <tr><th>Who set it</th><th>Priority</th></tr>
+    <tr><td>The participant themselves</td><td>Highest — they confirmed or changed their label</td></tr>
+    <tr><td>The inviter</td><td>Default — the name you gave them when inviting</td></tr>
+    <tr><td>Another participant</td><td>Lowest — first received wins</td></tr>
+    <tr><td>Nobody</td><td>"User 2" etc., auto-assigned by join order</td></tr>
+  </table>
+  <p>A participant who does nothing inherits the inviter's nickname. You can override any nickname locally — your override is not broadcast.</p>
+
+  <h2>Edit history</h2>
+  <p>Each group tracks who edited what and when. The history view shows:</p>
+  <div class="feature-grid">
+    <div class="feature-card"><div class="icon">📝</div><h4>Edits</h4><p>Each edit shows the participant's nickname, the file or document they changed, and when. Tap an edit to open the version at that point.</p></div>
+    <div class="feature-card"><div class="icon">💬</div><h4>Messages</h4><p>Chat messages in the group, with nicknames. Messages are MAC'd (not signed) — either party could have produced any message.</p></div>
+    <div class="feature-card"><div class="icon">👤</div><h4>Joins and leaves</h4><p>When someone accepted an invite or left the group.</p></div>
+  </div>
+  <p>The edit history is stored as encrypted Yjs updates and stream messages. The Jet relays them but never sees the plaintext. Each participant's client assembles the history locally from the decrypted updates.</p>
+
+  <h2>Lazy tree loading</h2>
+  <p>Large shared folders use external node references in the archive tree. The root descriptor lists top-level items, and each subfolder's contents are stored at a separate CID. When you open a subfolder, the client fetches that CID on demand and splices the children into the tree. Siblings you haven't opened remain unloaded.</p>
+  <p>Each document's Yjs state is also a separate CID. Opening a document fetches its latest snapshot and starts the Yjs sync. Documents you haven't opened don't use memory.</p>
+
+  <h2>Managing a group</h2>
+  <table>
+    <tr><th>Action</th><th>What it does</th></tr>
+    <tr><td><strong>Invite</strong></td><td>Send a pairing link to a new participant via SMS, email, link, or QR.</td></tr>
+    <tr><td><strong>Remove</strong></td><td>Revoke a participant's access. Re-encrypts the folder key. Files they already downloaded remain on their device.</td></tr>
+    <tr><td><strong>Leave</strong></td><td>Stop syncing with a group someone else created. Your local copy is kept.</td></tr>
+    <tr><td><strong>Rename</strong></td><td>Change the group's name in your client. Not broadcast — only you see it.</td></tr>
+  </table>
+
+  <h2>Groups on mobile</h2>
+  <p>The Groups tab works on desktop, tablet, and mobile. On mobile (web-based client accessed through a phone browser), the groups list is the primary view. Invite via SMS using the <code>sms:</code> URI scheme — it opens the native messaging app on iOS, Android, macOS, and Windows. The full invite-and-join cycle requires no desktop.</p>
+
+  <h2>Deniability</h2>
+  <p>Nicknames are unverifiable labels. Any group member can set any label for any other member. A screenshot of a group session shows labels next to messages, but it does not show who set those labels. The inviter could have typed it, the participant could have typed it, or anyone else in the group could have set it.</p>
+  <p>Chat messages use MACs (not signatures). Either party could have produced any message. A transcript cannot be presented to a third party as cryptographic proof that a specific person said a specific thing.</p>
+
+  <div class="page-nav">
+    <a href="/Safecloud/docs/contacts.html"><div class="label">Previous</div><div class="title">← Contacts</div></a>
+    <a href="/Safecloud/docs/archives.html" class="next"><div class="label">Next</div><div class="title">Archives →</div></a>
+  </div>
+</main>
+</div>
+
+<footer>🌦️ Safecloud is open source · safebots.ai · © 2026</footer>
+</body>
+</html>

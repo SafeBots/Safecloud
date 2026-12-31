@@ -1,10 +1,10 @@
 /* ── Safecloud Docs — shared styles ──────────────────────────────── */
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg-top:#87CEEB;--bg-mid:#2a6fa8;--bg-bottom:#0a0e1a;
+  --bg-top:#14202e;--bg-mid:#0f1820;--bg-bottom:#0a0e1a;
   --surface:rgba(255,255,255,0.08);--surface-solid:#111827;
   --surface-border:rgba(255,255,255,0.12);
-  --text:#e0e4ef;--text-muted:#8b92a8;--text-heading:#fff;
+  --text:#e0e4ef;--text-muted:#b0bcc8;--text-heading:#fff;
   --accent:#5eead4;--accent2:#60a5fa;--accent3:#a78bfa;
   --success:#4ade80;--warning:#fbbf24;--danger:#f87171;
   --radius:12px;--radius-sm:6px;
@@ -38,7 +38,7 @@ a:hover{text-decoration:underline}
 .topnav nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .topnav nav a{
   padding:6px 12px;border-radius:var(--radius-sm);font-size:.82rem;font-weight:500;
-  color:var(--text-muted);transition:background .15s,color .15s;
+  color:var(--text);transition:background .15s,color .15s;
 }
 .topnav nav a:hover,.topnav nav a.active{background:rgba(94,234,212,0.1);color:var(--accent);text-decoration:none}
 .hamburger{display:none;background:none;border:none;color:#fff;font-size:1.4rem;cursor:pointer;padding:4px}
@@ -56,7 +56,7 @@ a:hover{text-decoration:underline}
 .sidebar .s-label{font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;font-size:.7rem;margin-bottom:6px}
 .sidebar a{
   display:block;padding:4px 10px;border-radius:var(--radius-sm);
-  color:var(--text-muted);transition:background .15s,color .15s;
+  color:var(--text);transition:background .15s,color .15s;
   line-height:1.5;
 }
 .sidebar a:hover,.sidebar a.active{background:rgba(94,234,212,0.1);color:var(--accent);text-decoration:none}
@@ -67,7 +67,7 @@ a:hover{text-decoration:underline}
 h1{font-family:var(--font-display);font-size:2rem;font-weight:700;color:var(--text-heading);margin-bottom:8px;text-wrap:balance}
 h2{font-family:var(--font-display);font-size:1.35rem;font-weight:600;color:var(--text-heading);margin:36px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--surface-border)}
 h3{font-family:var(--font-display);font-size:1.05rem;font-weight:600;color:var(--accent);margin:24px 0 8px}
-.subtitle{color:var(--text-muted);font-size:.95rem;margin-bottom:28px}
+.subtitle{color:var(--text);font-size:.95rem;margin-bottom:28px}
 p{margin-bottom:14px}
 ul,ol{margin:0 0 14px 20px}
 li{margin-bottom:4px}
@@ -109,7 +109,7 @@ td{padding:8px 12px;border-bottom:1px solid var(--surface-border)}
 }
 .feature-card .icon{font-size:1.6rem;margin-bottom:8px}
 .feature-card h4{font-family:var(--font-display);font-size:.95rem;font-weight:600;color:var(--text-heading);margin-bottom:4px}
-.feature-card p{font-size:.82rem;color:var(--text-muted);margin:0}
+.feature-card p{font-size:.82rem;color:var(--text);margin:0}
 
 /* ── Prev/next nav ─────────────────────────────────────────── */
 .page-nav{display:flex;gap:16px;margin-top:48px;padding-top:20px;border-top:1px solid var(--surface-border)}

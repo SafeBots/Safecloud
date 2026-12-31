@@ -64,7 +64,7 @@ article .textlink{margin-top:auto}
 .platforms div+div,.routes a+a{border-top:1px solid var(--border);margin-top:20px;padding-top:20px}
 .platforms h3,.platforms h3+p{display:inline-block}
 .platforms h3+p{margin:0 0 0 .75rem;color:var(--blue);font-size:.92rem}
-.platforms p+p{font-size:.96rem;color:var(--muted);margin:6px 0 0}
+.platforms p+p{font-size:.96rem;color:var(--text);margin:6px 0 0}
 aside,.sample{background:#182530;border-radius:16px;border:1px solid #2c4556;padding:24px 30px}
 aside{align-items:flex-start;gap:18px}
 aside>svg{color:var(--mint);margin-top:3px}

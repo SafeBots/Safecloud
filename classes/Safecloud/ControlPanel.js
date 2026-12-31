@@ -73,7 +73,7 @@ var ADMIN_HTML = '<!doctype html>\n<html lang="en">\n<head>\n' +
 'details summary{cursor:pointer;color:var(--accent);font-size:.8rem}\n' +
 'details pre{margin-top:6px;background:var(--bg);padding:8px;border-radius:4px;font-size:.75rem;overflow-x:auto}\n' +
 /* ── tab description block ── */
-'.desc{font-size:.85rem;color:var(--muted);margin-bottom:16px;line-height:1.6;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:6px}\n' +
+'.desc{font-size:.85rem;color:var(--text);margin-bottom:16px;line-height:1.6;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:6px}\n' +
 '.desc strong{color:var(--text)}\n' +
 /* ── CSS tooltip ── */
 '[data-tip]{position:relative;cursor:help}\n' +

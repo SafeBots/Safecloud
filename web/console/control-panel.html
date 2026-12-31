@@ -8,42 +8,38 @@
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no,url=no">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
+/* Safecloud palette — dark navy base, mint/teal accent, matches safecloud.tech */
 :root {
-  --bg-top:#87CEEB; --bg-mid:#5ba3d9; --bg-bottom:#1a5276;
-  --surface:rgba(255,255,255,0.78); --surface-hover:rgba(255,255,255,0.88);
-  --surface-border:rgba(255,255,255,0.35);
-  --text:#1a1a2e; --text-muted:#4a5568; --text-inv:#fff;
-  --accent:#3b82f6; --accent-soft:rgba(59,130,246,0.12);
-  --success:#10b981; --success-soft:rgba(16,185,129,0.12);
-  --warning:#f59e0b; --warning-soft:rgba(245,158,11,0.12);
-  --danger:#ef4444; --danger-soft:rgba(239,68,68,0.12);
+  --bg-top:#10151d; --bg-mid:#0c1018; --bg-bottom:#060a10;
+  --surface:rgba(24,33,45,0.82); --surface-hover:rgba(30,41,59,0.92);
+  --surface-border:rgba(45,59,75,0.5);
+  --text:#c4d0e0; --text-muted:#94a3b8; --text-inv:#0f172a;
+  --accent:#7ae6cf; --accent-soft:rgba(122,230,207,0.12);
+  --accent2:#98caff;
+  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
+  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
+  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
   --radius:14px; --radius-sm:8px;
-  --shadow:0 4px 24px rgba(0,0,0,0.08),0 1px 3px rgba(0,0,0,0.04);
+  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
   --font-body:'Inter',system-ui,sans-serif;
   --font-display:'Space Grotesk','Inter',system-ui,sans-serif;
+  color-scheme:dark;
 }
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg-top:#0f172a; --bg-mid:#0b1120; --bg-bottom:#020617;
-  --surface:rgba(30,41,59,0.72); --surface-hover:rgba(30,41,59,0.88);
-  --surface-border:rgba(100,116,139,0.22);
-  --text:#e2e8f0; --text-muted:#94a3b8; --text-inv:#0f172a;
-  --accent:#60a5fa; --accent-soft:rgba(96,165,250,0.15);
-  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
-  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
-  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
-  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+/* Light override — frosted glass on a slate background */
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){
+  --bg-top:#1a2332; --bg-mid:#15202e; --bg-bottom:#0e1620;
+  --surface:rgba(30,45,65,0.72); --surface-hover:rgba(35,52,75,0.85);
+  --surface-border:rgba(60,80,110,0.35);
+  --text:#d0dae8; --text-muted:#8fa0b8; --text-inv:#0f172a;
+  --accent:#7ae6cf; --accent-soft:rgba(122,230,207,0.12);
   color-scheme:dark;
 }}
-:root[data-theme="dark"]{
-  --bg-top:#0f172a; --bg-mid:#0b1120; --bg-bottom:#020617;
-  --surface:rgba(30,41,59,0.72); --surface-hover:rgba(30,41,59,0.88);
-  --surface-border:rgba(100,116,139,0.22);
-  --text:#e2e8f0; --text-muted:#94a3b8; --text-inv:#0f172a;
-  --accent:#60a5fa; --accent-soft:rgba(96,165,250,0.15);
-  --success:#34d399; --success-soft:rgba(52,211,153,0.15);
-  --warning:#fbbf24; --warning-soft:rgba(251,191,36,0.15);
-  --danger:#f87171; --danger-soft:rgba(248,113,113,0.15);
-  --shadow:0 4px 24px rgba(0,0,0,0.3),0 1px 3px rgba(0,0,0,0.2);
+:root[data-theme="light"]{
+  --bg-top:#1a2332; --bg-mid:#15202e; --bg-bottom:#0e1620;
+  --surface:rgba(30,45,65,0.72); --surface-hover:rgba(35,52,75,0.85);
+  --surface-border:rgba(60,80,110,0.35);
+  --text:#d0dae8; --text-muted:#8fa0b8; --text-inv:#0f172a;
+  --accent:#7ae6cf; --accent-soft:rgba(122,230,207,0.12);
   color-scheme:dark;
 }
 html,body{overflow-x:hidden;max-width:100vw}
@@ -59,8 +55,8 @@ body{
 
 /* ── Header ─────────────────────────────────────────── */
 .hdr{
-  display:flex;align-items:center;gap:12px;
-  padding:16px 0 12px;position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:10px;
+  padding:10px 0 8px;position:sticky;top:0;z-index:20;
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
 }
 .hdr-logo{font-size:3rem;line-height:1;filter:drop-shadow(0 2px 8px rgba(0,0,0,0.15))}
@@ -70,16 +66,19 @@ body{
   padding:3px 8px;border-radius:20px;
   background:var(--accent-soft);color:var(--accent);
 }
-.hdr-right{margin-left:auto;display:flex;align-items:center;gap:10px}
-.hdr-dot{width:10px;height:10px;border-radius:50%;background:var(--danger);flex-shrink:0;
-  box-shadow:0 0 6px var(--danger);transition:all .3s}
-.hdr-dot.ok{background:var(--success);box-shadow:0 0 6px var(--success)}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:6px;flex-shrink:0}
+.hdr-dot{width:8px;height:8px;border-radius:50%;background:var(--danger);flex-shrink:0;
+  box-shadow:0 0 5px var(--danger);transition:all .3s}
+.hdr-dot.ok{background:var(--success);box-shadow:0 0 5px var(--success)}
+.hdr-lock{background:none;border:none;cursor:pointer;font-size:1.1rem;padding:4px 8px;border-radius:6px;line-height:1;transition:background .15s;color:var(--text-muted)}
+.hdr-lock:hover{background:rgba(255,255,255,0.06)}
+.lock-label{font-size:.75rem;font-weight:500}
 .btn{
   font-family:var(--font-body);font-size:.8rem;font-weight:600;
   border:none;border-radius:var(--radius-sm);padding:8px 16px;cursor:pointer;
   transition:all .15s;display:inline-flex;align-items:center;gap:6px;
 }
-.btn-primary{background:var(--accent);color:#fff}
+.btn-primary{background:var(--accent);color:#0b2a2b}
 .btn-primary:hover{filter:brightness(1.1)}
 .btn-ghost{background:var(--surface);color:var(--text);border:1px solid var(--surface-border);
   backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -89,21 +88,46 @@ body{
 .btn-success{background:var(--success);color:#fff}
 .btn-warning{background:var(--warning);color:var(--text-inv)}
 
-/* ── Tabs ────────────────────────────────────────────── */
+/* ── Tabs — inline in header on desktop, bar below on mobile ── */
 .tabs{
-  display:flex;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch;
-  padding:4px;margin:0 -4px 16px;
-  scrollbar-width:none;
+  display:flex;gap:1px;margin:0;padding:0;
 }
-.tabs::-webkit-scrollbar{display:none}
 .tab{
-  font-family:var(--font-display);font-size:.82rem;font-weight:600;
-  padding:8px 16px;border-radius:var(--radius-sm);cursor:pointer;
+  font-family:var(--font-body);font-size:.68rem;font-weight:500;
+  padding:4px 6px;border-radius:6px;cursor:pointer;
   white-space:nowrap;transition:all .15s;
   color:var(--text-muted);background:transparent;border:none;
+  text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:1px;
 }
-.tab:hover{color:var(--text);background:var(--surface)}
-.tab.active{color:var(--text);background:var(--surface);box-shadow:var(--shadow)}
+.tab .tab-icon{font-size:.9rem;line-height:1}
+.tab .tab-label{overflow:hidden;text-overflow:ellipsis;font-size:.6rem}
+.tab:hover{color:var(--text);background:rgba(255,255,255,0.06)}
+.tab.active{color:var(--accent);background:rgba(122,230,207,0.08)}
+/* Desktop: tabs sit in the header row between logo and unlock */
+@media(min-width:601px){
+  .tabs{flex:1;justify-content:center;gap:0}
+  .tab{padding:5px 8px}
+  .tab .tab-icon{font-size:.85rem}
+  .tab .tab-label{font-size:.62rem}
+  .hdr-tabs-mobile{display:none}
+}
+/* Mobile: tabs move below the header as a bottom-style bar */
+@media(max-width:600px){
+  .hdr-tabs-desktop{display:none}
+  .hdr-tabs-mobile{
+    display:flex;gap:0;
+    padding:2px;margin:0 -2px 8px;
+    background:rgba(0,0,0,0.15);border-radius:10px;
+    overflow-x:auto;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .hdr-tabs-mobile::-webkit-scrollbar{display:none}
+  .hdr-tabs-mobile .tab{flex:1;min-width:0;padding:5px 2px}
+  .hdr-tabs-mobile .tab .tab-icon{font-size:.9rem}
+  .hdr-tabs-mobile .tab .tab-label{font-size:.55rem}
+  .hdr-tabs-mobile .tab.active{background:rgba(122,230,207,0.1);border-radius:8px}
+}
 
 /* ── Cards ───────────────────────────────────────────── */
 .card{
@@ -117,6 +141,22 @@ body{
 .card-label{font-size:.72rem;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:6px}
 .card-value{font-family:var(--font-display);font-size:1.6rem;font-weight:700;line-height:1.2}
 .card-sub{font-size:.78rem;color:var(--text-muted);margin-top:4px}
+/* ── Chat bubbles ───────────────────────────────────── */
+.chat-msg{padding:3px 0;animation:msgIn .2s ease-out}
+.chat-bubble{max-width:85%;padding:8px 12px;border-radius:14px 14px 14px 4px;background:var(--surface);border:1px solid var(--surface-border);position:relative;word-wrap:break-word}
+.chat-bubble.mine{margin-left:auto;border-radius:14px 14px 4px 14px;background:var(--accent-soft);border-color:rgba(122,230,207,0.2)}
+.chat-bubble .nick{font-size:.78rem;font-weight:600;margin-bottom:2px}
+.chat-bubble .body{line-height:1.5}
+.chat-bubble .meta{font-size:.68rem;color:var(--text-muted);text-align:right;margin-top:2px}
+.chat-bubble .actions{display:none;position:absolute;top:-8px;right:4px;background:var(--surface);border-radius:12px;padding:2px 4px;border:1px solid var(--surface-border);font-size:.75rem}
+.chat-bubble:hover .actions{display:flex;gap:2px}
+.chat-bubble .actions button{background:none;border:none;cursor:pointer;padding:2px 4px;border-radius:4px;font-size:.75rem}
+.chat-bubble .actions button:hover{background:var(--surface-hover)}
+.chat-sticker{max-width:160px;max-height:160px;cursor:pointer}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* ── Color swatches ──────────────────────────────────── */
+.color-swatch{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;transition:border-color .15s}
+.color-swatch:hover,.color-swatch.active{border-color:#fff}
 
 /* ── Grid ────────────────────────────────────────────── */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin-bottom:14px}
@@ -303,16 +343,112 @@ body{
 .settings-section{margin-bottom:20px}
 .settings-section .sec-title{font-size:.95rem;margin-bottom:10px}
 
+/* ── Telegram-style layout ──────────────────────────── */
+.tg-layout{display:flex;height:calc(100vh - 90px);min-height:400px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--surface-border);background:var(--surface)}
+.tg-sidebar{width:280px;flex-shrink:0;display:flex;flex-direction:column;border-right:1px solid var(--surface-border);background:rgba(0,0,0,0.08);position:relative}
+.tg-sidebar-tabs{display:flex;border-bottom:1px solid var(--surface-border)}
+.tg-stab{flex:1;padding:10px;font-size:.82rem;font-weight:600;text-align:center;background:none;border:none;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tg-stab:hover{color:var(--text)}
+.tg-stab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tg-list{flex:1;overflow-y:auto}
+.tg-main{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+.tg-detail{width:280px;flex-shrink:0;display:flex;flex-direction:column;border-left:1px solid var(--surface-border);background:rgba(0,0,0,0.05);overflow-y:auto}
+.tg-detail.collapsed{display:none}
+.tg-detail-header{padding:10px 12px;border-bottom:1px solid var(--surface-border);display:flex;align-items:center;justify-content:space-between;font-size:.82rem;font-weight:600}
+.tg-detail-section{padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.04)}
+.tg-detail-section h4{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin:0 0 8px}
+.tg-detail-member{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:.82rem}
+.tg-detail-member .avatar{width:28px;height:28px;border-radius:50%;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:.7rem}
+.tg-detail-member .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-detail-member .role-chip{font-size:.6rem;padding:1px 4px;border-radius:4px;background:rgba(122,230,207,.1);color:var(--accent)}
+.tg-detail-member .online-dot{width:6px;height:6px;border-radius:50%;background:#34d399}
+.tg-detail-preview{padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.tg-detail-preview img{max-width:100%;border-radius:6px}
+.tg-detail-preview video{max-width:100%;border-radius:6px}
+.tg-detail-preview audio{width:100%}
+/* Toggle button for right pane when collapsed */
+.tg-detail-toggle{display:none;background:none;border:none;cursor:pointer;font-size:1rem;color:var(--text-muted);padding:4px}
+/* Hamburger menu (mobile only) */
+.tg-hamburger{display:none;background:none;border:none;cursor:pointer;font-size:1.1rem;color:var(--text-muted);padding:4px 6px}
+.tg-chat-menu{position:absolute;top:100%;right:8px;z-index:40;background:var(--surface);border:1px solid var(--surface-border);border-radius:var(--radius);box-shadow:0 4px 16px rgba(0,0,0,.4);min-width:160px;padding:4px 0}
+.tg-chat-menu button{display:block;width:100%;text-align:left;padding:8px 14px;background:none;border:none;cursor:pointer;font-size:.82rem;color:var(--text)}
+.tg-chat-menu button:hover{background:rgba(255,255,255,.06)}
+/* Sidebar overlay (opened by tapping chat name) */
+.tg-sidebar-overlay{position:absolute;inset:0;z-index:35;display:flex}
+.tg-sidebar-overlay .tg-sidebar-panel{width:280px;background:var(--bg);border-right:1px solid var(--surface-border);overflow-y:auto;box-shadow:4px 0 16px rgba(0,0,0,.3);animation:slideInLeft .2s ease}
+.tg-sidebar-overlay .tg-overlay-bg{flex:1;background:rgba(0,0,0,.4)}
+@keyframes slideInLeft{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* Conversation row in sidebar */
+.tg-conv{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;transition:background .1s;border-bottom:1px solid rgba(255,255,255,0.03)}
+.tg-conv:hover{background:rgba(255,255,255,0.04)}
+.tg-conv.active{background:rgba(122,230,207,0.08)}
+.tg-conv-avatar{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;background:rgba(122,230,207,0.1);position:relative}
+.tg-conv-info{flex:1;min-width:0}
+.tg-conv-name{font-size:.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-conv-preview{font-size:.75rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tg-conv-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0}
+.tg-conv-time{font-size:.68rem;color:var(--text-muted)}
+.tg-conv-badge{font-size:.65rem;padding:1px 6px;border-radius:10px;background:var(--accent);color:var(--text-inv);font-weight:600}
+/* Chat header bar inside main area */
+.tg-chat-header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--surface-border);background:rgba(0,0,0,0.05);flex-shrink:0}
+.tg-chat-header .tg-conv-avatar{width:36px;height:36px;font-size:.95rem}
+.tg-chat-title{font-weight:600;font-size:.9rem}
+.tg-chat-subtitle{font-size:.72rem;color:var(--text-muted)}
+.tg-chat-actions{margin-left:auto;display:flex;gap:4px}
+.tg-chat-actions button{background:none;border:none;cursor:pointer;font-size:1rem;padding:4px;border-radius:4px;color:var(--text-muted)}
+.tg-chat-actions button:hover{background:rgba(255,255,255,0.06);color:var(--text)}
+
+/* FAB — floating action button */
+.tg-fab{position:absolute;bottom:16px;right:16px;width:50px;height:50px;border-radius:50%;background:var(--accent);color:var(--text-inv);border:none;font-size:1.3rem;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,0.3);transition:transform .15s,box-shadow .15s;z-index:10;display:flex;align-items:center;justify-content:center}
+.tg-fab:hover{transform:scale(1.08);box-shadow:0 6px 20px rgba(0,0,0,0.4)}
+/* Emoji status badge on avatar */
+.tg-status{position:absolute;bottom:-2px;right:-2px;font-size:.7rem;line-height:1}
+
+@media(max-width:600px){
+  .tg-layout{height:calc(100vh - 70px);flex-direction:column;border:none;border-radius:0}
+  .tg-sidebar{width:100%;border-right:none;max-height:100%}
+  .tg-sidebar.hidden{display:none}
+  .tg-main.hidden{display:none}
+  .tg-main{flex:1}
+  .tg-detail{display:none}
+  .tg-detail.force-show{display:flex;position:absolute;right:0;top:0;bottom:0;z-index:30;box-shadow:-4px 0 16px rgba(0,0,0,.3);background:var(--bg)}
+  .tg-detail-toggle{display:block}
+  .tg-actions-desktop{display:none!important}
+  .tg-hamburger{display:block}
+  .tg-fab{bottom:12px;right:12px;width:44px;height:44px;font-size:1.1rem}
+}
+@media(min-width:601px){.tg-hamburger{display:none}.tg-actions-desktop{display:flex!important}}
+@media(min-width:601px) and (max-width:960px){
+  .tg-detail{display:none}
+  .tg-detail.force-show{display:flex;position:absolute;right:0;top:0;bottom:0;z-index:30;box-shadow:-4px 0 16px rgba(0,0,0,.3);background:var(--bg)}
+  .tg-detail-toggle{display:block}
+  .tg-hamburger{display:none}
+  .tg-actions-desktop{display:flex!important}
+}
+@media(min-width:961px){
+  .tg-detail{display:flex}
+  .tg-detail-toggle{display:none}
+}
+/* .tg-back removed — tapping chat name opens sidebar overlay instead */
+
 /* ── Responsive ──────────────────────────────────────── */
 @media(max-width:600px){
-  .hdr-title{font-size:1.1rem}
-  .hdr-logo{font-size:2.4rem}
-  .card{padding:14px}
+  .hdr{padding:8px 0 4px}
+  .hdr-title{font-size:1rem}
+  .hdr-logo{font-size:1.8rem}
+  .hdr-mode{font-size:.6rem;padding:2px 6px}
+  .sec-hdr{flex-wrap:wrap;gap:6px}
+  .sec-title{font-size:.95rem}
+  .card{padding:12px}
   .card-value{font-size:1.3rem}
   .archive-row{flex-direction:column;gap:8px}
   .archive-actions{width:100%}
   .archive-actions .btn{flex:1}
   .device-row.this-device{margin:-10px -12px;padding:10px 12px}
+  .chat-bubble{max-width:88%;padding:6px 10px;border-radius:12px 12px 12px 3px}
+  .chat-bubble.mine{border-radius:12px 12px 3px 12px}
+  .groupSubTab{font-size:.75rem;padding:5px 10px}
 }
 </style>
 </head>
@@ -320,31 +456,43 @@ body{
 
 <!-- ═══════════════════════════════════════════════════════ HEADER -->
 <header class="hdr">
-  <span class="hdr-logo">⛅️</span>
-  <div>
-    <div class="hdr-title">Safecloud</div>
-    <span class="hdr-mode" id="modeTag">Local</span>
-  </div>
+  <a onclick="switchTab('overview')" class="hdr-brand" style="cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:8px;flex-shrink:0">
+    <span class="hdr-logo">🌦️</span>
+    <div>
+      <div class="hdr-title" style="color:var(--text)">Safecloud</div>
+      <span class="hdr-mode" id="modeTag">Local</span>
+    </div>
+  </a>
+  <!-- Tabs inline in header (desktop) -->
+  <nav class="tabs hdr-tabs-desktop" id="tabs">
+    <button class="tab" data-tab="collab"><span class="tab-icon">💬</span><span class="tab-label">Collab</span></button>
+    <button class="tab" data-tab="files"><span class="tab-icon">📂</span><span class="tab-label">Files</span></button>
+    <button class="tab" data-tab="sync"><span class="tab-icon">🔄</span><span class="tab-label">Sync</span></button>
+    <button class="tab" data-tab="archives"><span class="tab-icon">🗄️</span><span class="tab-label">Archives</span></button>
+    <button class="tab" data-tab="devices"><span class="tab-icon">📱</span><span class="tab-label">Devices</span></button>
+    <button class="tab" data-tab="history"><span class="tab-icon">🕐</span><span class="tab-label">History</span></button>
+    <button class="tab" data-tab="network"><span class="tab-icon">🌐</span><span class="tab-label">Network</span></button>
+    <button class="tab" data-tab="settings"><span class="tab-icon">⚙️</span><span class="tab-label">Settings</span></button>
+    <button class="tab" data-tab="help"><span class="tab-icon">❓</span><span class="tab-label">Help</span></button>
+  </nav>
   <div class="hdr-right">
     <span class="hdr-dot" id="authDot" title="Authentication status"></span>
-    <button class="btn btn-ghost" id="lockBtn" onclick="toggleLock()">
-      <span data-q-text="keys.auth.unlock">Unlock</span>
+    <button class="hdr-lock" id="lockBtn" onclick="toggleLock()" title="Lock/Unlock encryption keys" style="display:flex;align-items:center;gap:4px">
+      <span>🔒</span><span class="lock-label" id="lockLabel" data-q-text="console.nav.lock">Lock</span>
     </button>
   </div>
 </header>
-
-<!-- ═══════════════════════════════════════════════════════ TABS -->
-<nav class="tabs" id="tabs">
-  <button class="tab active" data-tab="overview"><span data-q-text="console.nav.overview">Overview</span></button>
-  <button class="tab" data-tab="files"><span data-q-text="console.nav.files">Files</span></button>
-  <button class="tab" data-tab="sync"><span data-q-text="console.nav.sync">Sync</span></button>
-  <button class="tab" data-tab="archives"><span data-q-text="console.nav.archives">Archives</span></button>
-  <button class="tab" data-tab="devices"><span data-q-text="console.nav.devices">Devices</span></button>
-  <button class="tab" data-tab="contacts"><span>Contacts</span></button>
-  <button class="tab" data-tab="history"><span>History</span></button>
-  <button class="tab" data-tab="network"><span data-q-text="console.nav.network">Network</span></button>
-  <button class="tab" data-tab="settings"><span data-q-text="console.nav.settings">Settings</span></button>
-  <button class="tab" data-tab="help"><span>Help</span></button>
+<!-- Tabs below header (mobile) -->
+<nav class="hdr-tabs-mobile" id="tabsMobile">
+  <button class="tab" data-tab="collab"><span class="tab-icon">💬</span><span class="tab-label">Collab</span></button>
+  <button class="tab" data-tab="files"><span class="tab-icon">📂</span><span class="tab-label">Files</span></button>
+  <button class="tab" data-tab="sync"><span class="tab-icon">🔄</span><span class="tab-label">Sync</span></button>
+  <button class="tab" data-tab="archives"><span class="tab-icon">🗄️</span><span class="tab-label">Archives</span></button>
+  <button class="tab" data-tab="devices"><span class="tab-icon">📱</span><span class="tab-label">Devices</span></button>
+  <button class="tab" data-tab="history"><span class="tab-icon">🕐</span><span class="tab-label">History</span></button>
+  <button class="tab" data-tab="network"><span class="tab-icon">🌐</span><span class="tab-label">Network</span></button>
+  <button class="tab" data-tab="settings"><span class="tab-icon">⚙️</span><span class="tab-label">Settings</span></button>
+  <button class="tab" data-tab="help"><span class="tab-icon">❓</span><span class="tab-label">Help</span></button>
 </nav>
 
 <!-- ═══════════════════════════════════════════════ OVERVIEW PANEL -->
@@ -380,6 +528,16 @@ body{
       <div class="card-value" id="statArchives">—</div>
       <div class="card-sub" id="statArchivesNote">local backups</div>
     </div>
+  </div>
+
+  <!-- Network stats (public network overview) -->
+  <div class="card" style="display:flex;align-items:center;gap:16px;padding:14px 18px;margin-bottom:16px">
+    <span style="font-size:1.5rem">🌐</span>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:.82rem;font-weight:600;margin-bottom:2px">Public network</div>
+      <div style="font-size:.75rem;color:var(--text-muted)" id="networkStatsLine">Connecting...</div>
+    </div>
+    <button class="btn btn-sm" onclick="switchTab('network')" style="font-size:.75rem;flex-shrink:0">Details</button>
   </div>
 
   <!-- Folder summary on overview -->
@@ -584,58 +742,299 @@ body{
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════ CONTACTS PANEL -->
-<div class="panel" id="p-contacts">
-  <div class="sec-hdr">
-    <div class="sec-title">Contacts</div>
-    <a href="/Safecloud/docs/contacts.html" target="_blank" class="help-link">? Help</a>
-    <button class="btn btn-primary btn-sm" onclick="inviteContact()">+ Invite</button>
-  </div>
+<!-- ═══════════════════════════════════════════════ COLLABORATION PANEL -->
+<div class="panel" id="p-collab">
 
-  <!-- Invite methods -->
-  <div class="card" id="invitePanel" style="display:none;margin-bottom:16px">
-    <div style="font-weight:600;margin-bottom:8px">Invite someone</div>
-    <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:12px">Send an invite via any channel. They'll get a link to install Safecloud and connect with you.</div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-      <button class="btn btn-sm" onclick="inviteVia('email')" style="display:flex;align-items:center;gap:4px">📧 Email</button>
-      <button class="btn btn-sm" onclick="inviteVia('sms')" style="display:flex;align-items:center;gap:4px">💬 SMS</button>
-      <button class="btn btn-sm" onclick="inviteVia('link')" style="display:flex;align-items:center;gap:4px">🔗 Copy link</button>
-      <button class="btn btn-sm" onclick="inviteVia('qr')" style="display:flex;align-items:center;gap:4px">📱 QR code</button>
+  <!-- Telegram-style: sidebar list + chat area -->
+  <div class="tg-layout">
+
+    <!-- ── LEFT: conversation list ──────────────────── -->
+    <div class="tg-sidebar" id="tgSidebar">
+      <!-- Sidebar tabs: Groups / Contacts -->
+      <div class="tg-sidebar-tabs">
+        <button class="tg-stab active" data-stab="groups" onclick="collabSideTab('groups')">Groups</button>
+        <button class="tg-stab" data-stab="contacts" onclick="collabSideTab('contacts')">Contacts</button>
+      </div>
+
+      <!-- Search -->
+      <div style="padding:6px 10px">
+        <input type="text" id="collabSearch" placeholder="Search…" oninput="collabFilter(this.value)"
+          style="width:100%;border:none;border-radius:18px;padding:7px 14px;font-size:.82rem;background:rgba(0,0,0,0.2);color:var(--text);outline:none">
+      </div>
+
+      <!-- Groups list -->
+      <div class="tg-list" id="tgGroupsList">
+        <div id="groupList" style="padding:0 4px">
+          <div style="text-align:center;padding:28px 12px;color:var(--text-muted);font-size:.82rem">No groups yet</div>
+        </div>
+      </div>
+
+      <!-- Contacts list -->
+      <div class="tg-list" id="tgContactsList" style="display:none">
+        <div id="contactList" style="padding:0 4px">
+          <div style="text-align:center;padding:28px 12px;color:var(--text-muted);font-size:.82rem">No contacts yet</div>
+        </div>
+      </div>
+
+      <!-- FAB — floating action button like Telegram's pencil -->
+      <button class="tg-fab" id="collabNewBtn" onclick="createGroup()" title="New group">✏️</button>
     </div>
-    <div class="field" id="inviteEmailField">
-      <label>Email or phone</label>
-      <div style="display:flex;gap:8px">
-        <input type="text" id="inviteAddr" placeholder="friend@example.com" style="flex:1">
-        <button class="btn btn-primary btn-sm" onclick="sendInvite()">Send</button>
+
+    <!-- ── RIGHT: chat / detail area ────────────────── -->
+    <div class="tg-main" id="tgMain">
+      <!-- Empty state -->
+      <div id="tgEmpty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted);text-align:center;padding:40px">
+        <div style="font-size:3rem;margin-bottom:12px">💬</div>
+        <div style="font-size:1rem;margin-bottom:4px">Select a conversation</div>
+        <div style="font-size:.82rem">Pick a group or contact to start chatting</div>
+      </div>
+
+  <!-- Active group detail (shown when a group is selected) -->
+  <div id="groupDetail" style="display:none;flex-direction:column;flex:1;min-height:0">
+    <!-- Telegram-style chat header -->
+    <div class="tg-chat-header">
+      <div class="tg-conv-avatar" id="groupDetailIcon">📁</div>
+      <div style="flex:1;min-width:0;cursor:pointer" onclick="toggleChatSidebar()">
+        <div class="tg-chat-title" id="groupDetailName">Group name</div>
+        <div class="tg-chat-subtitle" id="groupDetailSub">3 members</div>
+      </div>
+      <!-- Desktop: action buttons visible inline -->
+      <div class="tg-chat-actions tg-actions-desktop">
+        <button onclick="toggleGroupSearch()" title="Search">🔍</button>
+        <button onclick="groupSubTab('files')" title="Files">📁</button>
+        <button onclick="inviteToGroup()" title="Invite">➕</button>
+        <button onclick="groupSubTab('settings')" title="Settings">⚙️</button>
+      </div>
+      <!-- Mobile: hamburger that expands to show actions -->
+      <button class="tg-hamburger" onclick="toggleChatMenu()" title="Menu">☰</button>
+      <!-- Dropdown menu (mobile) -->
+      <div class="tg-chat-menu" id="chatMenu" style="display:none">
+        <button onclick="toggleGroupSearch();toggleChatMenu()">🔍 Search</button>
+        <button onclick="groupSubTab('files');toggleChatMenu()">📁 Files</button>
+        <button onclick="groupSubTab('members');toggleChatMenu()">👥 Members</button>
+        <button onclick="inviteToGroup();toggleChatMenu()">➕ Invite</button>
+        <button onclick="groupSubTab('settings');toggleChatMenu()">⚙️ Settings</button>
+        <button onclick="toggleDetailPane();toggleChatMenu()">ℹ️ Info panel</button>
+      </div>
+    </div>
+
+    <!-- Invite panel (hidden by default) -->
+    <div class="card" id="groupInvitePanel" style="display:none;margin-bottom:16px">
+      <div style="font-weight:600;margin-bottom:8px">Invite to this group</div>
+      <div style="font-size:.85rem;color:var(--text-muted);margin-bottom:12px">Pick a contact or enter a phone number or email.</div>
+      <div id="groupContactPicker" style="margin-bottom:12px"></div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input type="text" id="groupInviteAddr" placeholder="Phone or email" style="flex:1">
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Nickname for this group</label>
+        <input type="text" id="groupNickname" placeholder="How should others see them?">
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px">Pre-filled from their contact name. They can change it.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="groupInviteVia('sms')" style="display:flex;align-items:center;gap:4px">💬 SMS</button>
+        <button class="btn btn-sm" onclick="groupInviteVia('email')" style="display:flex;align-items:center;gap:4px">📧 Email</button>
+        <button class="btn btn-sm" onclick="groupInviteVia('share')" style="display:flex;align-items:center;gap:4px">📤 Share</button>
+        <button class="btn btn-sm" onclick="groupInviteVia('link')" style="display:flex;align-items:center;gap:4px">🔗 Copy link</button>
+        <button class="btn btn-sm" onclick="groupInviteVia('qr')" style="display:flex;align-items:center;gap:4px">📱 QR</button>
+      </div>
+    </div>
+
+    <!-- Sub-panels toggled by header action buttons -->
+
+    <!-- CHAT sub-panel — fills remaining height, composer sticks to bottom -->
+    <div class="groupSub" id="groupSubChat" style="display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden">
+      <!-- Search bar (toggleable) -->
+      <div id="groupSearchBar" style="display:none;padding:8px;background:var(--surface);border-bottom:1px solid var(--surface-border)">
+        <div style="display:flex;gap:6px">
+          <input type="text" id="groupSearchInput" placeholder="Search messages…" oninput="groupSearchMessages(this.value)"
+            style="flex:1;border:1px solid var(--surface-border);border-radius:var(--radius-sm);padding:6px 10px;font-size:.85rem;background:rgba(0,0,0,0.15);color:var(--text);outline:none">
+          <button onclick="toggleGroupSearch()" class="btn btn-sm">✕</button>
+        </div>
+        <div id="groupSearchResults" style="font-size:.78rem;color:var(--text-muted);margin-top:4px;max-height:200px;overflow-y:auto"></div>
+      </div>
+
+      <!-- Pinned message bar (shows current pinned message, click to navigate) -->
+      <div id="groupPinnedBar" style="display:none;padding:6px 12px;background:rgba(122,230,207,0.08);border-bottom:1px solid rgba(122,230,207,0.15);cursor:pointer;font-size:.78rem" onclick="navigateToPinned()">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="color:var(--accent);font-size:.7rem">📌</span>
+          <span id="groupPinnedText" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)"></span>
+          <span id="groupPinnedCount" style="color:var(--text-muted);font-size:.7rem"></span>
+        </div>
+      </div>
+
+      <!-- Messages area with wallpaper + infinite scroll -->
+      <div id="groupChatArea" style="flex:1;overflow-y:auto;padding:12px;font-size:.88rem;background-size:cover;background-position:center;background-repeat:no-repeat;background-color:rgba(0,0,0,0.1);position:relative">
+        <!-- Infinite scroll spinner (shows while loading older messages) -->
+        <div id="groupLoadingOlder" style="display:none;text-align:center;padding:12px">
+          <div style="display:inline-block;width:20px;height:20px;border:2px solid var(--surface-border);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite"></div>
+        </div>
+        <div id="groupChatMessages"></div>
+        <!-- Load newer messages trigger -->
+        <div id="groupLoadNewer" style="display:none;text-align:center;padding:8px">
+          <button class="btn btn-sm" onclick="groupLoadNewerMessages()" style="font-size:.75rem;opacity:.7">Load newer messages</button>
+        </div>
+      </div>
+
+      <!-- Scroll-to-end FAB (shows when scrolled away from bottom) -->
+      <button id="groupScrollEnd" onclick="groupScrollToEnd()" style="display:none;position:absolute;right:16px;bottom:60px;width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--surface-border);color:var(--text);cursor:pointer;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:20;display:none;align-items:center;justify-content:center">↓</button>
+
+      <!-- @ mentions badge (shows in control data area, not in scrolling chat) -->
+      <div id="groupMentionBadge" style="display:none;position:absolute;right:16px;bottom:100px;cursor:pointer;z-index:20" onclick="groupNextMention()">
+        <div style="background:var(--accent);color:#0b2a2b;border-radius:12px;padding:3px 8px;font-size:.72rem;font-weight:700;display:flex;align-items:center;gap:3px;box-shadow:0 2px 8px rgba(0,0,0,.3)">
+          <span>@</span><span id="groupMentionCount">0</span>
+        </div>
+      </div>
+      <!-- Reply preview -->
+      <div id="groupReplyPreview" style="display:none;padding:6px 12px;font-size:.78rem;color:var(--accent);border-left:3px solid var(--accent);background:var(--surface);margin:0">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span id="groupReplyText" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1"></span>
+          <button onclick="clearReply()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.9rem;padding:0 0 0 8px">✕</button>
+        </div>
+      </div>
+      <!-- Compose bar -->
+      <div style="display:flex;gap:6px;align-items:flex-end;padding:8px 12px;background:var(--surface);border-top:1px solid var(--surface-border)">
+        <label style="cursor:pointer;font-size:1.1rem;padding:4px 2px" title="Attach file">
+          📎<input type="file" id="groupFileInput" onchange="groupAttachFile(this)" style="display:none" multiple>
+        </label>
+        <button onclick="groupShowStickers()" style="background:none;border:none;cursor:pointer;font-size:1.1rem;padding:4px 2px" title="Stickers">😊</button>
+        <textarea id="groupChatInput" placeholder="Message…" rows="1"
+          style="flex:1;resize:none;border:1px solid var(--surface-border);border-radius:18px;padding:8px 14px;font-size:.88rem;font-family:var(--font-body);background:rgba(0,0,0,0.15);color:var(--text);outline:none;max-height:120px"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();groupSendChat()}"></textarea>
+        <button onclick="toggleGroupSearch()" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 2px;color:var(--text-muted)" title="Search">🔍</button>
+        <button class="btn btn-primary btn-sm" onclick="groupSendChat()" style="padding:8px 16px;border-radius:18px">↑</button>
+      </div>
+    </div>
+
+    <!-- Sticker picker (hidden by default) -->
+    <div id="groupStickerPicker" style="display:none;position:absolute;bottom:60px;left:0;right:0;background:var(--surface);border:1px solid var(--surface-border);border-radius:var(--radius);padding:8px;max-height:200px;overflow-y:auto;z-index:50">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-weight:600;font-size:.82rem">Stickers</span>
+        <button onclick="document.getElementById('groupStickerPicker').style.display='none'" style="background:none;border:none;color:var(--text-muted);cursor:pointer">✕</button>
+      </div>
+      <div id="groupStickerGrid" style="display:flex;gap:6px;flex-wrap:wrap">
+        <div style="text-align:center;padding:16px;color:var(--text-muted);font-size:.82rem;width:100%">No sticker sets installed</div>
+      </div>
+    </div>
+
+    <!-- FILES sub-panel -->
+    <div class="card groupSub" id="groupSubFiles" style="display:none;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div style="font-weight:600">Shared files</div>
+        <div style="display:flex;gap:6px">
+          <input type="text" id="groupFileSearch" placeholder="Search files…" oninput="groupSearchFiles(this.value)"
+            style="border:1px solid var(--surface-border);border-radius:var(--radius-sm);padding:4px 8px;font-size:.82rem;background:rgba(0,0,0,0.15);color:var(--text);outline:none;width:140px">
+          <label class="btn btn-sm" style="cursor:pointer">+ Upload<input type="file" onchange="groupUploadFile(this)" style="display:none" multiple></label>
+        </div>
+      </div>
+      <div id="groupTree" style="font-size:.88rem">Loading tree...</div>
+    </div>
+
+    <!-- MEMBERS sub-panel -->
+    <div class="card groupSub" id="groupSubMembers" style="display:none;margin-bottom:16px">
+      <div style="font-weight:600;margin-bottom:8px">Participants</div>
+      <div id="groupParticipants" style="font-size:.88rem">Loading...</div>
+    </div>
+
+    <!-- SETTINGS sub-panel (owner/admin) -->
+    <div class="card groupSub" id="groupSubSettings" style="display:none;margin-bottom:16px">
+      <div style="font-weight:600;margin-bottom:12px">Group settings</div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Group name</label>
+        <input type="text" id="groupSettingsName" style="width:100%">
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Wallpaper</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label class="btn btn-sm" style="cursor:pointer">Choose image<input type="file" accept="image/*" onchange="groupSetWallpaper(this)" style="display:none"></label>
+          <button class="btn btn-sm" onclick="groupClearWallpaper()">Clear</button>
+        </div>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px">Wallpaper is shared with all group participants.</div>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Accent color</label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="groupColorPicker">
+          <button class="color-swatch" onclick="groupSetAccent('#7ae6cf')" style="background:#7ae6cf" title="Mint"></button>
+          <button class="color-swatch" onclick="groupSetAccent('#60a5fa')" style="background:#60a5fa" title="Blue"></button>
+          <button class="color-swatch" onclick="groupSetAccent('#a78bfa')" style="background:#a78bfa" title="Purple"></button>
+          <button class="color-swatch" onclick="groupSetAccent('#f472b6')" style="background:#f472b6" title="Pink"></button>
+          <button class="color-swatch" onclick="groupSetAccent('#fbbf24')" style="background:#fbbf24" title="Amber"></button>
+          <button class="color-swatch" onclick="groupSetAccent('#4ade80')" style="background:#4ade80" title="Green"></button>
+          <button class="color-swatch" onclick="groupSetAccent('#fb923c')" style="background:#fb923c" title="Orange"></button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Auto-delete messages</label>
+        <select id="groupRetention" onchange="groupSetRetention(this.value)" style="padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--surface-border);background:var(--surface);color:var(--text)">
+          <option value="0">Never</option>
+          <option value="1">After 1 day</option>
+          <option value="7">After 7 days</option>
+          <option value="30">After 30 days</option>
+          <option value="90">After 90 days</option>
+          <option value="365">After 1 year</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:12px">
+        <label>Attachment size limit per file</label>
+        <select id="groupAttachLimit" onchange="groupSetAttachLimit(this.value)" style="padding:6px 10px;border-radius:var(--radius-sm);border:1px solid var(--surface-border);background:var(--surface);color:var(--text)">
+          <option value="0">No limit</option>
+          <option value="1048576">1 MB</option>
+          <option value="10485760">10 MB</option>
+          <option value="52428800">50 MB</option>
+          <option value="104857600">100 MB</option>
+        </select>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px">Each participant can override this in their own global settings.</div>
+      </div>
+      <div class="field">
+        <label>Sticker sets</label>
+        <div id="groupStickerSets" style="font-size:.85rem;color:var(--text-muted)">No sticker sets</div>
+        <label class="btn btn-sm" style="cursor:pointer;margin-top:6px">+ Add sticker set<input type="file" accept=".zip,.tar.gz" onchange="groupAddStickerSet(this)" style="display:none"></label>
+        <div style="font-size:.75rem;color:var(--text-muted);margin-top:4px">A sticker set is a folder of images with a CID. Everyone in the group can use it.</div>
       </div>
     </div>
   </div>
+    </div><!-- /tg-main -->
 
-  <!-- Contact list -->
-  <div class="card" id="contactList">
-    <div style="text-align:center;padding:20px;color:var(--text-muted)">Loading contacts...</div>
-  </div>
+    <!-- ── RIGHT: detail / info pane ───────────────────── -->
+    <div class="tg-detail" id="tgDetail">
+      <div class="tg-detail-header">
+        <span id="detailTitle">Info</span>
+        <button class="tg-detail-toggle" onclick="toggleDetailPane()" style="font-size:.9rem">✕</button>
+      </div>
 
-  <!-- Contribution graph -->
-  <div class="sec-hdr" style="margin-top:20px">
-    <div class="sec-title">Activity</div>
-  </div>
-  <div class="card" id="contactGraph">
-    <div style="display:flex;gap:2px;flex-wrap:wrap;padding:4px 0" id="contribGrid"></div>
-    <div style="display:flex;justify-content:space-between;font-size:.72rem;color:var(--text-dim);margin-top:6px">
-      <span>26 weeks ago</span><span>Now</span>
-    </div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.75rem;color:var(--text-muted)">
-      <span>Less</span>
-      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--surface)"></span>
-      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(94,234,212,.2)"></span>
-      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(94,234,212,.4)"></span>
-      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(94,234,212,.7)"></span>
-      <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--teal,#5eead4)"></span>
-      <span>More</span>
-    </div>
-  </div>
-</div>
+      <!-- Participants section (default view) -->
+      <div class="tg-detail-section" id="detailParticipants">
+        <h4>Participants <span id="detailMemberCount" style="font-weight:400"></span></h4>
+        <div id="detailMemberList"></div>
+      </div>
+
+      <!-- Pinned messages section -->
+      <div class="tg-detail-section" id="detailPinned" style="display:none">
+        <h4>Pinned messages <span id="detailPinnedCount" style="font-weight:400"></span></h4>
+        <div id="detailPinnedList"></div>
+      </div>
+
+      <!-- Media preview (replaces lightbox on desktop) -->
+      <div class="tg-detail-section" id="detailPreview" style="display:none">
+        <h4>Preview</h4>
+        <div class="tg-detail-preview" id="detailPreviewContent"></div>
+      </div>
+
+      <!-- Shared files quick view -->
+      <div class="tg-detail-section" id="detailFiles" style="display:none">
+        <h4>Shared files</h4>
+        <div id="detailFileList" style="font-size:.8rem"></div>
+      </div>
+
+      <!-- Group info -->
+      <div class="tg-detail-section" id="detailGroupInfo">
+        <h4>Group info</h4>
+        <div id="detailInfoContent" style="font-size:.8rem;color:var(--text-muted)"></div>
+      </div>
+    </div><!-- /tg-detail -->
+  </div><!-- /tg-layout -->
+</div><!-- /p-collab -->
 
 <!-- ═══════════════════════════════════════════════ HISTORY PANEL -->
 <div class="panel" id="p-history">
@@ -1095,6 +1494,18 @@ for (var ti = 0; ti < tabs.length; ti++) {
   });
 }
 
+/* ── switchTab (used by logo click for Overview) ── */
+window.switchTab = function (target) {
+  var allTabs = document.querySelectorAll('.tab');
+  for (var i = 0; i < allTabs.length; i++) {
+    allTabs[i].classList.toggle('active', allTabs[i].getAttribute('data-tab') === target);
+  }
+  var panels = document.querySelectorAll('.panel');
+  for (var k = 0; k < panels.length; k++) {
+    panels[k].classList.toggle('active', panels[k].id === 'p-' + target);
+  }
+};
+
 /* ── Auth state ──────────────────────────────────── */
 var _authed = false;
 var authDot = document.getElementById('authDot');
@@ -1104,9 +1515,9 @@ function _updateAuthUI(authenticated) {
   _authed = authenticated;
   if (authDot) authDot.classList.toggle('ok', authenticated);
   if (lockBtn) {
-    lockBtn.querySelector('span').textContent = authenticated
-      ? Q_Text('keys.auth.lock') || 'Lock'
-      : Q_Text('keys.auth.unlock') || 'Unlock';
+    lockBtn.querySelector('span').textContent = authenticated ? '🔓' : '🔒';
+    var label = document.getElementById('lockLabel');
+    if (label) label.textContent = authenticated ? 'Unlock' : 'Lock';
   }
 }
 
@@ -1568,7 +1979,7 @@ function _loadContacts() {
       var bg = colors[i % colors.length];
       var statusCls = c.accepted ? 'status-accepted' : 'status-pending';
       var statusTxt = c.accepted ? '✅ Connected' : '⏳ Pending';
-      html += '<div class="contact-row">';
+      html += '<div class="contact-row" style="cursor:pointer" onclick="viewContact(\'' + _esc(c.id || c.email || '') + '\')">';
       html += '<div class="contact-avatar" style="background:' + bg + '22;color:' + bg + '">' + initials + '</div>';
       html += '<div class="contact-info">';
       html += '<div class="contact-name">' + _esc(c.name || c.email) + '</div>';
@@ -1614,6 +2025,1096 @@ window.inviteVia = function (method) {
 window.sendInvite = function () {
   var addr = document.getElementById('inviteAddr').value;
   if (addr) ap('/api/contacts/invite', 'POST', { address: addr }).then(_loadContacts);
+};
+
+/* ── Contact detail view ───────────────────────────── */
+window.viewContact = function (contactId) {
+  ap('/api/contacts/' + encodeURIComponent(contactId)).then(function (c) {
+    if (!c) return;
+    // Show contact detail in the right detail pane on desktop, or as an overlay on mobile
+    var pane = document.getElementById('tgDetail');
+    var isDesktop = window.innerWidth > 960 && pane && !pane.classList.contains('collapsed');
+
+    var colors = ['#5eead4','#60a5fa','#a78bfa','#f472b6','#fbbf24','#4ade80'];
+    var colorIdx = 0;
+    for (var i = 0; i < (c.name || '').length; i++) colorIdx = (colorIdx + (c.name || '').charCodeAt(i)) % colors.length;
+    var color = colors[colorIdx];
+    var initials = (c.name || c.email || '?').split(/\s/).map(function(w){return w[0]}).join('').substring(0,2).toUpperCase();
+
+    var html = '<div style="text-align:center;padding:16px 0">'
+      + '<div style="width:56px;height:56px;border-radius:50%;background:' + color + '22;color:' + color + ';display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;margin:0 auto 8px">' + initials + '</div>'
+      + '<div style="font-weight:600;font-size:1rem">' + _esc(c.name || 'Unknown') + '</div>'
+      + (c.email ? '<div style="font-size:.8rem;color:var(--text-muted)">' + _esc(c.email) + '</div>' : '')
+      + (c.phone ? '<div style="font-size:.8rem;color:var(--text-muted)">' + _esc(c.phone) + '</div>' : '')
+      + '<div style="font-size:.72rem;margin-top:4px;color:' + (c.accepted ? '#34d399' : 'var(--text-muted)') + '">' + (c.accepted ? '✅ Connected' : '⏳ Pending') + '</div>'
+      + '</div>';
+
+    // Groups in common
+    var groups = c.groupsInCommon || [];
+    if (groups.length) {
+      html += '<div style="border-top:1px solid var(--surface-border);padding:12px">'
+        + '<div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:8px">' + groups.length + ' group' + (groups.length === 1 ? '' : 's') + ' in common</div>';
+      groups.forEach(function (g) {
+        html += '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer" onclick="openGroup(\'' + _esc(g.id) + '\')">'
+          + '<span style="font-size:1.1rem">' + (g.icon || '\ud83d\udcc1') + '</span>'
+          + '<div style="flex:1;min-width:0"><div style="font-size:.82rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + _esc(g.name) + '</div>'
+          + '<div style="font-size:.7rem;color:var(--text-muted)">' + (g.memberCount || 0) + ' members</div></div>'
+          + '</div>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div style="border-top:1px solid var(--surface-border);padding:12px;text-align:center">'
+        + '<div style="font-size:.78rem;color:var(--text-muted)">No groups in common</div>'
+        + '<button class="btn btn-sm" onclick="createGroupWithContact(\'' + _esc(contactId) + '\')" style="margin-top:8px;font-size:.78rem">Create a group together</button>'
+        + '</div>';
+    }
+
+    // Actions
+    html += '<div style="border-top:1px solid var(--surface-border);padding:12px;display:flex;flex-direction:column;gap:6px">'
+      + '<button class="btn btn-sm" onclick="createGroupWithContact(\'' + _esc(contactId) + '\')" style="font-size:.78rem">📂 New shared group</button>'
+      + '<button class="btn btn-sm" style="font-size:.78rem;color:var(--text-muted)">🔕 Mute notifications</button>'
+      + '</div>';
+
+    if (isDesktop) {
+      showInDetailPane(html, _esc(c.name || 'Contact'));
+    } else {
+      // On mobile / narrow: show in groupDetail area
+      document.getElementById('tgEmpty').style.display = 'none';
+      var gd = document.getElementById('groupDetail');
+      gd.style.display = 'flex';
+      document.querySelectorAll('.groupSub').forEach(function(el) { el.style.display = 'none'; });
+      var chatHeader = document.querySelector('.tg-chat-header');
+      if (chatHeader) {
+        document.getElementById('groupDetailName').textContent = c.name || 'Contact';
+        document.getElementById('groupDetailIcon').textContent = initials;
+        document.getElementById('groupDetailSub').textContent = c.accepted ? 'Connected' : 'Pending';
+      }
+      var chatArea = document.getElementById('groupSubChat');
+      if (chatArea) {
+        chatArea.style.display = 'flex';
+        document.getElementById('groupChatMessages').innerHTML = html;
+      }
+    }
+  });
+};
+
+window.createGroupWithContact = function (contactId) {
+  // Pre-fill a group creation with this contact
+  createGroup();
+  // Auto-fill the contact in the invite
+  setTimeout(function () {
+    var addr = document.getElementById('groupInviteAddr');
+    if (addr) addr.value = contactId;
+  }, 100);
+};
+
+/* ── Groups panel ──────────────────────────────────── */
+var _currentGroupId = null;
+
+function _loadGroups() {
+  ap('/api/groups').then(function (r) {
+    if (!r.groups) return;
+    var list = document.getElementById('groupList');
+    if (!list) return;
+    if (!r.groups.length) {
+      list.innerHTML = '<div style="text-align:center;padding:28px 20px"><div style="font-size:2rem;margin-bottom:8px">👥</div><div style="font-weight:600;margin-bottom:4px">No groups yet</div><div style="color:var(--text-muted);font-size:.85rem">Set a folder to Collaborate mode, or tap + New group.</div></div>';
+      return;
+    }
+    var html = '';
+    r.groups.forEach(function (g) {
+      var unread = g.unreadCount ? '<span style="background:var(--accent);color:var(--text-inv);font-size:.7rem;padding:1px 6px;border-radius:10px;margin-left:6px">' + g.unreadCount + '</span>' : '';
+      var participants = (g.participants || []).map(function(p) { return _esc(p.nickname || 'User'); }).join(', ');
+      var ago = g.lastActivity ? _timeAgo(g.lastActivity) : '';
+      html += '<div class="contact-row" style="cursor:pointer" onclick="openGroup(\'' + _esc(g.id) + '\')">';
+      html += '<div class="contact-avatar" style="background:rgba(94,234,212,.12);color:#5eead4;font-size:1.2rem">📁</div>';
+      html += '<div class="contact-info" style="flex:1;min-width:0">';
+      html += '<div class="contact-name">' + _esc(g.name || g.folderName || 'Untitled') + unread + '</div>';
+      html += '<div class="contact-email">' + participants + '</div>';
+      html += '</div>';
+      html += '<div style="font-size:.75rem;color:var(--text-muted);white-space:nowrap">' + ago + '</div>';
+      html += '</div>';
+    });
+    list.innerHTML = html;
+  }).catch(function () {});
+}
+
+function _timeAgo(ts) {
+  var diff = Date.now() - ts;
+  if (diff < 60000) return 'now';
+  if (diff < 3600000) return Math.floor(diff/60000) + 'm';
+  if (diff < 86400000) return Math.floor(diff/3600000) + 'h';
+  return Math.floor(diff/86400000) + 'd';
+}
+
+window.createGroup = function () {
+  var name = prompt('Group name (or pick a folder in the Sync tab):');
+  if (name) ap('/api/groups', 'POST', { name: name }).then(_loadGroups);
+};
+
+/* ── Sidebar tab switching ───────────────────────────── */
+window.collabSideTab = function (tab) {
+  document.querySelectorAll('.tg-stab').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-stab') === tab); });
+  document.getElementById('tgGroupsList').style.display = tab === 'groups' ? '' : 'none';
+  document.getElementById('tgContactsList').style.display = tab === 'contacts' ? '' : 'none';
+  var btn = document.getElementById('collabNewBtn');
+  if (btn) {
+    btn.textContent = tab === 'groups' ? '✏️ New group' : '➕ Add contact';
+    btn.onclick = tab === 'groups' ? createGroup : inviteContact;
+  }
+};
+
+window.collabFilter = function (q) {
+  q = q.toLowerCase();
+  document.querySelectorAll('.tg-conv').forEach(function (el) {
+    el.style.display = !q || (el.textContent || '').toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+  });
+};
+
+/* ── Tap chat name → sidebar overlay with chat list ── */
+window.toggleChatSidebar = function () {
+  // If overlay already open, close it
+  var existing = document.querySelector('.tg-sidebar-overlay');
+  if (existing) { existing.remove(); return; }
+
+  // Build overlay
+  var overlay = document.createElement('div');
+  overlay.className = 'tg-sidebar-overlay';
+
+  var panel = document.createElement('div');
+  panel.className = 'tg-sidebar-panel';
+  // Clone the sidebar content (group list)
+  var sidebar = document.getElementById('tgSidebar');
+  if (sidebar) panel.innerHTML = sidebar.innerHTML;
+
+  // Highlight current chat
+  var convs = panel.querySelectorAll('.tg-conv');
+  convs.forEach(function (el) {
+    el.classList.remove('active');
+    if (el.getAttribute('data-gid') === _currentGroupId) {
+      el.style.background = 'rgba(122,230,207,0.08)';
+    }
+    // Click a chat to switch to it
+    el.addEventListener('click', function () {
+      var gid = el.getAttribute('data-gid');
+      overlay.remove();
+      if (gid && gid !== _currentGroupId) window.openGroup(gid);
+    });
+  });
+
+  var bg = document.createElement('div');
+  bg.className = 'tg-overlay-bg';
+  bg.onclick = function () { overlay.remove(); };
+
+  overlay.appendChild(panel);
+  overlay.appendChild(bg);
+
+  // Insert into the tg-main so it covers only the chat area
+  var main = document.getElementById('tgMain');
+  if (main) {
+    main.style.position = 'relative';
+    main.appendChild(overlay);
+  }
+};
+
+/* ── Mobile hamburger chat menu ── */
+window.toggleChatMenu = function () {
+  var menu = document.getElementById('chatMenu');
+  if (menu) menu.style.display = menu.style.display === 'none' ? '' : 'none';
+};
+
+// Close menu when clicking outside
+document.addEventListener('click', function (e) {
+  var menu = document.getElementById('chatMenu');
+  if (menu && menu.style.display !== 'none') {
+    if (!e.target.closest('.tg-hamburger') && !e.target.closest('.tg-chat-menu')) {
+      menu.style.display = 'none';
+    }
+  }
+});
+
+window.closeGroupChat = function () {
+  _currentGroupId = null;
+  document.getElementById('tgEmpty').style.display = 'flex';
+  var gd = document.getElementById('groupDetail');
+  if (gd) gd.style.display = 'none';
+  // Mobile: show sidebar again
+  document.getElementById('tgSidebar').classList.remove('hidden');
+  document.getElementById('tgMain').classList.remove('hidden');
+  // Deselect in sidebar
+  document.querySelectorAll('.tg-conv').forEach(function (el) { el.classList.remove('active'); });
+};
+
+window.openGroup = function (groupId) {
+  _currentGroupId = groupId;
+  _noMoreOlder = false; // Reset infinite scroll guard for new group
+  _loadingOlder = false;
+  // Hide empty state, show detail
+  document.getElementById('tgEmpty').style.display = 'none';
+  var gd = document.getElementById('groupDetail');
+  gd.style.display = 'flex';
+  // Mobile: hide sidebar, show main
+  if (window.innerWidth <= 600) {
+    document.getElementById('tgSidebar').classList.add('hidden');
+  }
+  // Highlight in sidebar
+  document.querySelectorAll('.tg-conv').forEach(function (el) {
+    el.classList.toggle('active', el.getAttribute('data-gid') === groupId);
+  });
+  // Default to chat view
+  groupSubTab('chat');
+  ap('/api/groups/' + groupId).then(function (g) {
+    if (!g) return;
+    document.getElementById('groupDetailName').textContent = g.name || g.folderName || 'Group';
+    // Sync icon from group data (emoji or default folder icon)
+    var icon = g.icon || '📁';
+    document.getElementById('groupDetailIcon').textContent = icon;
+    var members = (g.participants || []).length;
+    var online = (g.participants || []).filter(function(p) { return p.online; }).length;
+    document.getElementById('groupDetailSub').textContent = members + ' member' + (members === 1 ? '' : 's') + (online ? ' · ' + online + ' online' : '');
+    // Populate the right detail pane
+    populateDetailPane(g);
+    // Update pinned bar
+    groupUpdatePinnedBar(g.pinnedMessages || []);
+    // Update mention badge
+    groupUpdateMentionBadge(g.myMentionCids || []);
+    // Participants
+    var phtml = '';
+    (g.participants || []).forEach(function (p) {
+      var statusIcon = p.online ? '🟢' : '⚪';
+      phtml += '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--surface-border)">';
+      phtml += '<span>' + statusIcon + '</span>';
+      phtml += '<span style="font-weight:500">' + _esc(p.nickname || 'User ' + (p.index || '')) + '</span>';
+      if (p.isYou) phtml += '<span style="font-size:.72rem;color:var(--text-muted)">(you)</span>';
+      phtml += '<span style="margin-left:auto;font-size:.75rem;color:var(--text-muted)">' + _esc(p.role || 'member') + '</span>';
+      phtml += '</div>';
+    });
+    document.getElementById('groupParticipants').innerHTML = phtml || '<div style="color:var(--text-muted)">No participants yet</div>';
+    // Tree
+    var thtml = '';
+    (g.items || []).forEach(function (item) {
+      var icon = item.type === 'folder' ? '📁' : '📄';
+      thtml += '<div style="display:flex;align-items:center;gap:6px;padding:4px 0">';
+      thtml += '<span>' + icon + '</span>';
+      thtml += '<span>' + _esc(item.name) + '</span>';
+      if (item.size) thtml += '<span style="margin-left:auto;font-size:.75rem;color:var(--text-muted)">' + _fmtSize(item.size) + '</span>';
+      thtml += '</div>';
+    });
+    document.getElementById('groupTree').innerHTML = thtml || '<div style="color:var(--text-muted)">Empty</div>';
+    // Load chat messages
+    _loadGroupChat();
+  });
+};
+
+window.inviteToGroup = function () {
+  var panel = document.getElementById('groupInvitePanel');
+  if (panel) panel.style.display = panel.style.display === 'none' ? '' : 'none';
+  // Load contacts into the picker
+  ap('/api/contacts').then(function (r) {
+    if (!r.contacts || !r.contacts.length) return;
+    var picker = document.getElementById('groupContactPicker');
+    if (!picker) return;
+    var html = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">';
+    r.contacts.forEach(function (c) {
+      html += '<button class="btn btn-sm" onclick="pickContactForGroup(\'' + _esc(c.id || c.email) + '\',\'' + _esc(c.name || '') + '\')" style="font-size:.82rem">' + _esc(c.name || c.email) + '</button>';
+    });
+    html += '</div>';
+    picker.innerHTML = html;
+  });
+};
+
+window.pickContactForGroup = function (contactId, name) {
+  var addrField = document.getElementById('groupInviteAddr');
+  var nickField = document.getElementById('groupNickname');
+  if (addrField) addrField.value = contactId;
+  if (nickField) {
+    // Pre-fill with first name, select it so user can type over
+    var firstName = name.split(/\s/)[0] || name;
+    nickField.value = firstName;
+    nickField.select();
+    nickField.focus();
+  }
+};
+
+window.groupInviteVia = function (method) {
+  var addr = document.getElementById('groupInviteAddr').value;
+  var nickname = document.getElementById('groupNickname').value;
+  if (!addr) return;
+
+  ap('/api/groups/' + _currentGroupId + '/invite', 'POST', {
+    address: addr, nickname: nickname
+  }).then(function (r) {
+    if (!r || !r.link) return;
+    var text = 'Join my Safecloud group: ' + r.link;
+
+    if (method === 'share' && navigator.share) {
+      navigator.share({ title: 'Safecloud group invite', text: text }).catch(function(){});
+    } else if (method === 'sms') {
+      var phone = addr.match(/^\+?\d/) ? addr : '';
+      window.open('sms:' + encodeURIComponent(phone) + '?body=' + encodeURIComponent(text));
+    } else if (method === 'email') {
+      var email = addr.indexOf('@') !== -1 ? addr : '';
+      window.open('mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent('Safecloud group') + '&body=' + encodeURIComponent(text));
+    } else if (method === 'link') {
+      navigator.clipboard.writeText(r.link).then(function () {
+        alert('Link copied');
+      }).catch(function () {
+        prompt('Copy this link:', r.link);
+      });
+    } else if (method === 'qr') {
+      // Show QR code (placeholder — needs a QR library)
+      alert('QR code for: ' + r.link);
+    }
+
+    // Hide invite panel, reload group
+    document.getElementById('groupInvitePanel').style.display = 'none';
+    window.openGroup(_currentGroupId);
+  });
+};
+
+/* ── Group sub-tabs ──────────────────────────────────── */
+window.groupSubTab = function (tab) {
+  document.querySelectorAll('.groupSubTab').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-subtab') === tab);
+  });
+  document.querySelectorAll('.groupSub').forEach(function (el) { el.style.display = 'none'; });
+  var target = document.getElementById('groupSub' + tab.charAt(0).toUpperCase() + tab.slice(1));
+  if (target) target.style.display = tab === 'chat' ? 'flex' : '';
+};
+
+/* ── Markdown renderer (safe subset) ────────────────── */
+function _renderMarkdown(text) {
+  var s = _esc(text);
+  // Code blocks (``` ... ```)
+  s = s.replace(/```([\s\S]*?)```/g, '<pre style="background:rgba(0,0,0,0.2);padding:8px;border-radius:4px;overflow-x:auto;font-size:.82rem;margin:4px 0"><code>$1</code></pre>');
+  // Inline code
+  s = s.replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,0.15);padding:1px 4px;border-radius:3px;font-size:.85em">$1</code>');
+  // Bold
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  // Italic
+  s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  // Strikethrough
+  s = s.replace(/~~(.+?)~~/g, '<del>$1</del>');
+  // Blockquote
+  s = s.replace(/^&gt; (.+)$/gm, '<div style="border-left:2px solid var(--accent);padding-left:8px;color:var(--text-muted);margin:2px 0">$1</div>');
+  // Links [text](url)
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener" style="color:var(--accent)">$1</a>');
+  // Auto-link bare URLs
+  s = s.replace(/(^|[^"=])(https?:\/\/[^\s<]+)/g, '$1<a href="$2" target="_blank" rel="noopener" style="color:var(--accent)">$2</a>');
+  // Line breaks
+  s = s.replace(/\n/g, '<br>');
+  return s;
+}
+
+/* ── Role badge ─────────────────────────────────────── */
+function _roleBadge(role) {
+  if (role === 'owner') return '<span style="font-size:.65rem;padding:1px 5px;border-radius:8px;background:var(--accent-soft);color:var(--accent);margin-left:4px;vertical-align:middle">owner</span>';
+  if (role === 'admin') return '<span style="font-size:.65rem;padding:1px 5px;border-radius:8px;background:rgba(96,165,250,0.15);color:#60a5fa;margin-left:4px;vertical-align:middle">admin</span>';
+  return '';
+}
+
+/* ── Render a single chat message ───────────────────── */
+function _renderChatMsg(msg) {
+  // System message — centered banner
+  if (msg.type === 'system') {
+    return '<div style="text-align:center;padding:8px 0;font-size:.78rem;color:var(--text-muted)"><span style="background:rgba(0,0,0,0.25);padding:4px 12px;border-radius:12px">' + _esc(msg.text || msg.systemType || '') + '</span></div>';
+  }
+
+  // Sticker message — just the image, no bubble
+  if (msg.sticker) {
+    return '<div class="chat-msg" data-cid="' + (msg.cid || '') + '" style="padding:4px 0"><img class="chat-sticker" src="' + _esc(msg.sticker.url || '') + '" alt="' + _esc(msg.sticker.name || 'sticker') + '" title="' + _esc(msg.sticker.set || '') + '"></div>';
+  }
+
+  var colors = ['#5eead4','#60a5fa','#a78bfa','#f472b6','#fbbf24','#4ade80','#fb923c','#e879f9'];
+  var hash = 0;
+  for (var i = 0; i < (msg.nickname || '').length; i++) hash = (hash + (msg.nickname || '').charCodeAt(i)) % colors.length;
+  var color = colors[hash];
+  var isMine = msg.isYou;
+
+  var html = '<div class="chat-msg" data-cid="' + (msg.cid || '') + '" style="display:flex;' + (isMine ? 'justify-content:flex-end' : '') + '">';
+  html += '<div class="chat-bubble' + (isMine ? ' mine' : '') + '">';
+
+  // Hover actions
+  html += '<div class="actions">';
+  html += '<button onclick="setReply(\'' + _esc(msg.cid || '') + '\',\'' + _esc((msg.nickname || '') + ': ' + (msg.text || '').substring(0, 40)) + '\')" title="Reply">↩</button>';
+  html += '<button onclick="groupReact(\'' + _esc(msg.cid || '') + '\',\'👍\')" title="React">👍</button>';
+  html += '<button onclick="groupPinMessage(\'' + _esc(msg.cid || '') + '\')" title="Pin">📌</button>';
+  html += '</div>';
+
+  // Reply preview (quoted message)
+  if (msg.replyTo) {
+    html += '<div style="font-size:.75rem;color:var(--accent);border-left:2px solid var(--accent);padding-left:6px;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.8">' + _esc(msg.replyTo) + '</div>';
+  }
+
+  // Nickname + role (not shown for own messages)
+  if (!isMine) {
+    html += '<div class="nick" style="color:' + color + '">' + _esc(msg.nickname || 'User') + _roleBadge(msg.role) + '</div>';
+  }
+
+  // Message body (markdown rendered)
+  if (msg.text) {
+    html += '<div class="body">' + _renderMarkdown(msg.text) + '</div>';
+  }
+
+  // File attachments (images inline, audio inline, video with play overlay, others as chips)
+  var atts = msg.attachments || msg.files || [];
+  if (atts.length) {
+    html += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">';
+    atts.forEach(function (att) {
+      var ftype = att.type || _guessFileType(att.name);
+      var sizeStr = att.size ? _fmtSize(att.size) : '';
+      if (att.deferred) {
+        html += '<div style="padding:8px 12px;background:var(--surface);border-radius:8px;border:1px dashed var(--surface-border);font-size:.82rem;cursor:pointer" onclick="groupPullDeferred(\'' + _esc(att.cid || '') + '\',\'' + _esc(att.path || '') + '\',this)">';
+        html += _fileIcon(ftype) + ' ' + _esc(att.name) + (sizeStr ? ' · ' + sizeStr : '');
+        html += '<div style="font-size:.72rem;color:var(--accent);margin-top:2px">Tap to download (' + sizeStr + ')</div></div>';
+      } else if (ftype === 'image') {
+        html += '<div style="cursor:pointer" onclick="groupOpenMedia(\'' + _esc(att.url || att.path || '') + '\',\'image\')"><img src="' + _esc(att.url || '') + '" alt="' + _esc(att.name) + '" style="max-width:240px;max-height:180px;border-radius:8px;border:1px solid var(--surface-border);display:block"></div>';
+      } else if (ftype === 'audio') {
+        html += '<div style="padding:8px 12px;background:var(--surface);border-radius:8px;border:1px solid var(--surface-border);min-width:200px"><div style="font-size:.82rem;margin-bottom:4px">🎵 ' + _esc(att.name) + '</div><audio controls preload="none" style="width:100%;height:32px"><source src="' + _esc(att.url || '') + '"></audio></div>';
+      } else if (ftype === 'video') {
+        html += '<div style="cursor:pointer;position:relative;max-width:280px" onclick="groupOpenMedia(\'' + _esc(att.url || att.path || '') + '\',\'video\')"><video src="' + _esc(att.url || '') + '" style="max-width:280px;max-height:200px;border-radius:8px;border:1px solid var(--surface-border);display:block" preload="metadata"></video><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:2rem;text-shadow:0 2px 8px rgba(0,0,0,.5)">▶</div></div>';
+      } else {
+        html += '<div style="padding:8px 12px;background:var(--surface);border-radius:8px;border:1px solid var(--surface-border);font-size:.82rem;cursor:pointer" onclick="groupOpenMedia(\'' + _esc(att.url || att.path || '') + '\',\'file\')">' + _fileIcon(ftype) + ' ' + _esc(att.name) + (sizeStr ? ' · ' + sizeStr : '') + '</div>';
+      }
+    });
+    html += '</div>';
+  }
+
+  // Reactions (outside bubble, below it)
+  var reactHtml = '';
+  if (msg.reactions && Object.keys(msg.reactions).length) {
+    reactHtml += '<div style="display:flex;gap:3px;margin-top:2px;' + (isMine ? 'justify-content:flex-end' : '') + '">';
+    Object.keys(msg.reactions).forEach(function (emoji) {
+      reactHtml += '<button style="font-size:.72rem;padding:1px 5px;border-radius:10px;background:rgba(0,0,0,0.2);border:1px solid var(--surface-border);cursor:pointer;color:var(--text)" onclick="groupReact(\'' + (msg.cid || '') + '\',\'' + emoji + '\')">' + emoji + ' ' + msg.reactions[emoji] + '</button>';
+    });
+    reactHtml += '</div>';
+  }
+
+  // Timestamp inside bubble
+  html += '<div class="meta">' + _timeAgo(msg.timestamp) + '</div>';
+
+  html += '</div></div>'; // close bubble + msg
+  html += reactHtml;
+  return html;
+}
+
+/* ── File type helpers ───────────────────────────────── */
+function _guessFileType(name) {
+  var ext = (name || '').split('.').pop().toLowerCase();
+  if (/^(jpg|jpeg|png|gif|webp|svg|bmp|ico|avif|heic)$/.test(ext)) return 'image';
+  if (/^(mp3|wav|ogg|flac|aac|m4a|opus)$/.test(ext)) return 'audio';
+  if (/^(mp4|webm|mkv|avi|mov|m4v)$/.test(ext)) return 'video';
+  if (/^(pdf|doc|docx|xls|xlsx|ppt|pptx|txt|rtf|csv)$/.test(ext)) return 'document';
+  if (/^(zip|tar|gz|7z|rar)$/.test(ext)) return 'archive';
+  if (/^(js|ts|py|rb|go|rs|c|cpp|java|php|sh|css|html|json|md)$/.test(ext)) return 'code';
+  return 'other';
+}
+function _fileIcon(type) {
+  var icons = { image:'🖼️', audio:'🎵', video:'🎬', document:'📄', archive:'📦', code:'💻', other:'📎' };
+  return icons[type] || '📎';
+}
+
+/* ── Media dialog ───────────────────────────────────── */
+window.groupOpenMedia = function (url, type) {
+  if (!url) return;
+
+  // On desktop with detail pane visible, show in the right pane instead of lightbox
+  if (_detailPaneAvailable()) {
+    var html = '';
+    if (type === 'image') {
+      html = '<img src="' + _esc(url) + '" style="max-width:100%;border-radius:6px;cursor:pointer" onclick="groupOpenMedia(\'' + _esc(url) + '\',\'image-lightbox\')">'
+        + '<div style="text-align:center;font-size:.7rem;color:var(--text-muted);margin-top:4px">Click for full size</div>';
+    } else if (type === 'video') {
+      html = '<video src="' + _esc(url) + '" controls autoplay style="max-width:100%;border-radius:6px"></video>';
+    } else if (type === 'audio') {
+      html = '<div style="text-align:center"><div style="font-size:2.5rem;margin-bottom:8px">🎵</div><audio src="' + _esc(url) + '" controls autoplay style="width:100%"></audio></div>';
+    } else {
+      window.open(url, '_blank');
+      return;
+    }
+    html += '<div style="text-align:center;margin-top:8px"><button class="btn btn-sm" onclick="clearDetailPreview()">Close preview</button></div>';
+    showInDetailPane(html, type === 'image' ? 'Image' : type === 'video' ? 'Video' : 'Audio');
+    return;
+  }
+
+  // Fall through to lightbox for image-lightbox force or mobile
+  if (type === 'image-lightbox') type = 'image';
+
+  // Fullscreen lightbox overlay
+  var overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);display:flex;align-items:center;justify-content:center;padding:20px';
+  overlay.onclick = function (e) { if (e.target === overlay) document.body.removeChild(overlay); };
+  // Close on Escape
+  var escHandler = function (e) { if (e.key === 'Escape') { document.body.removeChild(overlay); document.removeEventListener('keydown', escHandler); } };
+  document.addEventListener('keydown', escHandler);
+
+  var close = document.createElement('button');
+  close.textContent = '✕';
+  close.style.cssText = 'position:absolute;top:16px;right:16px;background:rgba(0,0,0,0.5);border:none;color:#fff;font-size:1.3rem;cursor:pointer;z-index:1;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center';
+  close.onclick = function () { document.body.removeChild(overlay); document.removeEventListener('keydown', escHandler); };
+  overlay.appendChild(close);
+
+  if (type === 'image') {
+    var img = document.createElement('img');
+    img.src = url;
+    img.style.cssText = 'max-width:92vw;max-height:88vh;border-radius:4px;cursor:grab;transition:transform .2s;user-select:none;-webkit-user-drag:none';
+    img.draggable = false;
+    // Zoom with scroll wheel
+    var scale = 1, tx = 0, ty = 0, dragging = false, sx = 0, sy = 0;
+    img.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      scale = Math.max(0.5, Math.min(5, scale + (e.deltaY > 0 ? -0.15 : 0.15)));
+      img.style.transform = 'scale(' + scale + ') translate(' + tx + 'px,' + ty + 'px)';
+    }, { passive: false });
+    // Drag to pan when zoomed
+    img.addEventListener('mousedown', function (e) { if (scale > 1) { dragging = true; sx = e.clientX - tx; sy = e.clientY - ty; img.style.cursor = 'grabbing'; } });
+    overlay.addEventListener('mousemove', function (e) { if (dragging) { tx = e.clientX - sx; ty = e.clientY - sy; img.style.transform = 'scale(' + scale + ') translate(' + tx + 'px,' + ty + 'px)'; } });
+    overlay.addEventListener('mouseup', function () { dragging = false; img.style.cursor = scale > 1 ? 'grab' : 'default'; });
+    // Double-click to reset zoom
+    img.addEventListener('dblclick', function () { scale = 1; tx = 0; ty = 0; img.style.transform = 'none'; });
+    // Touch pinch-zoom
+    var lastDist = 0;
+    img.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) { lastDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
+    });
+    img.addEventListener('touchmove', function (e) {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        var dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        scale = Math.max(0.5, Math.min(5, scale * (dist / (lastDist || dist))));
+        lastDist = dist;
+        img.style.transform = 'scale(' + scale + ')';
+      }
+    }, { passive: false });
+    overlay.appendChild(img);
+
+  } else if (type === 'video') {
+    var vid = document.createElement('video');
+    vid.src = url;
+    vid.controls = true;
+    vid.autoplay = true;
+    vid.style.cssText = 'max-width:92vw;max-height:88vh;border-radius:4px;outline:none';
+    overlay.appendChild(vid);
+
+  } else if (type === 'audio') {
+    var audioWrap = document.createElement('div');
+    audioWrap.style.cssText = 'background:rgba(255,255,255,0.05);border-radius:12px;padding:24px 32px;text-align:center';
+    audioWrap.innerHTML = '<div style="font-size:3rem;margin-bottom:12px">🎵</div>';
+    var aud = document.createElement('audio');
+    aud.src = url;
+    aud.controls = true;
+    aud.autoplay = true;
+    aud.style.cssText = 'width:300px;max-width:80vw';
+    audioWrap.appendChild(aud);
+    overlay.appendChild(audioWrap);
+
+  } else {
+    window.open(url, '_blank');
+    return;
+  }
+  document.body.appendChild(overlay);
+};
+
+/* ── Deferred attachment pull ───────────────────────── */
+window.groupPullDeferred = function (cid, path, el) {
+  if (!confirm('This attachment exceeds your size limit. Download it now?')) return;
+  el.innerHTML = '<span style="color:var(--accent)">Downloading...</span>';
+  ap('/api/groups/' + _currentGroupId + '/pull', 'POST', { cid: cid, path: path })
+    .then(function (r) {
+      if (r && r.url) {
+        // Replace placeholder with the actual content
+        var ftype = _guessFileType(path);
+        if (ftype === 'image') {
+          el.outerHTML = '<img src="' + _esc(r.url) + '" style="max-width:240px;max-height:180px;border-radius:8px;border:1px solid var(--surface-border)">';
+        } else {
+          el.innerHTML = _fileIcon(ftype) + ' Downloaded — <a href="' + _esc(r.url) + '" target="_blank" style="color:var(--accent)">Open</a>';
+        }
+      }
+    })
+    .catch(function () {
+      el.innerHTML = '<span style="color:var(--danger)">Download failed</span>';
+    });
+};
+
+/* ── Search ──────────────────────────────────────────── */
+window.toggleGroupSearch = function () {
+  var bar = document.getElementById('groupSearchBar');
+  if (bar) {
+    var show = bar.style.display === 'none';
+    bar.style.display = show ? '' : 'none';
+    if (show) document.getElementById('groupSearchInput').focus();
+  }
+};
+
+window.groupSearchMessages = function (query) {
+  var results = document.getElementById('groupSearchResults');
+  if (!query || query.length < 2) { results.innerHTML = ''; return; }
+  ap('/api/groups/' + _currentGroupId + '/search?q=' + encodeURIComponent(query)).then(function (r) {
+    if (!r.results || !r.results.length) {
+      results.innerHTML = '<div style="padding:4px 0">No results</div>';
+      return;
+    }
+    // Show preview results — each with snippet text and click to navigate
+    var html = '<div style="margin-bottom:4px;font-size:.72rem;color:var(--text-muted)">'
+      + r.results.length + ' result' + (r.results.length === 1 ? '' : 's') + '</div>';
+    r.results.forEach(function (hit) {
+      var time = hit.timestamp ? new Date(hit.timestamp).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
+      html += '<div class="search-result-row" onclick="groupNavigateToMessage(\'' + _esc(hit.cid) + '\',\'' + _esc(hit.groupId || _currentGroupId) + '\')" '
+        + 'style="padding:6px 8px;border-radius:6px;cursor:pointer;margin-bottom:2px;border-left:2px solid var(--accent);background:rgba(0,0,0,.08)">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center">'
+        + '<span style="font-weight:600;font-size:.74rem;color:var(--accent)">' + _esc(hit.nickname) + '</span>'
+        + '<span style="font-size:.66rem;color:var(--text-muted)">' + time + '</span>'
+        + '</div>'
+        + '<div style="font-size:.76rem;line-height:1.3;margin-top:2px;color:var(--text);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">'
+        + (hit.preview || _esc(hit.text).substring(0, 100)) + '</div>'
+        + '</div>';
+    });
+    results.innerHTML = html;
+  });
+};
+
+/* ── Navigate to a specific message (from search or @mention) ── */
+window.groupNavigateToMessage = function (cid, groupId) {
+  // If it is a different group, open it first
+  if (groupId && groupId !== _currentGroupId) {
+    _currentGroupId = groupId;
+    window.openGroup(groupId);
+  }
+  // Try to find the message in already-loaded DOM
+  var container = document.getElementById('groupChatMessages');
+  var el = container.querySelector('[data-cid="' + cid + '"]');
+  if (el) {
+    // Clear previous highlights, highlight this one, scroll to it
+    container.querySelectorAll('.chat-msg').forEach(function (m) { m.style.background = ''; });
+    el.style.background = 'rgba(122,230,207,0.12)';
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(function () { el.style.background = ''; }, 3000);
+    return;
+  }
+  // Message not in view — load the chunk around it and scroll
+  ap('/api/groups/' + _currentGroupId + '/messages?around=' + cid + '&limit=50').then(function (r) {
+    if (r.messages) {
+      _renderMessages(r.messages, r.hasOlder, r.hasNewer);
+      // Retry find after render
+      requestAnimationFrame(function () {
+        var target = container.querySelector('[data-cid="' + cid + '"]');
+        if (target) {
+          target.style.background = 'rgba(122,230,207,0.12)';
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(function () { target.style.background = ''; }, 3000);
+        }
+      });
+    }
+  });
+};
+
+/* ── Infinite scroll — load older/newer messages ── */
+window.groupLoadOlderMessages = function () {
+  var msgs = document.getElementById('groupChatMessages');
+  var firstCid = msgs.firstElementChild ? msgs.firstElementChild.getAttribute('data-cid') : null;
+  ap('/api/groups/' + _currentGroupId + '/messages?before=' + (firstCid || '') + '&limit=50').then(function (r) {
+    if (r.messages && r.messages.length) {
+      _prependMessages(r.messages);
+      if (!r.hasOlder) document.getElementById('groupLoadOlder').style.display = 'none';
+    } else {
+      document.getElementById('groupLoadOlder').style.display = 'none';
+    }
+  });
+};
+
+window.groupLoadNewerMessages = function () {
+  var msgs = document.getElementById('groupChatMessages');
+  var lastCid = msgs.lastElementChild ? msgs.lastElementChild.getAttribute('data-cid') : null;
+  ap('/api/groups/' + _currentGroupId + '/messages?after=' + (lastCid || '') + '&limit=50').then(function (r) {
+    if (r.messages && r.messages.length) {
+      _appendMessages(r.messages);
+      if (!r.hasNewer) document.getElementById('groupLoadNewer').style.display = 'none';
+    } else {
+      document.getElementById('groupLoadNewer').style.display = 'none';
+    }
+  });
+};
+
+/* ── Scroll to end of chat ── */
+window.groupScrollToEnd = function () {
+  var area = document.getElementById('groupChatArea');
+  if (area) area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
+};
+
+/* ── Infinite scroll with debounce + loop guard ── */
+var _loadingOlder = false;
+var _noMoreOlder = false;
+
+window.groupLoadOlderMessages = function () {
+  if (_loadingOlder || _noMoreOlder) return;
+  _loadingOlder = true;
+  var spinner = document.getElementById('groupLoadingOlder');
+  if (spinner) spinner.style.display = '';
+
+  var msgs = document.getElementById('groupChatMessages');
+  var firstCid = msgs && msgs.firstElementChild ? msgs.firstElementChild.getAttribute('data-cid') : null;
+  ap('/api/groups/' + _currentGroupId + '/messages?before=' + (firstCid || '') + '&limit=50').then(function (r) {
+    _loadingOlder = false;
+    if (spinner) spinner.style.display = 'none';
+    if (r.messages && r.messages.length) {
+      _prependMessages(r.messages);
+      if (!r.hasOlder) _noMoreOlder = true;
+    } else {
+      _noMoreOlder = true; // No more to load — stop trying
+    }
+  }).catch(function () {
+    _loadingOlder = false;
+    if (spinner) spinner.style.display = 'none';
+  });
+};
+
+// Reset loop guard when switching groups
+var _origOpenGroup = window.openGroup;
+if (_origOpenGroup) {
+  // Will be re-wrapped below if needed
+}
+
+(function () {
+  var area = document.getElementById('groupChatArea');
+  if (area) {
+    area.addEventListener('scroll', function () {
+      var distFromBottom = area.scrollHeight - area.scrollTop - area.clientHeight;
+      var btn = document.getElementById('groupScrollEnd');
+      if (btn) btn.style.display = distFromBottom > 200 ? 'flex' : 'none';
+
+      // Auto-load older messages when scrolled near top (debounced)
+      if (area.scrollTop < 80 && !_loadingOlder && !_noMoreOlder) {
+        window.groupLoadOlderMessages();
+      }
+    });
+  }
+})();
+
+/* ── @ mention navigation ── */
+var _mentionCids = [];
+window.groupNextMention = function () {
+  if (!_mentionCids.length) return;
+  var cid = _mentionCids.shift();
+  groupNavigateToMessage(cid, _currentGroupId);
+  // Update badge
+  var badge = document.getElementById('groupMentionBadge');
+  var count = document.getElementById('groupMentionCount');
+  if (_mentionCids.length === 0) {
+    badge.style.display = 'none';
+  } else {
+    count.textContent = _mentionCids.length;
+  }
+};
+
+window.groupUpdateMentionBadge = function (cids) {
+  _mentionCids = cids || [];
+  var badge = document.getElementById('groupMentionBadge');
+  var count = document.getElementById('groupMentionCount');
+  if (_mentionCids.length > 0) {
+    badge.style.display = '';
+    count.textContent = _mentionCids.length;
+  } else {
+    badge.style.display = 'none';
+  }
+};
+
+/* ── Pinned messages ── */
+var _pinnedList = [];
+var _pinnedIndex = 0;
+window.groupUpdatePinnedBar = function (pinned) {
+  _pinnedList = pinned || [];
+  _pinnedIndex = 0;
+  var bar = document.getElementById('groupPinnedBar');
+  if (!_pinnedList.length) { bar.style.display = 'none'; return; }
+  bar.style.display = '';
+  var p = _pinnedList[0];
+  document.getElementById('groupPinnedText').textContent = (p.nickname ? p.nickname + ': ' : '') + (p.text || '').substring(0, 80);
+  document.getElementById('groupPinnedCount').textContent = _pinnedList.length > 1 ? _pinnedList.length + ' pinned' : '1 pinned';
+};
+
+window.navigateToPinned = function () {
+  if (!_pinnedList.length) return;
+  var pin = _pinnedList[_pinnedIndex];
+  groupNavigateToMessage(pin.cid, _currentGroupId);
+  _pinnedIndex = (_pinnedIndex + 1) % _pinnedList.length;
+  // Update bar to show next pinned message
+  var next = _pinnedList[_pinnedIndex];
+  document.getElementById('groupPinnedText').textContent = (next.nickname ? next.nickname + ': ' : '') + (next.text || '').substring(0, 80);
+};
+
+window.groupPinMessage = function (cid) {
+  ap('/api/groups/' + _currentGroupId + '/pin', 'POST', { cid: cid }).then(function () {
+    window.openGroup(_currentGroupId); // Refresh
+  });
+};
+
+window.groupUnpinMessage = function (cid) {
+  ap('/api/groups/' + _currentGroupId + '/unpin', 'POST', { cid: cid }).then(function () {
+    window.openGroup(_currentGroupId); // Refresh
+  });
+};
+
+/* ── Three-pane detail panel ── */
+window.toggleDetailPane = function () {
+  var pane = document.getElementById('tgDetail');
+  if (!pane) return;
+  // On narrow screens, toggle force-show class
+  if (window.innerWidth <= 960) {
+    pane.classList.toggle('force-show');
+  } else {
+    pane.classList.toggle('collapsed');
+  }
+};
+
+window.populateDetailPane = function (group) {
+  if (!group) return;
+  // Title
+  document.getElementById('detailTitle').textContent = group.name || 'Info';
+
+  // Participants
+  var members = group.participants || [];
+  document.getElementById('detailMemberCount').textContent = '(' + members.length + ')';
+  var html = '';
+  members.forEach(function (p) {
+    var onlineDot = p.online ? '<span class="online-dot"></span>' : '';
+    var roleChip = p.role === 'owner' ? '<span class="role-chip">owner</span>'
+      : p.role === 'admin' ? '<span class="role-chip" style="background:rgba(96,165,250,.1);color:#60a5fa">admin</span>' : '';
+    html += '<div class="tg-detail-member">'
+      + '<div class="avatar">' + (p.nickname || 'U').charAt(0).toUpperCase() + '</div>'
+      + '<span class="name">' + _esc(p.nickname || 'User') + '</span>'
+      + roleChip + onlineDot
+      + '</div>';
+  });
+  document.getElementById('detailMemberList').innerHTML = html || '<div style="font-size:.78rem;color:var(--text-muted)">No participants yet</div>';
+
+  // Pinned
+  var pinned = group.pinnedMessages || [];
+  var pinnedSection = document.getElementById('detailPinned');
+  if (pinned.length) {
+    pinnedSection.style.display = '';
+    document.getElementById('detailPinnedCount').textContent = '(' + pinned.length + ')';
+    var phtml = '';
+    pinned.forEach(function (pin) {
+      phtml += '<div style="padding:6px 8px;border-left:2px solid var(--accent);margin-bottom:4px;border-radius:0 4px 4px 0;background:rgba(0,0,0,.06);cursor:pointer;font-size:.78rem" onclick="groupNavigateToMessage(\'' + _esc(pin.cid) + '\')">'
+        + '<div style="color:var(--accent);font-size:.7rem;font-weight:600">' + _esc(pin.nickname || '') + '</div>'
+        + '<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + _esc((pin.text || '').substring(0, 60)) + '</div>'
+        + '</div>';
+    });
+    document.getElementById('detailPinnedList').innerHTML = phtml;
+  } else {
+    pinnedSection.style.display = 'none';
+  }
+
+  // Group info
+  var info = '';
+  if (group.icon) info += '<div style="margin-bottom:4px">Icon: ' + group.icon + '</div>';
+  if (group.createdAt) info += '<div style="margin-bottom:4px">Created: ' + new Date(group.createdAt).toLocaleDateString() + '</div>';
+  if (group.retentionDays) info += '<div style="margin-bottom:4px">Retention: ' + group.retentionDays + ' days</div>';
+  else info += '<div style="margin-bottom:4px">Retention: Keep forever</div>';
+  info += '<div style="margin-bottom:4px">Encryption: E2E (epoch keys)</div>';
+  document.getElementById('detailInfoContent').innerHTML = info;
+};
+
+/* ── Show media preview in detail pane (desktop) or lightbox (mobile) ── */
+window._detailPaneAvailable = function () {
+  var pane = document.getElementById('tgDetail');
+  if (!pane) return false;
+  return window.innerWidth > 960 && !pane.classList.contains('collapsed');
+};
+
+window.showInDetailPane = function (contentHtml, title) {
+  var pane = document.getElementById('tgDetail');
+  if (!pane) return;
+  document.getElementById('detailTitle').textContent = title || 'Preview';
+  var preview = document.getElementById('detailPreview');
+  preview.style.display = '';
+  document.getElementById('detailPreviewContent').innerHTML = contentHtml;
+  // Hide participants temporarily when showing preview
+  document.getElementById('detailParticipants').style.display = 'none';
+};
+
+window.clearDetailPreview = function () {
+  document.getElementById('detailPreview').style.display = 'none';
+  document.getElementById('detailPreviewContent').innerHTML = '';
+  document.getElementById('detailParticipants').style.display = '';
+  document.getElementById('detailTitle').textContent = 'Info';
+};
+
+window.groupSearchFiles = function (query) {
+  // Filter the file tree display client-side
+  var tree = document.getElementById('groupTree');
+  if (!tree) return;
+  var items = tree.querySelectorAll('[data-filename]');
+  items.forEach(function (el) {
+    el.style.display = !query || el.getAttribute('data-filename').toLowerCase().indexOf(query.toLowerCase()) !== -1 ? '' : 'none';
+  });
+};
+
+/* ── Wallpaper + accent ─────────────────────────────── */
+window.groupSetWallpaper = function (input) {
+  if (!input.files || !input.files.length) return;
+  var file = input.files[0];
+  var reader = new FileReader();
+  reader.onload = function () {
+    // Upload to group and broadcast
+    ap('/api/groups/' + _currentGroupId + '/settings', 'POST', { wallpaper: reader.result }).then(function () {
+      document.getElementById('groupChatArea').style.backgroundImage = 'url(' + reader.result + ')';
+    });
+  };
+  reader.readAsDataURL(file);
+  input.value = '';
+};
+
+window.groupClearWallpaper = function () {
+  ap('/api/groups/' + _currentGroupId + '/settings', 'POST', { wallpaper: null }).then(function () {
+    document.getElementById('groupChatArea').style.backgroundImage = 'none';
+  });
+};
+
+window.groupSetAccent = function (color) {
+  ap('/api/groups/' + _currentGroupId + '/settings', 'POST', { accentColor: color }).then(function () {
+    // Apply locally
+    document.querySelectorAll('.color-swatch').forEach(function (s) { s.classList.remove('active'); });
+    event.target.classList.add('active');
+  });
+};
+
+window.groupSetRetention = function (days) {
+  ap('/api/groups/' + _currentGroupId + '/settings', 'POST', { retentionDays: parseInt(days, 10) });
+};
+
+window.groupSetAttachLimit = function (bytes) {
+  ap('/api/groups/' + _currentGroupId + '/settings', 'POST', { attachSizeLimit: parseInt(bytes, 10) });
+};
+
+/* ── Stickers ───────────────────────────────────────── */
+window.groupShowStickers = function () {
+  var picker = document.getElementById('groupStickerPicker');
+  if (picker) picker.style.display = picker.style.display === 'none' ? '' : 'none';
+  // Load sticker sets
+  ap('/api/groups/' + _currentGroupId + '/stickers').then(function (r) {
+    var grid = document.getElementById('groupStickerGrid');
+    if (!grid || !r.stickers || !r.stickers.length) return;
+    var html = '';
+    r.stickers.forEach(function (s) {
+      html += '<img src="' + _esc(s.url) + '" alt="' + _esc(s.name) + '" title="' + _esc(s.set) + '" style="width:64px;height:64px;object-fit:contain;cursor:pointer;border-radius:4px;padding:2px" onclick="groupSendSticker(\'' + _esc(s.cid) + '\',\'' + _esc(s.url) + '\',\'' + _esc(s.name) + '\',\'' + _esc(s.set) + '\')">';
+    });
+    grid.innerHTML = html;
+  });
+};
+
+window.groupSendSticker = function (cid, url, name, set) {
+  ap('/api/groups/' + _currentGroupId + '/chat', 'POST', {
+    sticker: { cid: cid, url: url, name: name, set: set }
+  }).then(function () {
+    document.getElementById('groupStickerPicker').style.display = 'none';
+    _loadGroupChat();
+  });
+};
+
+window.groupAddStickerSet = function (input) {
+  if (!input.files || !input.files.length) return;
+  var formData = new FormData();
+  formData.append('stickerSet', input.files[0]);
+  fetch('/api/groups/' + _currentGroupId + '/stickers', {
+    method: 'POST', body: formData
+  }).then(function (r) { return r.json(); }).then(function (r) {
+    if (r.added) {
+      var sets = document.getElementById('groupStickerSets');
+      if (sets) sets.innerHTML = (r.sets || []).map(function (s) { return _esc(s.name) + ' (' + s.count + ')'; }).join(', ');
+    }
+  });
+  input.value = '';
+};
+
+/* ── Chat state ─────────────────────────────────────── */
+var _replyToCid = null;
+
+window.setReply = function (cid, preview) {
+  _replyToCid = cid;
+  document.getElementById('groupReplyPreview').style.display = '';
+  document.getElementById('groupReplyText').textContent = preview;
+  document.getElementById('groupChatInput').focus();
+};
+
+window.clearReply = function () {
+  _replyToCid = null;
+  document.getElementById('groupReplyPreview').style.display = 'none';
+};
+
+window.groupSendChat = function () {
+  var input = document.getElementById('groupChatInput');
+  var text = (input.value || '').trim();
+  if (!text) return;
+
+  var parentIds = _replyToCid ? [_replyToCid] : [];
+  ap('/api/groups/' + _currentGroupId + '/chat', 'POST', {
+    text: text,
+    parentIds: parentIds
+  }).then(function () {
+    input.value = '';
+    clearReply();
+    _loadGroupChat();
+  });
+};
+
+window.groupAttachFile = function (input) {
+  if (!input.files || !input.files.length) return;
+  var formData = new FormData();
+  for (var i = 0; i < input.files.length; i++) {
+    formData.append('files', input.files[i]);
+  }
+  // Upload via API, then insert a file message
+  fetch('/api/groups/' + _currentGroupId + '/files', {
+    method: 'POST', body: formData
+  }).then(function (r) { return r.json(); }).then(function (r) {
+    if (r.uploaded) {
+      var text = r.uploaded.map(function (f) { return '📎 ' + f.name; }).join('\n');
+      ap('/api/groups/' + _currentGroupId + '/chat', 'POST', { text: text, files: r.uploaded });
+      _loadGroupChat();
+    }
+  });
+  input.value = '';
+};
+
+window.groupUploadFile = function (input) {
+  if (!input.files || !input.files.length) return;
+  var formData = new FormData();
+  for (var i = 0; i < input.files.length; i++) {
+    formData.append('files', input.files[i]);
+  }
+  fetch('/api/groups/' + _currentGroupId + '/files', {
+    method: 'POST', body: formData
+  }).then(function () { window.openGroup(_currentGroupId); });
+  input.value = '';
+};
+
+window.groupReact = function (cid, emoji) {
+  ap('/api/groups/' + _currentGroupId + '/react', 'POST', { cid: cid, emoji: emoji }).then(_loadGroupChat);
+};
+
+function _loadGroupChat() {
+  if (!_currentGroupId) return;
+  ap('/api/groups/' + _currentGroupId + '/chat').then(function (r) {
+    var container = document.getElementById('groupChatMessages');
+    if (!container) return;
+    if (!r.messages || !r.messages.length) {
+      container.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text-muted)">No messages yet. Say hello.</div>';
+      return;
+    }
+    container.innerHTML = r.messages.map(_renderChatMsg).join('');
+    container.scrollTop = container.scrollHeight;
+  });
+}
+
+window.leaveGroup = function () {
+  if (!_currentGroupId) return;
+  if (!confirm('Leave this group? Your local copy will be kept.')) return;
+  ap('/api/groups/' + _currentGroupId + '/leave', 'POST').then(function () {
+    _currentGroupId = null;
+    document.getElementById('groupDetail').style.display = 'none';
+    document.getElementById('groupList').style.display = '';
+    _loadGroups();
+  });
 };
 
 /* ── History panel ──────────────────────────────────── */
@@ -1866,6 +3367,7 @@ _loadArchives();
 _loadDevices();
 _loadVolumes();
 _loadContacts();
+_loadGroups();
 _loadHistory();
 _loadNetworkInfo();
 _loadDuressStatus();

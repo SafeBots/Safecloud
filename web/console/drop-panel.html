@@ -7,61 +7,26 @@
 <title>Safecloud Drop</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-/* ── Tokens ─────────────────────────────────────────────────────── */
+/* ── Tokens — Safecloud dark palette ────────────────────────────── */
 :root {
-  --bg-top: #87CEEB;
-  --bg-bottom: #1a5276;
-  --surface: rgba(255,255,255,0.78);
-  --surface-border: rgba(255,255,255,0.35);
-  --text: #1a1a2e;
-  --text-muted: #4a5568;
-  --text-label: #334155;
-  --accent: #3b82f6;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --mono: #1e293b;
-  --input-bg: rgba(255,255,255,0.6);
-  --input-border: rgba(0,0,0,0.12);
-  --bar-bg: rgba(59,130,246,0.18);
-  --bar-fill: #3b82f6;
-  --shadow: 0 2px 16px rgba(0,0,0,0.08);
-  --logo-filter: none;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg-top: #0f172a;
-    --bg-bottom: #020617;
-    --surface: rgba(30,41,59,0.72);
-    --surface-border: rgba(148,163,184,0.12);
-    --text: #e2e8f0;
-    --text-muted: #94a3b8;
-    --text-label: #cbd5e1;
-    --mono: #e2e8f0;
-    --input-bg: rgba(15,23,42,0.6);
-    --input-border: rgba(148,163,184,0.18);
-    --bar-bg: rgba(59,130,246,0.15);
-    --bar-fill: #60a5fa;
-    --shadow: 0 2px 24px rgba(0,0,0,0.3);
-    --logo-filter: drop-shadow(0 0 6px rgba(96,165,250,0.4));
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg-top: #0f172a;
-  --bg-bottom: #020617;
-  --surface: rgba(30,41,59,0.72);
-  --surface-border: rgba(148,163,184,0.12);
-  --text: #e2e8f0;
+  --bg-top: #10151d;
+  --bg-bottom: #060a10;
+  --surface: rgba(24,33,45,0.82);
+  --surface-border: rgba(45,59,75,0.5);
+  --text: #c4d0e0;
   --text-muted: #94a3b8;
-  --text-label: #cbd5e1;
+  --text-label: #b0bcc8;
+  --accent: #7ae6cf;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
   --mono: #e2e8f0;
   --input-bg: rgba(15,23,42,0.6);
   --input-border: rgba(148,163,184,0.18);
-  --bar-bg: rgba(59,130,246,0.15);
-  --bar-fill: #60a5fa;
+  --bar-bg: rgba(122,230,207,0.15);
+  --bar-fill: #7ae6cf;
   --shadow: 0 2px 24px rgba(0,0,0,0.3);
-  --logo-filter: drop-shadow(0 0 6px rgba(96,165,250,0.4));
+  --logo-filter: drop-shadow(0 0 6px rgba(122,230,207,0.3));
   color-scheme: dark;
 }
 
@@ -461,15 +426,19 @@ p { margin: 0; }
 <div class="wrap">
 
   <!-- ═══ Header ═══ -->
-  <div class="hdr">
-    <div class="hdr-logo">⛅️</div>
+  <div class="hdr" style="position:sticky;top:0;z-index:20;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:10px 0 8px">
+    <div class="hdr-logo" style="font-size:2rem">🌦️</div>
     <div class="hdr-text">
-      <h1 data-q-text="drop.PageTitle">Safecloud Drop</h1>
-      <div class="tagline" data-q-text="drop.Tagline">Drop Node Dashboard</div>
+      <h1 data-q-text="drop.PageTitle" style="font-size:1.2rem">Safecloud Drop</h1>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span style="font-size:.65rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:2px 7px;border-radius:12px;background:rgba(122,230,207,.12);color:var(--accent)">Drop</span>
+        <div class="dot" id="connDot" style="width:7px;height:7px"></div>
+        <span id="connLabel" style="font-size:.7rem;color:var(--text-muted)" data-q-text="sync.status.disconnected">Disconnected</span>
+      </div>
     </div>
-    <div class="hdr-status">
-      <div class="dot" id="connDot"></div>
-      <span id="connLabel" data-q-text="sync.status.disconnected">Disconnected</span>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:6px">
+      <span class="dot" id="authDotDrop" style="width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 5px var(--danger)"></span>
+      <button onclick="toggleDropLock()" style="background:none;border:none;cursor:pointer;font-size:1.1rem;padding:4px;border-radius:6px" title="Lock/Unlock">🔒</button>
     </div>
   </div>
 

@@ -41,70 +41,32 @@
         "PasteManifest": "Paste the manifest JSON to play this file"
     },
     "demo": {
-        "PageTitle": "Safecloud Demo",
-        "Heading": "Safecloud Encrypted Storage",
-        "Subheading": "Upload a file. It is encrypted in your browser, stored across decentralised Drop nodes, and streamed back only to you.",
-        "ShareLabel": "Share this file:",
-        "CopyButton": "Copy link",
-        "Copied": "Copied!",
-        "ManifestPrompt": "Paste the manifest JSON to play this file:",
-        "PlayButton": "Play",
-        "EmbedLabel": "Embed:"
+        "CopyButton": "Copy",
+        "Copied": "Copied!"
     },
     "sync": {
         "status": {
             "upToDate": "Up to date",
-            "syncing": "Syncing",
-            "paused": "Paused",
-            "error": "Sync error",
+            "syncing": "Syncing...",
             "disconnected": "Disconnected"
         },
         "action": {
             "syncNow": "Sync now",
-            "pause": "Pause",
-            "resume": "Resume",
-            "addFolder": "Add folder",
-            "removeFolder": "Remove folder"
-        },
-        "folder": {
-            "type": {
-                "sync": "Sync",
-                "publish": "Publish",
-                "mirror": "Mirror",
-                "backup": "Backup"
-            }
-        },
-        "conflict": {
-            "detected": "Conflict detected",
-            "resolved": "Conflict resolved",
-            "fileName": "{{file}}.sync-conflict-{{timestamp}}-{{device}}{{ext}}"
-        },
-        "bandwidth": {
-            "upload": "Upload",
-            "download": "Download",
-            "unlimited": "Unlimited",
-            "throttled": "Throttled"
+            "addFolder": "Add folder"
         },
         "schedule": {
             "always": "Always",
             "custom": "Custom schedule",
             "metered": "Pause on metered connections"
+        },
+        "bandwidth": {
+            "upload": "Upload",
+            "download": "Download"
         }
     },
     "device": {
-        "status": {
-            "connected": "Connected",
-            "disconnected": "Disconnected",
-            "lastSeen": "Last seen {{time}}"
-        },
         "action": {
-            "remove": "Remove device",
-            "rename": "Rename device"
-        },
-        "info": {
-            "os": "Operating system",
-            "version": "Version",
-            "sharedFolders": "Shared folders"
+            "rename": "Rename"
         }
     },
     "restore": {
@@ -135,86 +97,22 @@
     "archive": {
         "action": {
             "create": "Create archive",
-            "open": "Open archive",
-            "verify": "Verify integrity",
-            "merge": "Merge archives",
-            "slice": "Extract subtree",
-            "prune": "Prune old versions",
-            "compact": "Compact archive"
-        },
-        "stats": {
-            "totalSize": "Total size",
-            "chunkCount": "Chunks",
-            "dedupRatio": "Dedup ratio",
-            "treeDepth": "Tree depth"
+            "open": "Open",
+            "verify": "Verify"
         },
         "volume": {
-            "detected": "Volume detected: {{name}}",
-            "detached": "Volume detached: {{name}}",
-            "marker": "Volume marker"
-        },
-        "preamble": "This is an encrypted Safecloud archive.\nInstall Safecloud from https://github.com/Safebots/Safecloud to open it.",
-        "unlock": {
-            "tryingKeychain": "Trying keychain",
-            "tryingDelegation": "Checking delegation",
-            "enterPassword": "Enter password",
-            "publicArchive": "Public archive — no password needed",
-            "failed": "Could not unlock archive"
-        },
-        "format": {
-            "name": "Safecloud Archive",
-            "description": "Encrypted archive (.safecloud)"
+            "detected": "{{name}} connected",
+            "detached": "{{name}} not connected"
         }
     },
     "keys": {
         "auth": {
-            "unlock": "Unlock",
             "lock": "Lock",
-            "authenticated": "Authenticated",
-            "unauthenticated": "Locked",
-            "biometric": "Biometric",
-            "passphrase": "Passphrase",
-            "shamir": "Recovery shares"
-        },
-        "keychain": {
-            "create": "Create keychain",
-            "open": "Open keychain",
-            "changePassphrase": "Change passphrase",
-            "destroy": "Delete keychain"
-        },
-        "shamir": {
-            "generating": "Generating shares",
-            "printShares": "Print QR codes",
-            "scanShare": "Scan a share",
-            "progress": "Share {{have}} of {{need}} scanned",
-            "complete": "Identity recovered",
-            "invalid": "Invalid share",
-            "alreadyScanned": "This share was already scanned"
-        },
-        "password": {
-            "enter": "Enter password",
-            "change": "Change password",
-            "oldPassword": "Current password",
-            "newPassword": "New password",
-            "confirm": "Confirm password"
-        },
-        "travelMode": {
-            "enable": "Enable Travel Mode",
-            "disable": "Disable Travel Mode",
-            "active": "Travel Mode active",
-            "warning": "Travel Mode locks your primary password. Only the travel password will work until you disable Travel Mode."
-        },
-        "safebox": {
-            "delegate": "Delegate to SafeBox",
-            "verify": "Verify attestation",
-            "revoke": "Revoke delegation",
-            "expired": "Delegation expired"
+            "unlock": "Unlock"
         },
         "device": {
-            "cache": "Cached credentials",
             "autoLock": "Auto-lock",
-            "autoLockMinutes": "Lock after {{minutes}} minutes of inactivity",
-            "revoke": "Revoke this device"
+            "autoLockMinutes": "Lock after N minutes of inactivity"
         }
     },
     "browser": {
@@ -277,30 +175,9 @@
         }
     },
     "dropDashboard": {
-        "explainer": "A Drop is a storage node in the Safecloud network. It stores encrypted chunks for other users and earns Safebux tokens in return. This dashboard shows your Drop's status, stored data, and accumulated earnings.",
-        "identity": "Identity",
-        "claimed": "Claimed (lifetime)",
-        "chunksExplainer": "Encrypted chunks held for the network",
-        "pendingExplainer": "Safebux accumulated, not yet claimed on-chain",
-        "claimedExplainer": "Lifetime on-chain claims via OpenClaiming",
-        "servedExplainer": "Chunks served to requesters",
-        "uptimeExplainer": "Time since this Drop came online",
-        "requestsExplainer": "Total store and retrieve requests",
-        "challengesExplainer": "Proof-of-storage challenges answered",
-        "claimNote": "Claiming runs via your passkey-derived signing key and posts an OpenClaiming transaction.",
-        "connectionTitle": "Connection",
-        "jetUrl": "Jet URL",
-        "noActivity": "Waiting for activity…",
-        "identityNested": {
+        "identity": {
             "title": "Identity",
             "explain": "Your Drop node's cryptographic identity, derived from your WebAuthn passkey. The EVM address receives Safebux claim payouts."
-        },
-        "stats": {
-            "storedExplain": "Encrypted data chunks stored on this Drop node",
-            "servedExplain": "Chunks delivered to authorized requesters",
-            "earnedExplain": "Earned by storing and serving chunks reliably",
-            "claimedLabel": "Claimed",
-            "claimedExplain": "Successfully claimed to your EVM address"
         },
         "claim": {
             "title": "Claim Safebux",
@@ -309,113 +186,31 @@
         "volumes": {
             "title": "Volumes & Archives",
             "explain": "Volumes are storage devices attached to this machine. Safecloud scans them for .safecloud archives.",
-            "scanning": "Scanning for attached volumes…",
-            "noVolumes": "No volumes detected",
-            "archiveNamePrompt": "Archive name:"
+            "scanning": "Scanning for volumes...",
+            "noVolumes": "No volumes detected"
         },
         "activity": {
-            "empty": "No activity yet",
             "explain": "Recent operations on this Drop node"
         },
         "settings": {
             "dropConfig": "Drop Configuration",
+            "dropConfigExplain": "Controls how much disk space and bandwidth this Drop node uses.",
             "storageLimit": "Storage limit (GB)",
             "retention": "Chunk retention",
             "retentionForever": "Keep forever",
-            "retention90d": "90 days",
-            "retention30d": "30 days",
+            "retention90d": "Keep 90 days",
+            "retention30d": "Keep 30 days",
             "autoStart": "Auto-start on boot",
-            "dropConfigExplain": "Controls how much disk space and bandwidth this Drop node uses.",
             "jetConnection": "Jet Connection",
             "jetUrl": "Jet URL",
-            "disconnect": "Disconnect",
             "jetExplain": "Connect to a Jet server to join the Safecloud storage network. The Jet coordinates chunk storage, challenges, and Safebux payouts."
-        }
-    },
-    "console": {
-        "nav": {
-            "overview": "Overview",
-            "files": "Files",
-            "sync": "Sync",
-            "archives": "Archives",
-            "devices": "Devices",
-            "settings": "Settings"
         },
         "stats": {
-            "filesSynced": "Files synced",
-            "storageUsed": "Storage used",
-            "activeDevices": "Active devices",
-            "archives": "Archives"
-        },
-        "activity": {
-            "title": "Recent activity",
-            "empty": "No recent activity",
-            "fileSynced": "{{file}} synced",
-            "folderAdded": "Folder added: {{path}}",
-            "archiveOpened": "Archive opened: {{name}}",
-            "deviceConnected": "{{device}} connected",
-            "deviceDisconnected": "{{device}} disconnected",
-            "conflictResolved": "Conflict resolved: {{file}}"
-        },
-        "files": {
-            "title": "File Browser",
-            "description": "Browse, preview, and manage your encrypted files",
-            "sub": "Grid and list views with search, sort, version history, and diff",
-            "openButton": "Open File Browser"
-        },
-        "sync": {
-            "foldersTitle": "Synced Folders",
-            "noFolders": "No folders configured yet",
-            "scheduleTitle": "Schedule"
-        },
-        "archives": {
-            "title": "Archives",
-            "noArchives": "No archives discovered",
-            "createTitle": "Create New Archive",
-            "nameLabel": "Archive name",
-            "pathLabel": "Path",
-            "passwordLabel": "Password (optional)"
-        },
-        "devices": {
-            "title": "Linked Devices",
-            "noDevices": "No devices linked",
-            "thisDevice": "this device"
-        },
-        "settings": {
-            "remoteTitle": "Remote Access",
-            "webauthnCred": "WebAuthn credential",
-            "resetOwner": "Reset ownership"
-        },
-        "mode": {
-            "local": "Local",
-            "remote": "Remote"
-        }
-    },
-    "errors": {
-        "NoDropsAvailable": "No storage nodes available. Please open the Drop dashboard in another tab.",
-        "ServiceUnavailable": "Service unavailable — please try again shortly.",
-        "NotAuthorized": "Not authorised to access this content.",
-        "PaymentRequired": "Payment required to access this content.",
-        "NotFound": "Content not found on this Jet.",
-        "ManifestInvalid": "Invalid manifest JSON.",
-        "network": {
-            "disconnected": "Network disconnected",
-            "timeout": "Request timed out"
-        },
-        "auth": {
-            "invalidPassphrase": "Wrong passphrase",
-            "invalidPassword": "Wrong password",
-            "sessionExpired": "Session expired — please re-authenticate",
-            "csrfFailed": "Invalid page token — reload the Console"
-        },
-        "archive": {
-            "corruptFooter": "Archive footer is corrupt or missing",
-            "invalidMagic": "Not a Safecloud archive (bad magic bytes)",
-            "chunkMismatch": "Chunk CID does not match its content"
-        },
-        "sync": {
-            "conflictDetected": "Conflict: {{path}} was modified on two devices",
-            "manifestCorrupt": "Manifest failed integrity check"
+            "storedExplain": "Encrypted data chunks stored on this Drop node",
+            "servedExplain": "Chunks delivered to authorized requesters",
+            "earnedExplain": "Safebux accumulated, not yet claimed on-chain",
+            "claimedLabel": "Claimed",
+            "claimedExplain": "Lifetime on-chain claims via OpenClaiming"
         }
     },
     "console": {
@@ -426,7 +221,10 @@
             "archives": "Archives",
             "devices": "Devices",
             "network": "Network",
-            "settings": "Settings"
+            "settings": "Settings",
+            "collab": "Collaboration",
+            "help": "Help",
+            "history": "History"
         },
         "files": {
             "title": "File Browser",
@@ -473,86 +271,118 @@
         "activity": {
             "title": "Recent activity",
             "empty": "No recent activity"
+        },
+        "collab": {
+            "title": "Collaboration",
+            "groups": {
+                "title": "Groups",
+                "newGroup": "+ New group",
+                "empty": "No groups yet",
+                "emptyHint": "Tap + New group, or pick a folder in Sync and set it to Collaborate.",
+                "chat": "Chat",
+                "files": "Files",
+                "members": "Members",
+                "settings": "Settings",
+                "invite": "+ Invite",
+                "leave": "Leave",
+                "inviteTitle": "Invite to this group",
+                "inviteHint": "Pick a contact or enter a phone number or email.",
+                "nickLabel": "Nickname for this group",
+                "nickHint": "Pre-filled from their contact name. They can change it.",
+                "noMessages": "No messages yet. Say hello.",
+                "messagePlaceholder": "Message…",
+                "send": "Send",
+                "searchMessages": "Search messages…",
+                "searchFiles": "Search files…",
+                "sharedFiles": "Shared files",
+                "upload": "+ Upload",
+                "participants": "Participants",
+                "settingsTitle": "Group settings",
+                "groupName": "Group name",
+                "wallpaper": "Wallpaper",
+                "chooseImage": "Choose image",
+                "clearWallpaper": "Clear",
+                "wallpaperHint": "Wallpaper is shared with all group participants.",
+                "accentColor": "Accent color",
+                "autoDelete": "Auto-delete messages",
+                "autoDeleteNever": "Never",
+                "autoDelete1d": "After 1 day",
+                "autoDelete7d": "After 7 days",
+                "autoDelete30d": "After 30 days",
+                "autoDelete90d": "After 90 days",
+                "autoDelete1y": "After 1 year",
+                "attachLimit": "Attachment size limit per file",
+                "attachLimitNone": "No limit",
+                "attachLimitHint": "Each participant can override this in their own global settings.",
+                "stickerSets": "Sticker sets",
+                "noStickerSets": "No sticker sets",
+                "addStickerSet": "+ Add sticker set",
+                "stickerHint": "A sticker set is a folder of images with a CID. Everyone in the group can use it.",
+                "selectFolder": "Choose a folder (optional)",
+                "folderHint": "A folder will be created if you skip this step.",
+                "tapToDownload": "Tap to download",
+                "downloadFailed": "Download failed",
+                "downloading": "Downloading…",
+                "linkCopied": "Link copied",
+                "confirmLeave": "Leave this group? Your local copy will be kept.",
+                "confirmDownload": "This attachment exceeds your size limit. Download it now?",
+                "roleOwner": "owner",
+                "roleAdmin": "admin",
+                "roleMember": "member"
+            },
+            "contacts": {
+                "title": "Contacts",
+                "addContact": "+ Add contact",
+                "empty": "No contacts yet",
+                "emptyHint": "Invite someone to share encrypted folders with them.",
+                "inviteTitle": "Add a contact",
+                "inviteHint": "Send an invite via any channel. They’ll get a link to install Safecloud and connect with you.",
+                "emailOrPhone": "Email or phone",
+                "emailPlaceholder": "friend@example.com",
+                "sendInvite": "Send",
+                "connected": "Connected",
+                "pending": "Pending",
+                "viaEmail": "Email",
+                "viaSms": "SMS",
+                "viaLink": "Copy link",
+                "viaQr": "QR code",
+                "viaShare": "Share"
+            },
+            "activity": {
+                "title": "Activity",
+                "weeksAgo": "26 weeks ago",
+                "now": "Now",
+                "less": "Less",
+                "more": "More"
+            }
         }
     },
-    "settings": {
-        "general": {
-            "title": "General",
-            "deviceName": "Device name",
-            "autoStart": "Start on login"
+    "errors": {
+        "NoDropsAvailable": "No storage nodes available. Please open the Drop dashboard in another tab.",
+        "ServiceUnavailable": "Service unavailable — please try again shortly.",
+        "NotAuthorized": "Not authorised to access this content.",
+        "PaymentRequired": "Payment required to access this content.",
+        "NotFound": "Content not found on this Jet.",
+        "ManifestInvalid": "Invalid manifest JSON.",
+        "network": {
+            "disconnected": "Network disconnected",
+            "timeout": "Request timed out"
         },
-        "bandwidth": {
-            "title": "Bandwidth",
-            "uploadLimit": "Upload limit (KB/s)",
-            "downloadLimit": "Download limit (KB/s)"
-        },
-        "versioning": {
-            "title": "Versioning",
-            "none": "None",
-            "simple": "Simple (keep last N)",
-            "staggered": "Staggered (hourly/daily/weekly)",
-            "continuous": "Continuous (keep all)"
-        },
-        "encryption": {
-            "title": "Encryption",
-            "keyFingerprint": "Key fingerprint",
-            "buildHash": "Build hash"
-        },
-        "advanced": {
-            "title": "Advanced",
-            "rescanInterval": "Rescan interval (seconds)",
-            "chunkSize": "Average chunk size"
-        }
-    },
-    "sync": {
-        "status": {
-            "upToDate": "Up to date",
-            "syncing": "Syncing...",
-            "disconnected": "Disconnected"
-        },
-        "action": {
-            "syncNow": "Sync now",
-            "addFolder": "Add folder"
-        },
-        "schedule": {
-            "always": "Always",
-            "custom": "Custom schedule",
-            "metered": "Pause on metered connections"
-        },
-        "bandwidth": {
-            "upload": "Upload",
-            "download": "Download"
-        }
-    },
-    "archive": {
-        "action": {
-            "create": "Create archive",
-            "open": "Open",
-            "verify": "Verify"
-        },
-        "volume": {
-            "detected": "{{name}} connected",
-            "detached": "{{name}} not connected"
-        }
-    },
-    "device": {
-        "action": {
-            "rename": "Rename"
-        }
-    },
-    "keys": {
         "auth": {
-            "lock": "Lock",
-            "unlock": "Unlock"
+            "invalidPassphrase": "Wrong passphrase",
+            "invalidPassword": "Wrong password",
+            "sessionExpired": "Session expired — please re-authenticate",
+            "csrfFailed": "Invalid page token — reload the Console"
         },
-        "device": {
-            "autoLock": "Auto-lock",
-            "autoLockMinutes": "Lock after N minutes of inactivity"
+        "archive": {
+            "corruptFooter": "Archive footer is corrupt or missing",
+            "invalidMagic": "Not a Safecloud archive (bad magic bytes)",
+            "chunkMismatch": "Chunk CID does not match its content"
+        },
+        "sync": {
+            "conflictDetected": "Conflict: {{path}} was modified on two devices",
+            "manifestCorrupt": "Manifest failed integrity check"
         }
-    },
-    "demo": {
-        "CopyButton": "Copy",
-        "Copied": "Copied!"
     },
     "author": {
         "title": "Safecloud Author",
@@ -595,45 +425,6 @@
         "activity": {
             "title": "Recent activity",
             "empty": "No activity yet. Publish something to get started."
-        }
-    },
-    "dropDashboard": {
-        "identity": {
-            "title": "Identity",
-            "explain": "Your Drop node's cryptographic identity, derived from your WebAuthn passkey. The EVM address receives Safebux claim payouts."
-        },
-        "claim": {
-            "title": "Claim Safebux",
-            "explain": "Claiming sends your accumulated Safebux to your EVM address via OpenClaiming. The claim runs in this tab using your passkey-derived signing key."
-        },
-        "volumes": {
-            "title": "Volumes & Archives",
-            "explain": "Volumes are storage devices attached to this machine. Safecloud scans them for .safecloud archives.",
-            "scanning": "Scanning for volumes...",
-            "noVolumes": "No volumes detected"
-        },
-        "activity": {
-            "explain": "Recent operations on this Drop node"
-        },
-        "settings": {
-            "dropConfig": "Drop Configuration",
-            "dropConfigExplain": "Controls how much disk space and bandwidth this Drop node uses.",
-            "storageLimit": "Storage limit (GB)",
-            "retention": "Chunk retention",
-            "retentionForever": "Keep forever",
-            "retention90d": "Keep 90 days",
-            "retention30d": "Keep 30 days",
-            "autoStart": "Auto-start on boot",
-            "jetConnection": "Jet Connection",
-            "jetUrl": "Jet URL",
-            "jetExplain": "Connect to a Jet server to join the Safecloud storage network. The Jet coordinates chunk storage, challenges, and Safebux payouts."
-        },
-        "stats": {
-            "storedExplain": "Encrypted data chunks stored on this Drop node",
-            "servedExplain": "Chunks delivered to authorized requesters",
-            "earnedExplain": "Safebux accumulated, not yet claimed on-chain",
-            "claimedLabel": "Claimed",
-            "claimedExplain": "Lifetime on-chain claims via OpenClaiming"
         }
     },
     "help": {

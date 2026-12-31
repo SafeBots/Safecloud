@@ -93,7 +93,7 @@ var PANEL_HTML = '<!doctype html>\n<html lang="en">\n<head>\n' +
 '.msg{padding:8px 12px;border-radius:6px;margin-bottom:12px;font-size:.875rem}\n' +
 '.msg-ok{background:rgba(63,185,80,.12);color:var(--success);border:1px solid rgba(63,185,80,.2)}\n' +
 '.msg-err{background:rgba(248,81,73,.12);color:var(--danger);border:1px solid rgba(248,81,73,.2)}\n' +
-'.desc{font-size:.85rem;color:var(--muted);margin-bottom:16px;line-height:1.6;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:6px}\n' +
+'.desc{font-size:.85rem;color:var(--text);margin-bottom:16px;line-height:1.6;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:6px}\n' +
 '.key-box{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:10px;font-family:ui-monospace,monospace;font-size:.75rem;word-break:break-all;margin-top:6px;line-height:1.6}\n' +
 '.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}\n' +
 'details summary{cursor:pointer;color:var(--accent);font-size:.8rem;user-select:none}\n' +

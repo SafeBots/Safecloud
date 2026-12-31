@@ -1,4 +1,4 @@
-# Engineering guide for Safecloud 5.6
+# Engineering guide for Safecloud 5.7
 
 Read [README](README.md), the [32 gates](Safecloud-5.0-roadmap.md), verification evidence (`verification/5.0-update/report.md` in the full archive) and [open items](TODO.md) first. The tested scope is a controlled beta. `REFERENCE.md` describes older generations of storage and Qbix APIs. A scoped standalone service can diverge from an older plugin example.
 
@@ -26,11 +26,42 @@ Read [Jet roles](docs/jet-portal.md), [origin enrollment](docs/account-continuit
 
 Run `npm run test:operators` and, after rebuilding, `npm run test:operators:native`. A start page needs to work on a phone and on a desktop. Preserve both first-level managed names under `safecloud.network` and self-hosted HTTPS entry points. Keep `safecloud.tech` for the public website. The standalone website kit and desktop packages are separate delivery items.
 
+## Sharing spectrum
+
+Safecloud uses one storage and encryption layer for everything. The difference between modes is who holds the decryption key:
+
+| Mode | Audience | Encryption | Payment |
+|------|----------|-----------|---------|
+| Backup | You | Full (your key) | You pay Drops |
+| Sync | Your devices | Full (shared device key) | You pay Drops |
+| Collaborate | Invited participants | Epoch key (deniable) | Owner, shared fund, or participants |
+| Community | Paying members | Rotating community key | Membership in Safebux (recurring) |
+| Publish | Anyone | None or licensed | Per-item or free; author pays Drops |
+
+A folder can move along the spectrum. The underlying CIDs stay the same — only the access scope changes. Community sits between Collaborate (small invited group, deniable) and Publish (open manifest). A Community is a gated content library with Safebux membership, rotating community keys on billing cycles, and pseudonymous author reputation tied to signing keys.
+
+## Groups and chat
+
+The `GroupChat` class (`classes/Safecloud/GroupChat.js`) is the pluggable protocol for group collaboration. It integrates `HashChain` (bidirectional key derivation), `ChatPrimitives` (DAG-threaded messages), ephemeral Ed25519 session keys, and Telegram-style Owner/Admin/Member roles.
+
+Key files:
+- `classes/Safecloud/GroupChat.js` — protocol class (transport-agnostic API)
+- `classes/Safecloud/HashChain.js` — bidirectional hash chains, per-message keys, epoch rotation
+- `classes/Safecloud/ChatPrimitives.js` — message envelopes, DAG threading, forward chain
+- `docs/identity-exchange.md` — nicknames, contacts, invite flow, deniability analysis
+
+The reference client is the Groups tab in `web/console/control-panel.html`. It renders markdown messages, nicknames with role badges, file attachments (images inline, audio/video playable, others as chips), reply threading, emoji reactions, and system message banners.
+
+Attachments have per-participant size limits (global setting). Oversized attachments show a placeholder; tapping pulls on demand from a neighbor. Retention policy (owner-set, 24-hour minimum) auto-deletes old messages and attachments.
+
+Deniability: messages are encrypted with shared epoch keys (any holder could forge), signed with ephemeral session keys (destroyed after session), and old epoch keys are published after rotation (OTR-style key reveal).
+
 ## Code paths
 
 | Area | Entry points | Useful checks |
 |---|---|---|
 | Client | `bin/client.js`, `desktop/client-runtime.js`, `web/desktop` | `test:desktop`, `test:desktop-apps`, `test:browser:client` |
+| Groups and chat | `classes/Safecloud/GroupChat.js`, `HashChain.js`, `ChatPrimitives.js` | `test:hashchain`, `test:streams-safedb` |
 | Jet and storage | `bin/jet.js`, `bin/db-drop.js`, `classes/Safecloud/Jets` | `test:listener`, `test:5`, `test:integration`, `test:formats` |
 | SafeDB | `classes/Safecloud/DB` including `Engine`, `Session`, `DBServer`, `DatabaseManager` and `DBReplicator` | `test:safedb-v2`, `test:client-mysql`, `test:db-replication` |
 | Identity and Streams | `classes/Safecloud/Streams/SecureService.js`, `SafeDBStore.js`, `Bridge.js`, `web/js/safecloud-sdk.js` | `test:identity`, `test:streams-safedb`, `test:stream-proofs` |
