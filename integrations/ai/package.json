@@ -1,0 +1,22 @@
+{
+  "name": "safecloud-for-ai",
+  "version": "1.0.0",
+  "description": "Save what you make with AI, encrypted on your own computer, and share it through a Jet.",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test --test-timeout=120000 test/*.test.js",
+    "build": "node build.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
