@@ -412,6 +412,75 @@ test('system messages are stored and emitted', function () {
     assert.strictEqual(received[0].type, 'retention-changed');
 });
 
+// ─── Emoji avatar tests ────────────────────────────────────────────────────
+
+console.log('\n─── Emoji Avatars ───');
+
+test('autoEmoji returns consistent emoji for same nickname', function () {
+    var e1 = GroupChat.autoEmoji('Alice');
+    var e2 = GroupChat.autoEmoji('Alice');
+    assert.strictEqual(e1, e2);
+});
+
+test('autoEmoji returns different emojis for different nicknames', function () {
+    var e1 = GroupChat.autoEmoji('Alice');
+    var e2 = GroupChat.autoEmoji('Bob');
+    assert.notStrictEqual(e1, e2);
+});
+
+test('pickUniqueEmoji avoids already-used emojis', function () {
+    var used = {};
+    var e1 = GroupChat.pickUniqueEmoji('Alice', used, null);
+    used[e1] = true;
+    var e2 = GroupChat.pickUniqueEmoji('Alice', used, null);
+    assert.notStrictEqual(e1, e2);
+});
+
+test('pickUniqueEmoji prefers suggestion from other groups', function () {
+    var e = GroupChat.pickUniqueEmoji('Alice', {}, '\ud83e\udd8a');
+    assert.strictEqual(e, '\ud83e\udd8a');
+});
+
+test('pickUniqueEmoji skips suggestion if already used', function () {
+    var used = {};
+    used['\ud83e\udd8a'] = true;
+    var e = GroupChat.pickUniqueEmoji('Alice', used, '\ud83e\udd8a');
+    assert.notStrictEqual(e, '\ud83e\udd8a');
+});
+
+test('pickUniqueEmoji handles all taken gracefully', function () {
+    var used = {};
+    GroupChat.AVATAR_EMOJIS.forEach(function (e) { used[e] = true; });
+    var e = GroupChat.pickUniqueEmoji('Alice', used, null);
+    assert.ok(e);
+});
+
+test('getParticipants includes emoji', function () {
+    var gc = GroupChat.create({ title: 'Test' });
+    gc._participants['key1'] = { nickname: 'Alice', role: 'admin', online: true, emoji: '\ud83c\udf38' };
+    var list = gc.getParticipants();
+    assert.strictEqual(list[0].emoji, '\ud83c\udf38');
+});
+
+test('getParticipants auto-assigns emoji if none set', function () {
+    var gc = GroupChat.create({ title: 'Test' });
+    gc._participants['key1'] = { nickname: 'Bob', role: 'member', online: true };
+    var list = gc.getParticipants();
+    assert.ok(list[0].emoji);
+    assert.ok(list[0].emoji.length > 0);
+});
+
+test('_getUsedEmojis returns set of assigned emojis', function () {
+    var gc = GroupChat.create({ title: 'Test' });
+    gc._participants['k1'] = { nickname: 'A', emoji: '\ud83e\udd8a' };
+    gc._participants['k2'] = { nickname: 'B', emoji: '\ud83c\udf38' };
+    gc._participants['k3'] = { nickname: 'C' };
+    var used = gc._getUsedEmojis();
+    assert.strictEqual(used['\ud83e\udd8a'], true);
+    assert.strictEqual(used['\ud83c\udf38'], true);
+    assert.strictEqual(Object.keys(used).length, 2);
+});
+
 // ─── Mentions tests ────────────────────────────────────────────────────────
 
 console.log('\n─── Mentions ───');

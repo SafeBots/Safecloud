@@ -406,11 +406,11 @@ body{
 .tg-status{position:absolute;bottom:-2px;right:-2px;font-size:.7rem;line-height:1}
 
 @media(max-width:600px){
-  .tg-layout{height:calc(100vh - 70px);flex-direction:column;border:none;border-radius:0}
+  .tg-layout{height:calc(100vh - 70px);flex-direction:column;border:none;border-radius:0;overflow:hidden}
   .tg-sidebar{width:100%;border-right:none;max-height:100%}
   .tg-sidebar.hidden{display:none}
   .tg-main.hidden{display:none}
-  .tg-main{flex:1}
+  .tg-main{flex:1;min-height:0;overflow:hidden;height:100%}
   .tg-detail{display:none}
   .tg-detail.force-show{display:flex;position:absolute;right:0;top:0;bottom:0;z-index:30;box-shadow:-4px 0 16px rgba(0,0,0,.3);background:var(--bg)}
   .tg-detail-toggle{display:block}
@@ -418,7 +418,7 @@ body{
   .tg-hamburger{display:block}
   .tg-fab{bottom:12px;right:12px;width:44px;height:44px;font-size:1.1rem}
 }
-@media(min-width:601px){.tg-hamburger{display:none}.tg-actions-desktop{display:flex!important}}
+@media(min-width:601px){.tg-hamburger{display:none}.tg-actions-desktop{display:flex!important}.tg-participant-strip{display:none!important}}
 @media(min-width:601px) and (max-width:960px){
   .tg-detail{display:none}
   .tg-detail.force-show{display:flex;position:absolute;right:0;top:0;bottom:0;z-index:30;box-shadow:-4px 0 16px rgba(0,0,0,.3);background:var(--bg)}
@@ -790,7 +790,7 @@ body{
       </div>
 
   <!-- Active group detail (shown when a group is selected) -->
-  <div id="groupDetail" style="display:none;flex-direction:column;flex:1;min-height:0">
+  <div id="groupDetail" style="display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden">
     <!-- Telegram-style chat header -->
     <div class="tg-chat-header">
       <div class="tg-conv-avatar" id="groupDetailIcon">📁</div>
@@ -798,23 +798,23 @@ body{
         <div class="tg-chat-title" id="groupDetailName">Group name</div>
         <div class="tg-chat-subtitle" id="groupDetailSub">3 members</div>
       </div>
-      <!-- Desktop: action buttons visible inline -->
+      <!-- Desktop: action buttons visible inline (monochrome outline icons) -->
       <div class="tg-chat-actions tg-actions-desktop">
-        <button onclick="toggleGroupSearch()" title="Search">🔍</button>
-        <button onclick="groupSubTab('files')" title="Files">📁</button>
-        <button onclick="inviteToGroup()" title="Invite">➕</button>
-        <button onclick="groupSubTab('settings')" title="Settings">⚙️</button>
+        <button onclick="toggleGroupSearch()" title="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="7" cy="7" r="5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg></button>
+        <button onclick="groupSubTab('files')" title="Files"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 4h5l1.5-2H14v12H2z"/></svg></button>
+        <button onclick="inviteToGroup()" title="Invite"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-3 2.5-5 5-5s5 2 5 5"/><line x1="12" y1="5" x2="12" y2="11"/><line x1="9" y1="8" x2="15" y2="8"/></svg></button>
+        <button onclick="groupSubTab('settings')" title="Settings"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M2.9 2.9l1.4 1.4M11.7 11.7l1.4 1.4M13.1 2.9l-1.4 1.4M4.3 11.7l-1.4 1.4"/></svg></button>
       </div>
       <!-- Mobile: hamburger that expands to show actions -->
       <button class="tg-hamburger" onclick="toggleChatMenu()" title="Menu">☰</button>
-      <!-- Dropdown menu (mobile) -->
+      <!-- Dropdown menu (mobile, also monochrome) -->
       <div class="tg-chat-menu" id="chatMenu" style="display:none">
-        <button onclick="toggleGroupSearch();toggleChatMenu()">🔍 Search</button>
-        <button onclick="groupSubTab('files');toggleChatMenu()">📁 Files</button>
-        <button onclick="groupSubTab('members');toggleChatMenu()">👥 Members</button>
-        <button onclick="inviteToGroup();toggleChatMenu()">➕ Invite</button>
-        <button onclick="groupSubTab('settings');toggleChatMenu()">⚙️ Settings</button>
-        <button onclick="toggleDetailPane();toggleChatMenu()">ℹ️ Info panel</button>
+        <button onclick="toggleGroupSearch();toggleChatMenu()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle;margin-right:6px"><circle cx="7" cy="7" r="5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>Search</button>
+        <button onclick="groupSubTab('files');toggleChatMenu()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle;margin-right:6px"><path d="M2 4h5l1.5-2H14v12H2z"/></svg>Files</button>
+        <button onclick="groupSubTab('members');toggleChatMenu()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle;margin-right:6px"><circle cx="6" cy="5" r="3"/><circle cx="11" cy="6" r="2.5"/><path d="M1 14c0-3 2.5-5 5-5"/></svg>Members</button>
+        <button onclick="inviteToGroup();toggleChatMenu()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle;margin-right:6px"><circle cx="6" cy="5" r="3"/><path d="M1 14c0-3 2.5-5 5-5s5 2 5 5"/><line x1="12" y1="5" x2="12" y2="11"/><line x1="9" y1="8" x2="15" y2="8"/></svg>Invite</button>
+        <button onclick="groupSubTab('settings');toggleChatMenu()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle;margin-right:6px"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>Settings</button>
+        <button onclick="toggleDetailPane();toggleChatMenu()"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="vertical-align:middle;margin-right:6px"><circle cx="8" cy="8" r="6"/><line x1="8" y1="5" x2="8" y2="11"/><circle cx="8" cy="3.5" r=".5" fill="currentColor"/></svg>Info</button>
       </div>
     </div>
 
@@ -877,7 +877,7 @@ body{
       </div>
 
       <!-- Scroll-to-end FAB (shows when scrolled away from bottom) -->
-      <button id="groupScrollEnd" onclick="groupScrollToEnd()" style="display:none;position:absolute;right:16px;bottom:60px;width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--surface-border);color:var(--text);cursor:pointer;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:20;display:none;align-items:center;justify-content:center">↓</button>
+      <button id="groupScrollEnd" onclick="groupScrollToEnd()" style="display:none;position:absolute;right:16px;bottom:60px;width:36px;height:36px;border-radius:50%;background:var(--surface);border:1px solid var(--surface-border);color:var(--text);cursor:pointer;font-size:1rem;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:20;align-items:center;justify-content:center">↓</button>
 
       <!-- @ mentions badge (shows in control data area, not in scrolling chat) -->
       <div id="groupMentionBadge" style="display:none;position:absolute;right:16px;bottom:100px;cursor:pointer;z-index:20" onclick="groupNextMention()">
@@ -892,18 +892,59 @@ body{
           <button onclick="clearReply()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:.9rem;padding:0 0 0 8px">✕</button>
         </div>
       </div>
-      <!-- Compose bar -->
-      <div style="display:flex;gap:6px;align-items:flex-end;padding:8px 12px;background:var(--surface);border-top:1px solid var(--surface-border)">
-        <label style="cursor:pointer;font-size:1.1rem;padding:4px 2px" title="Attach file">
-          📎<input type="file" id="groupFileInput" onchange="groupAttachFile(this)" style="display:none" multiple>
+      <!-- Compose bar (monochrome outline icons) -->
+      <div style="display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--surface);border-top:1px solid var(--surface-border);flex-shrink:0">
+        <label style="cursor:pointer;color:var(--text-muted);display:flex;align-items:center;justify-content:center;width:32px;height:32px;flex-shrink:0" title="Attach file">
+          <svg width="20" height="20" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 9.5l-5.5 5.5a4 4 0 01-5.6-5.6L10.4 3a2.7 2.7 0 013.8 3.8L7.8 13.2a1.3 1.3 0 01-1.9-1.9L12 5.2"/></svg><input type="file" id="groupFileInput" onchange="groupAttachFile(this)" style="display:none" multiple>
         </label>
-        <button onclick="groupShowStickers()" style="background:none;border:none;cursor:pointer;font-size:1.1rem;padding:4px 2px" title="Stickers">😊</button>
+        <button onclick="groupShowStickers()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);display:flex;align-items:center;justify-content:center;width:32px;height:32px;flex-shrink:0" title="Stickers">
+          <svg width="20" height="20" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="7"/><path d="M6 10.5c.8 1.3 2 2 3 2s2.2-.7 3-2"/><circle cx="6.5" cy="7" r=".8" fill="currentColor" stroke="none"/><circle cx="11.5" cy="7" r=".8" fill="currentColor" stroke="none"/></svg>
+        </button>
         <textarea id="groupChatInput" placeholder="Message…" rows="1"
           style="flex:1;resize:none;border:1px solid var(--surface-border);border-radius:18px;padding:8px 14px;font-size:.88rem;font-family:var(--font-body);background:rgba(0,0,0,0.15);color:var(--text);outline:none;max-height:120px"
-          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'"
+          oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px';groupToggleSendBtn()"
           onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();groupSendChat()}"></textarea>
-        <button onclick="toggleGroupSearch()" style="background:none;border:none;cursor:pointer;font-size:1rem;padding:4px 2px;color:var(--text-muted)" title="Search">🔍</button>
-        <button class="btn btn-primary btn-sm" onclick="groupSendChat()" style="padding:8px 16px;border-radius:18px">↑</button>
+        <!-- Mic button (shown when input is empty) -->
+        <button id="groupMicBtn" onclick="groupStartRecording()" style="background:rgba(255,255,255,.06);border:1px solid var(--surface-border);cursor:pointer;color:var(--text-muted);display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;flex-shrink:0" title="Record voice message">
+          <svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="8" y="2" width="6" height="11" rx="3"/><path d="M5 10a6 6 0 0012 0"/><line x1="11" y1="16" x2="11" y2="20"/><line x1="8" y1="20" x2="14" y2="20"/></svg>
+        </button>
+        <!-- Send button (shown when input has text) — green filled arrow -->
+        <button id="groupSendBtn" onclick="groupSendChat()" style="background:var(--accent);border:none;cursor:pointer;border-radius:50%;width:36px;height:36px;display:none;align-items:center;justify-content:center;flex-shrink:0" title="Send">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="#0b2a2b" stroke="none"><path d="M3 10l6-6v4h7v4h-7v4z" transform="rotate(180 10 10)"/></svg>
+        </button>
+      </div>
+
+      <!-- Participant strip — mobile only (desktop has the detail pane) -->
+      <div id="groupParticipantStrip" class="tg-participant-strip" style="display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 12px 10px;background:rgba(0,0,0,0.06);border-top:1px solid var(--surface-border);overflow-x:auto;flex-shrink:0;-webkit-overflow-scrolling:touch">
+        <!-- Empty state: big invite button (shown when no participants yet) -->
+        <div id="participantEmptyState" style="display:none;padding:4px 0">
+          <button class="btn btn-sm" onclick="inviteToGroup()" style="display:flex;align-items:center;gap:6px;padding:8px 20px;font-size:.85rem;color:var(--accent);border:1.5px dashed var(--accent);background:none;border-radius:18px">
+            <span style="font-size:1.1rem">+</span> <span data-q-text="console.collab.invitePeople">Invite People</span>
+          </button>
+        </div>
+        <!-- Populated state: invite + avatars + see all -->
+        <div id="participantPopulated" style="display:flex;align-items:center;justify-content:center;gap:4px">
+          <div onclick="inviteToGroup()" style="cursor:pointer;text-align:center;width:48px;flex-shrink:0">
+            <div style="width:36px;height:36px;border-radius:50%;border:1.5px dashed var(--accent);display:flex;align-items:center;justify-content:center;font-size:.9rem;margin:0 auto;color:var(--accent)">+</div>
+            <div style="font-size:.6rem;color:var(--accent);margin-top:3px;line-height:1" data-q-text="console.collab.invite">Invite</div>
+          </div>
+          <div id="participantAvatars" style="display:flex;gap:4px"></div>
+          <div id="participantSeeAll" onclick="showAllParticipants()" style="cursor:pointer;text-align:center;width:48px;flex-shrink:0;display:none">
+            <div style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:.75rem;margin:0 auto;color:var(--text-muted)">···</div>
+            <div style="font-size:.6rem;color:var(--text-muted);margin-top:3px;line-height:1" data-q-text="console.collab.seeAll">See All</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Participants dialog (modal grid, opened by "See All") -->
+    <div id="participantsDialog" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:20px">
+      <div style="background:var(--bg);border:1px solid var(--surface-border);border-radius:12px;max-width:400px;width:100%;max-height:80vh;overflow-y:auto;padding:20px;position:relative">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div style="font-weight:600;font-size:1rem">👥 Participants</div>
+          <button onclick="document.getElementById('participantsDialog').style.display='none'" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.2rem">✕</button>
+        </div>
+        <div id="participantsGrid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px"></div>
       </div>
     </div>
 
@@ -2277,6 +2318,9 @@ window.openGroup = function (groupId) {
     groupUpdatePinnedBar(g.pinnedMessages || []);
     // Update mention badge
     groupUpdateMentionBadge(g.myMentionCids || []);
+    // Populate participant strip + grid
+    populateParticipantStrip(g.participants || []);
+    populateParticipantsGrid(g.participants || []);
     // Participants
     var phtml = '';
     (g.participants || []).forEach(function (p) {
@@ -2433,11 +2477,11 @@ function _renderChatMsg(msg) {
   var html = '<div class="chat-msg" data-cid="' + (msg.cid || '') + '" style="display:flex;' + (isMine ? 'justify-content:flex-end' : '') + '">';
   html += '<div class="chat-bubble' + (isMine ? ' mine' : '') + '">';
 
-  // Hover actions
+  // Hover actions (monochrome outline icons)
   html += '<div class="actions">';
-  html += '<button onclick="setReply(\'' + _esc(msg.cid || '') + '\',\'' + _esc((msg.nickname || '') + ': ' + (msg.text || '').substring(0, 40)) + '\')" title="Reply">↩</button>';
-  html += '<button onclick="groupReact(\'' + _esc(msg.cid || '') + '\',\'👍\')" title="React">👍</button>';
-  html += '<button onclick="groupPinMessage(\'' + _esc(msg.cid || '') + '\')" title="Pin">📌</button>';
+  html += '<button onclick="setReply(\'' + _esc(msg.cid || '') + '\',\'' + _esc((msg.nickname || '') + ': ' + (msg.text || '').substring(0, 40)) + '\')" title="Reply"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 3L2 7l4 4"/><path d="M2 7h8a4 4 0 014 4v1"/></svg></button>';
+  html += '<button onclick="groupReact(\'' + _esc(msg.cid || '') + '\',\'👍\')" title="React"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M5 9.5c.7 1.2 1.7 1.8 3 1.8s2.3-.6 3-1.8"/></svg></button>';
+  html += '<button onclick="groupPinMessage(\'' + _esc(msg.cid || '') + '\')" title="Pin"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 1l6 0 0 4-1.5 1.5L11 10H5l1.5-3.5L5 5z"/><line x1="8" y1="10" x2="8" y2="15"/></svg></button>';
   html += '</div>';
 
   // Reply preview (quoted message)
@@ -2921,6 +2965,78 @@ window._detailPaneAvailable = function () {
   return window.innerWidth > 960 && !pane.classList.contains('collapsed');
 };
 
+/* ── Participant strip (emoji avatars) ── */
+var _AVATAR_EMOJIS = [
+    '\ud83e\udd8a','\ud83d\udc19','\ud83e\udd89','\ud83d\udc0b','\ud83e\udd8b','\ud83d\udc22','\ud83e\udd8e','\ud83d\udc2c','\ud83e\udda9','\ud83d\udc1d',
+    '\ud83c\udf35','\ud83c\udf3b','\ud83c\udf44','\ud83c\udf34','\ud83c\udf8b','\ud83c\udf38','\ud83c\udf40','\ud83c\udf3a','\ud83c\udf84','\ud83c\udf3f',
+    '\ud83d\udd2e','\ud83d\udc8e','\ud83e\ude90','\u26a1','\ud83c\udf0a','\u2744\ufe0f','\ud83d\udd25','\ud83c\udf19','\u2604\ufe0f','\ud83e\udee7',
+    '\ud83c\udfb8','\ud83c\udfaf','\ud83c\udfb2','\ud83e\udde9','\ud83e\ude81','\ud83c\udfaa','\ud83c\udfad','\ud83c\udff7','\ud83e\uddff','\ud83e\udea3'
+];
+function _autoEmoji(nick) {
+    var h = 0, s = (nick || 'anon').toLowerCase();
+    for (var i = 0; i < s.length; i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+    return _AVATAR_EMOJIS[Math.abs(h) % _AVATAR_EMOJIS.length];
+}
+
+window.populateParticipantStrip = function (participants) {
+    var strip = document.getElementById('participantAvatars');
+    var seeAll = document.getElementById('participantSeeAll');
+    var emptyState = document.getElementById('participantEmptyState');
+    var populated = document.getElementById('participantPopulated');
+    if (!strip) return;
+    var list = participants || [];
+
+    // Empty state vs populated state
+    if (list.length === 0) {
+        if (emptyState) emptyState.style.display = '';
+        if (populated) populated.style.display = 'none';
+        return;
+    }
+    if (emptyState) emptyState.style.display = 'none';
+    if (populated) populated.style.display = 'flex';
+
+    // Show max 8 in strip, "See All" if more
+    var visible = list.slice(0, 8);
+    strip.innerHTML = visible.map(function (p) {
+        var emoji = p.emoji || _autoEmoji(p.nickname);
+        var border = p.online ? '2px solid #34d399' : '2px solid transparent';
+        return '<div style="text-align:center;width:48px;flex-shrink:0;cursor:pointer" onclick="showParticipantInfo(\'' + _esc(p.nickname || '') + '\')" title="' + _esc(p.nickname || '') + '">'
+            + '<div style="width:36px;height:36px;border-radius:50%;border:' + border + ';display:flex;align-items:center;justify-content:center;font-size:1.15rem;margin:0 auto;background:rgba(255,255,255,.04)">' + emoji + '</div>'
+            + '<div style="font-size:.6rem;color:var(--text);margin-top:3px;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48px">' + _esc(p.nickname || '?') + '</div>'
+            + '</div>';
+    }).join('');
+    if (seeAll) seeAll.style.display = list.length > 8 ? '' : 'none';
+};
+
+window.showAllParticipants = function () {
+    var dlg = document.getElementById('participantsDialog');
+    if (!dlg) return;
+    dlg.style.display = 'flex';
+    // Click backdrop to close
+    dlg.onclick = function (e) { if (e.target === dlg) dlg.style.display = 'none'; };
+};
+
+window.populateParticipantsGrid = function (participants) {
+    var grid = document.getElementById('participantsGrid');
+    if (!grid) return;
+    grid.innerHTML = (participants || []).map(function (p) {
+        var emoji = p.emoji || _autoEmoji(p.nickname);
+        var border = p.online ? '2.5px solid #34d399' : '2.5px solid rgba(255,255,255,.1)';
+        var roleLabel = p.role === 'owner' ? '<div style="font-size:.55rem;color:var(--accent)">owner</div>'
+            : p.role === 'admin' ? '<div style="font-size:.55rem;color:#60a5fa">admin</div>' : '';
+        return '<div style="text-align:center;cursor:pointer" onclick="showParticipantInfo(\'' + _esc(p.nickname || '') + '\')">'
+            + '<div style="width:52px;height:52px;border-radius:50%;border:' + border + ';display:flex;align-items:center;justify-content:center;font-size:1.6rem;margin:0 auto;background:rgba(255,255,255,.04)">' + emoji + '</div>'
+            + '<div style="font-size:.72rem;margin-top:4px;font-weight:500">' + _esc(p.nickname || '?') + '</div>'
+            + roleLabel
+            + '</div>';
+    }).join('');
+};
+
+window.showParticipantInfo = function (nickname) {
+    // Could open a contact detail or just show a tooltip
+    console.log('Participant tapped:', nickname);
+};
+
 window.showInDetailPane = function (contentHtml, title) {
   var pane = document.getElementById('tgDetail');
   if (!pane) return;
@@ -3052,10 +3168,64 @@ window.groupSendChat = function () {
     parentIds: parentIds
   }).then(function () {
     input.value = '';
+    input.style.height = 'auto';
     clearReply();
+    groupToggleSendBtn(); // Swap back to mic
     _loadGroupChat();
   });
 };
+
+/* ── Toggle mic ↔ send button based on input content ── */
+window.groupToggleSendBtn = function () {
+  var input = document.getElementById('groupChatInput');
+  var micBtn = document.getElementById('groupMicBtn');
+  var sendBtn = document.getElementById('groupSendBtn');
+  if (!micBtn || !sendBtn) return;
+  var hasText = (input && input.value.trim().length > 0);
+  micBtn.style.display = hasText ? 'none' : 'flex';
+  sendBtn.style.display = hasText ? 'flex' : 'none';
+};
+
+/* ── Voice/video recording ── */
+var _mediaRecorder = null;
+var _recordedChunks = [];
+
+window.groupStartRecording = function () {
+  if (_mediaRecorder && _mediaRecorder.state === 'recording') {
+    _mediaRecorder.stop();
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+    _recordedChunks = [];
+    _mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
+    _mediaRecorder.ondataavailable = function (e) {
+      if (e.data.size > 0) _recordedChunks.push(e.data);
+    };
+    _mediaRecorder.onstop = function () {
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      var blob = new Blob(_recordedChunks, { type: 'audio/webm' });
+      _groupSendVoiceMessage(blob);
+      // Reset mic button appearance
+      var micBtn = document.getElementById('groupMicBtn');
+      if (micBtn) micBtn.style.color = 'var(--text-muted)';
+    };
+    _mediaRecorder.start();
+    // Visual feedback — turn mic accent color while recording
+    var micBtn = document.getElementById('groupMicBtn');
+    if (micBtn) micBtn.style.color = 'var(--accent)';
+  }).catch(function (err) {
+    console.warn('Mic access denied:', err);
+  });
+};
+
+function _groupSendVoiceMessage(blob) {
+  var formData = new FormData();
+  formData.append('audio', blob, 'voice-' + Date.now() + '.webm');
+  if (_replyToCid) formData.append('parentIds', JSON.stringify([_replyToCid]));
+  fetch('/api/groups/' + _currentGroupId + '/voice', { method: 'POST', body: formData })
+    .then(function () { clearReply(); _loadGroupChat(); })
+    .catch(function (err) { console.error('Voice send failed:', err); });
+}
 
 window.groupAttachFile = function (input) {
   if (!input.files || !input.files.length) return;

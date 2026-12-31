@@ -21,6 +21,47 @@ var ChatPrimitives = require('./ChatPrimitives');
 
 var ROLE = { OWNER: 'owner', ADMIN: 'admin', MEMBER: 'member' };
 
+// Curated emoji set — visually distinct at small sizes, no faces/people
+var AVATAR_EMOJIS = [
+    '🦊','🐙','🦉','🐋','🦋','🐢','🦎','🐬','🦩','🐝',
+    '🌵','🌻','🍄','🌴','🎋','🌸','🍀','🌺','🎄','🌿',
+    '🔮','💎','🪐','⚡','🌊','❄️','🔥','🌙','☄️','🫧',
+    '🎸','🎯','🎲','🧩','🪁','🎪','🎭','🏺','🧿','🪬',
+    '🗿','⛵','🚀','🏔️','🌋','🗻','🏝️','🎠','⛩️','🕹️'
+];
+
+/**
+ * Pick an emoji that hasn't been used yet in this group.
+ * Falls back to hash-based selection if all 50 are taken.
+ * @param {String}   nickname
+ * @param {Object}   usedEmojis  Set of emojis already assigned in this group
+ * @param {String}   [suggestion]  Most recent emoji for this contact in other groups (auto-suggested)
+ * @return {String}  emoji
+ */
+function _pickUniqueEmoji(nickname, usedEmojis, suggestion) {
+    // If a suggestion from another group is available and not taken here, use it
+    if (suggestion && !usedEmojis[suggestion]) return suggestion;
+
+    // Hash-based starting point, then walk forward until we find one not used
+    var hash = 0;
+    var s = (nickname || 'anon').toLowerCase();
+    for (var i = 0; i < s.length; i++) {
+        hash = ((hash << 5) - hash + s.charCodeAt(i)) | 0;
+    }
+    var start = Math.abs(hash) % AVATAR_EMOJIS.length;
+    for (var j = 0; j < AVATAR_EMOJIS.length; j++) {
+        var candidate = AVATAR_EMOJIS[(start + j) % AVATAR_EMOJIS.length];
+        if (!usedEmojis[candidate]) return candidate;
+    }
+    // All taken (50+ participants) — fall back to hash
+    return AVATAR_EMOJIS[start];
+}
+
+// Legacy compat
+function _autoEmoji(nickname) {
+    return _pickUniqueEmoji(nickname, {}, null);
+}
+
 function _canInvite(role) { return role === ROLE.OWNER || role === ROLE.ADMIN; }
 function _canRemove(role, targetRole) {
     if (role === ROLE.OWNER) return true;
@@ -78,7 +119,7 @@ function GroupChat(options) {
     // Session identity (ephemeral)
     this._sessionKey = _generateSessionKey();
 
-    // Participant registry: { publicKeyHex: { nickname, role, online, sessionKey } }
+    // Participant registry: { publicKeyHex: { nickname, role, online, sessionKey, emoji } }
     this._participants = {};
 
     // Message DAG
@@ -131,11 +172,15 @@ GroupChat.prototype.join = function (bootstrapPackage) {
         this.transport.onMessage(this._boundReceive);
     }
 
-    // Announce our session key + nickname
+    // Auto-assign an emoji for ourselves
+    var myEmoji = _pickUniqueEmoji(null, this._getUsedEmojis(), null);
+
+    // Announce our session key + nickname + emoji
     this._sendControl('session-announce', {
         publicKey: this._sessionKey.publicKeyHex,
         nickname:  null, // Set later via setNickname
-        role:      this.role
+        role:      this.role,
+        emoji:     myEmoji
     });
 
     return this;
@@ -224,6 +269,11 @@ GroupChat.prototype.invite = function (contact, role) {
         throw new Error('GroupChat: cannot invite as owner');
     }
 
+    // Auto-assign a unique emoji for this group
+    var usedEmojis = this._getUsedEmojis();
+    var suggestion = contact.lastEmoji || null; // Most recent emoji for this contact in other groups
+    var emoji = _pickUniqueEmoji(contact.nickname, usedEmojis, suggestion);
+
     // Create bootstrap package for the new participant
     var bootstrap = null;
     if (contact.publicKey && this._chain) {
@@ -234,7 +284,8 @@ GroupChat.prototype.invite = function (contact, role) {
     this._sendControl('invite', {
         nickname: contact.nickname,
         role: role,
-        address: contact.address
+        address: contact.address,
+        emoji: emoji
     });
 
     // Generate invite link
@@ -274,6 +325,29 @@ GroupChat.prototype.setNickname = function (nickname) {
         publicKey: this._sessionKey.publicKeyHex,
         nickname: nickname
     });
+};
+
+/**
+ * Set or change your emoji avatar for this group.
+ * If not set, one is auto-assigned from a hash of your nickname.
+ * @param {String} emoji  Single emoji character
+ */
+GroupChat.prototype.setEmoji = function (emoji) {
+    this._sendControl('emoji', {
+        publicKey: this._sessionKey.publicKeyHex,
+        emoji: emoji
+    });
+};
+
+/**
+ * Get a participant's emoji (chosen or auto-assigned).
+ * @param {String} publicKeyHex
+ * @return {String} emoji
+ */
+GroupChat.prototype.getEmoji = function (publicKeyHex) {
+    var p = this._participants[publicKeyHex];
+    if (p && p.emoji) return p.emoji;
+    return _autoEmoji(p ? p.nickname : publicKeyHex);
 };
 
 /**
@@ -633,6 +707,7 @@ GroupChat.prototype.getParticipants = function () {
             nickname: p.nickname,
             role: p.role,
             online: !!p.online,
+            emoji: p.emoji || _autoEmoji(p.nickname),
             isYou: k === self._sessionKey.publicKeyHex
         };
     });
@@ -999,18 +1074,30 @@ GroupChat.prototype._handleControl = function (msg) {
     var p = msg.payload;
 
     if (c === 'session-announce') {
+        var assignedEmoji = p.emoji || _pickUniqueEmoji(p.nickname, this._getUsedEmojis(), null);
         this._participants[p.publicKey] = {
             nickname: p.nickname,
             role: p.role || ROLE.MEMBER,
-            online: true
+            online: true,
+            emoji: assignedEmoji
         };
-        this._emit('participant', { type: 'joined', publicKeyHex: p.publicKey, nickname: p.nickname, role: p.role });
+        this._emit('participant', { type: 'joined', publicKeyHex: p.publicKey, nickname: p.nickname, role: p.role, emoji: assignedEmoji });
 
     } else if (c === 'nickname') {
         if (this._participants[p.publicKey]) {
             this._participants[p.publicKey].nickname = p.nickname;
+            // Auto-assign emoji if none set
+            if (!this._participants[p.publicKey].emoji) {
+                this._participants[p.publicKey].emoji = _autoEmoji(p.nickname);
+            }
         }
         this._emit('participant', { type: 'nickname', publicKeyHex: p.publicKey, nickname: p.nickname });
+
+    } else if (c === 'emoji') {
+        if (this._participants[p.publicKey]) {
+            this._participants[p.publicKey].emoji = p.emoji;
+        }
+        this._emit('participant', { type: 'emoji', publicKeyHex: p.publicKey, emoji: p.emoji });
 
     } else if (c === 'invite') {
         this._emit('participant', { type: 'invited', nickname: p.nickname, role: p.role });
@@ -1126,9 +1213,26 @@ GroupChat.prototype._getMyNickname = function () {
     return me ? me.nickname : null;
 };
 
+/**
+ * Get the set of emojis already in use in this group.
+ * @return {Object} { emoji: true, ... }
+ */
+GroupChat.prototype._getUsedEmojis = function () {
+    var used = {};
+    var self = this;
+    Object.keys(this._participants).forEach(function (k) {
+        var p = self._participants[k];
+        if (p.emoji) used[p.emoji] = true;
+    });
+    return used;
+};
+
 // ─── Statics ────────────────────────────────────────────────────────────────
 
 GroupChat.ROLE = ROLE;
+GroupChat.AVATAR_EMOJIS = AVATAR_EMOJIS;
+GroupChat.autoEmoji = _autoEmoji;
+GroupChat.pickUniqueEmoji = _pickUniqueEmoji;
 
 /**
  * Create a new group.
