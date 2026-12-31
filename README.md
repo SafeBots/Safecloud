@@ -36,7 +36,7 @@ From a Git clone, run `git submodule update --init --depth 1` to fetch the four 
 
 ```sh
 npm ci
-npm install --prefix upstream/intercloud
+npm ci --prefix upstream/intercloud
 npm run deps:verify
 npm run build:runtime
 npm run build:intercloud
