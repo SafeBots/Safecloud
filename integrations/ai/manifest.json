@@ -1,0 +1,24 @@
+{
+  "manifest_version": "0.3",
+  "name": "safecloud",
+  "display_name": "Safecloud",
+  "version": "1.0.0",
+  "description": "Save what you make with AI, encrypted on your own computer, and share it when you choose.",
+  "author": { "name": "Safebots", "url": "https://safebots.ai" },
+  "repository": { "type": "git", "url": "https://github.com/Safebots/Safecloud" },
+  "license": "AGPL-3.0-only",
+  "icon": "icon.png",
+  "server": { "type": "node", "entry_point": "server.js", "mcp_config": { "command": "node", "args": ["${__dirname}/server.js"], "env": { "SAFECLOUD_JET": "${user_config.jet}", "SAFECLOUD_FOLDER": "${user_config.folder}" } } },
+  "tools": [
+    { "name": "save", "description": "Encrypt and save files on this computer" },
+    { "name": "my_saves", "description": "See what's saved" },
+    { "name": "look_inside", "description": "See the files in a save" },
+    { "name": "get_back", "description": "Copy files out of a save" },
+    { "name": "share", "description": "Put a temporary encrypted copy on a Jet for someone else" }
+  ],
+  "user_config": {
+    "folder": { "type": "directory", "title": "Safecloud folder", "description": "Where your encrypted saves go.", "required": false, "default": "${HOME}/Safecloud" },
+    "jet": { "type": "string", "title": "Jet for sharing", "description": "The address of a Safecloud server you trust, like https://jet.example.org. Leave empty to keep everything on this computer.", "required": false, "default": "" }
+  },
+  "compatibility": { "platforms": ["darwin", "win32", "linux"], "runtimes": { "node": ">=20" } }
+}
