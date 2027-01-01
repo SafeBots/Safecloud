@@ -44,6 +44,19 @@ function writeFooter(treeOffset, treeSize, chunkCount) {
 }
 
 function readFooter(buf) {
+    // Support both canonical end-aligned v2 layout (safecloud-pack / Storage/Archive.js:
+    // treeOffset@-22, treeSize@-16, chunkCount@-10, version@-6, magic@-4) and legacy
+    // start-aligned layout (treeOffset@0, treeSize@6, chunkCount@12, version@16, magic@-4).
+    var endVersion = buf.readUInt16BE(FOOTER_SIZE - 6);
+    if (endVersion === VERSION) {
+        return {
+            treeOffset: readUint48(buf, FOOTER_SIZE - 22),
+            treeSize:   readUint48(buf, FOOTER_SIZE - 16),
+            chunkCount: buf.readUInt32BE(FOOTER_SIZE - 10),
+            version:    endVersion,
+            magic:      buf.slice(FOOTER_SIZE - 4)
+        };
+    }
     return {
         treeOffset: readUint48(buf, 0),
         treeSize:   readUint48(buf, 6),
